@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>El Profe Números</title>
-<link rel="manifest" href="manifest.webmanifest?v=10">
+<title>Lotería RD</title>
+<link rel="manifest" href="manifest.webmanifest?v=20">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -53,32 +53,13 @@
   .seg button{border:0;border-radius:0;background:none;color:var(--sub)}
   .seg button.on{background:var(--acc);color:#1b1300}
   .freq{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
-  .grupo{margin:14px 0 6px;font-size:13px;font-weight:700;color:var(--acc);text-transform:uppercase;letter-spacing:.05em}
-  .res{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
-  .res .nom{flex:1}.res .nom b{display:block;font-size:15px}.res .nom small{color:var(--sub);font-size:12px}
-  .res .bolas{display:flex;gap:6px}.res .ball{min-width:40px;height:40px;font-size:17px}
-  .res.sinres{opacity:.45}
-  .lista{background:#fff;margin:0 -14px}
-  .it{cursor:pointer}
-  .it-h{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid #eaeaea;color:#333;font-size:19px}
-  .it-h .n{flex:1}
-  .dot-on{width:9px;height:9px;border-radius:50%;background:#00e600;margin-right:14px}
-  .chev{color:#555;font-size:26px;line-height:1;width:12px}
-  .it-b{display:flex;justify-content:space-between;align-items:flex-start;padding:12px 16px 14px;border-bottom:1px solid #eaeaea}
-  .gb{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;margin-right:9px;border-radius:50%;
-      background:radial-gradient(circle at 50% 42%,#5fb24f 0%,#2a9a1c 45%,#1e8c11 75%);color:#fff;font-size:20px;
-      text-shadow:0 0 6px rgba(255,255,255,.75);box-shadow:0 0 3px rgba(30,140,17,.5)}
-  .fecha-d{color:#333;font-size:15px;white-space:nowrap}
-  .sin{color:#999;font-size:15px}
-  .fechanav{display:flex;align-items:center;gap:8px;margin-bottom:6px}.fechanav select{flex:1;min-width:0;width:100%}
   .freq div{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
 </style>
 </head>
 <body>
 <header>
-  <h1><img src="icono-192.png" alt="" style="width:36px;height:36px;border-radius:50%">El Profe Números</h1>
+  <h1><img src="icono-192.png" alt="" style="width:34px;height:34px;border-radius:50%">Lotería RD</h1>
   <div class="meta"><span id="estado">Cargando…</span><button id="btnAct">↻ Actualizar</button></div>
-  <div id="ctrlA">
   <div class="filtros">
     <select id="periodo">
       <option value="1">Último mes</option>
@@ -91,7 +72,6 @@
   </div>
   <div class="meta" id="rango" style="margin-top:6px"></div>
   <div class="chips" id="chips"></div>
-  </div>
   <nav id="tabs"></nav>
 </header>
 <main id="main"><div class="vacio">Cargando datos…</div></main>
@@ -254,10 +234,10 @@ function analizarNumero(dias, num) {
 
 
 const TABS = [
-  ['res','Resultados'],['resumen','Resumen'],['mismo','Mismo día'],['sig','Día siguiente'],['pale','Palé'],
+  ['resumen','Resumen'],['mismo','Mismo día'],['sig','Día siguiente'],['pale','Palé'],
   ['super','Super palé'],['trip','Tripletas'],['num','Buscar número']
 ];
-let DATOS = [], ACT = null, tab = 'res', fechaSel = null, activos = null, opciones = { tripModo:'dia', diferentes:true, spA:'', spB:'', num:'', soloPrimera:true };
+let DATOS = [], ACT = null, tab = 'resumen', activos = null, opciones = { tripModo:'dia', diferentes:true, spA:'', spB:'', num:'', soloPrimera:true };
 const $ = id => document.getElementById(id);
 const CLAVE_URL = 'loteriaApiUrl', CLAVE_DATOS = 'loteriaDatos';
 const leer = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -328,56 +308,8 @@ function cajaAzar(real, azar, esperado){
     ${tReal <= tAzar * 1.25 ? 'Lo que ves aquí es lo mismo que produce el azar.' : 'Hay una diferencia; vuelve a abrir la pestaña para repetir la prueba.'}</div>`;
 }
 
-const GRUPOS = [
-  ['Lotería Nacional', [['Gana Más','2:30 p. m.'], ['Nacional','9:00 p. m. (dom. 6:00 p. m.)']]],
-  ['Leidsa', [['Leidsa','Quiniela Palé · 8:55 p. m. (dom. 3:55 p. m.)']]],
-  ['Lotería Real', [['La Real','12:55 p. m.'], ['Real Noche','Noche']]],
-  ['Loteka', [['Loteka Día','Día'], ['Loteka Noche','7:55 p. m.'], ['Loteka','7:55 p. m.']]],
-  ['La Primera', [['La Primera Día','12:00 p. m.'], ['La Primera Noche','8:00 p. m.']]],
-  ['Americanas', [['NY Tarde','New York · 2:30 p. m.'], ['NY Noche','New York · 10:30 p. m.'], ['Florida Día','Florida · Día'], ['Florida Noche','Florida · 9:50 p. m.']]],
-];
-function fechaLarga(f){
-  const d = new Date(f + 'T12:00:00');
-  const t = d.toLocaleDateString('es-DO', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
-  return t.charAt(0).toUpperCase() + t.slice(1);
-}
-let verSorteo = null;
-const fechaCorta = f => new Date(f + 'T12:00:00').toLocaleDateString('es-DO', { day:'numeric', month:'short', year:'numeric' }).replace(/\./g, '').replace(/ de /g, ' ');
-const bolaV = n => `<span class="gb">${n}</span>`;
-function itemRes(nombre, f, clic){
-  return `<div class="it" ${clic ? `data-v="${nombre}"` : ''}><div class="it-h"><span class="n">${nombre}</span>
-    <span class="dot-on" style="${f ? '' : 'background:#bbb'}"></span><span class="chev">${clic ? '›' : ''}</span></div>
-    <div class="it-b"><div>${f ? [f[2], f[3], f[4]].map(bolaV).join('') : '<span class="sin">Sin resultado</span>'}</div>
-    <span class="fecha-d">${f ? fechaCorta(f[0]) : ''}</span></div></div>`;
-}
-function renderResultados(){
-  const fechas = [...new Set(DATOS.map(f => f[0]))].sort().reverse();
-  if (!fechas.length) { $('main').innerHTML = '<div class="vacio">Todavía no hay resultados.</div>'; return; }
-  if (verSorteo) {
-    const hist = DATOS.filter(f => f[1] === verSorteo).sort((x, y) => x[0] < y[0] ? 1 : -1).slice(0, 30);
-    $('main').innerHTML = `<div class="fechanav"><button id="volver">‹ Volver</button><b style="flex:1;text-align:center">${verSorteo}</b></div>
-      <p class="exp">Últimos ${hist.length} resultados.</p><div class="lista">${hist.map(f => itemRes(verSorteo, f, false)).join('')}</div>`;
-    return;
-  }
-  if (!fechaSel || !fechas.includes(fechaSel)) fechaSel = fechas[0];
-  const i = fechas.indexOf(fechaSel);
-  const delDia = {}; DATOS.forEach(f => { if (f[0] === fechaSel) delDia[f[1]] = f; });
-  let h = `<div class="fechanav"><button id="fAnt" ${i >= fechas.length-1 ? 'disabled' : ''}>◀</button>
-    <select id="selFecha">${fechas.map(f => `<option value="${f}" ${f===fechaSel?'selected':''}>${fechaLarga(f)}</option>`).join('')}</select>
-    <button id="fSig" ${i <= 0 ? 'disabled' : ''}>▶</button></div>`;
-  if (i === 0) h += '<p class="exp">Últimos resultados publicados. Toca un sorteo para ver su historial.</p>';
-  h += '<div class="lista">';
-  for (const [, sorteos] of GRUPOS) for (const [s] of sorteos) {
-    if (!delDia[s] && s === 'Loteka') continue;
-    h += itemRes(s, delDia[s], true);
-  }
-  h += '</div><p class="exp" style="margin-top:14px">Verifica siempre con la lotería oficial antes de cobrar un premio.</p>';
-  $('main').innerHTML = h;
-}
 function render(){
   $('tabs').innerHTML = TABS.map(([id,n]) => `<button class="${id===tab?'on':''}" data-t="${id}">${n}</button>`).join('');
-  $('ctrlA').style.display = tab === 'res' ? 'none' : '';
-  if (tab === 'res') { renderResultados(); return; }
   const desde = desdeFecha();
   document.querySelectorAll('#segPos button').forEach(b => b.classList.toggle('on', (b.dataset.p==='1') === opciones.soloPrimera));
   const diasTodos = prepararDias(DATOS, desde, activos);
@@ -458,17 +390,13 @@ function render(){
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; verSorteo = null; render(); window.scrollTo(0,0); return; }
+  const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; render(); window.scrollTo(0,0); return; }
   const c = e.target.closest('.chip'); if (c) { const s = c.dataset.s; activos.has(s) ? activos.delete(s) : activos.add(s);
     if (!activos.size) activos.add(s); c.classList.toggle('on', activos.has(s)); render(); return; }
   const pb = e.target.closest('[data-p]'); if (pb) { opciones.soloPrimera = pb.dataset.p === '1'; render(); return; }
   const m = e.target.closest('[data-m]'); if (m) { opciones.tripModo = m.dataset.m; render(); return; }
   if (e.target.id === 'btnNum') { opciones.num = ('0' + $('inNum').value.trim()).slice(-2); render(); return; }
   if (e.target.id === 'btnAct') { cargar(); return; }
-  const it = e.target.closest('[data-v]'); if (it) { verSorteo = it.dataset.v; render(); window.scrollTo(0,0); return; }
-  if (e.target.id === 'volver') { verSorteo = null; render(); return; }
-  if (e.target.id === 'fAnt' || e.target.id === 'fSig') { const fs = [...new Set(DATOS.map(f => f[0]))].sort().reverse();
-    const i = fs.indexOf(fechaSel) + (e.target.id === 'fAnt' ? 1 : -1); if (fs[i]) { fechaSel = fs[i]; render(); } return; }
   if (e.target.id === 'btnUrl') { let u = $('inUrl').value.trim().split('?')[0].replace(/\/+$/, '');
     if (!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec$/.test(u)) { mostrarConfig('Esa URL no parece correcta: debe empezar con https://script.google.com y terminar en /exec'); return; }
     guardar(CLAVE_URL, u); activos = null; cargar(); return; }
@@ -476,7 +404,6 @@ document.addEventListener('click', e => {
   const card = e.target.closest('.card'); if (card && card.querySelector('.fechas')) card.classList.toggle('open');
 });
 document.addEventListener('change', e => {
-  if (e.target.id === 'selFecha') { fechaSel = e.target.value; render(); }
   if (e.target.id === 'periodo') render();
   if (e.target.id === 'chkDif') { opciones.diferentes = e.target.checked; render(); }
   if (e.target.id === 'spA') { opciones.spA = e.target.value; render(); }

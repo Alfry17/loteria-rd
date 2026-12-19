@@ -1,6 +1,6 @@
 {
-  "name": "El Profe Números",
-  "short_name": "Profe Números",
+  "name": "Lotería RD",
+  "short_name": "Lotería RD",
   "description": "Análisis de resultados de loterías dominicanas (uso personal)",
   "start_url": "./",
   "scope": "./",
