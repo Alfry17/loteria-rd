@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=20">
+<link rel="manifest" href="manifest.webmanifest?v=21">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -235,9 +235,9 @@ function analizarNumero(dias, num) {
 
 const TABS = [
   ['resumen','Resumen'],['mismo','Mismo día'],['sig','Día siguiente'],['pale','Palé'],
-  ['super','Super palé'],['trip','Tripletas'],['num','Buscar número']
+  ['super','Super palé'],['trip','Tripletas'],['rel','Relaciones'],['num','Buscar número']
 ];
-let DATOS = [], ACT = null, tab = 'resumen', activos = null, opciones = { tripModo:'dia', diferentes:true, spA:'', spB:'', num:'', soloPrimera:true };
+let DATOS = [], ACT = null, tab = 'resumen', activos = null, opciones = { tripModo:'dia', diferentes:true, spA:'', spB:'', num:'', soloPrimera:true, relModo:'sig', relNum:'' };
 const $ = id => document.getElementById(id);
 const CLAVE_URL = 'loteriaApiUrl', CLAVE_DATOS = 'loteriaDatos';
 const leer = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -267,6 +267,8 @@ function cargar(){
 }
 function recibir(r){
   DATOS = r.filas || []; ACT = r.actualizado;
+  { const vistos = {}; DATOS = DATOS.map(f => f[1] === 'Loteka' ? [f[0], 'Loteka Noche', f[2], f[3], f[4]] : f)
+      .filter(f => { const k = f[0] + '|' + f[1]; if (vistos[k]) return false; vistos[k] = true; return true; }); }
   const sorteos = [...new Set(DATOS.map(f => f[1]))].sort();
   if (!activos) activos = new Set(sorteos);
   $('chips').innerHTML = sorteos.map(s => `<span class="chip ${activos.has(s)?'on':''}" data-s="${s}">${s}</span>`).join('');
@@ -295,6 +297,59 @@ function comboHTML(k){
   if (k.includes('→')) { const [a,b] = k.split('→'); return ball(a,1) + '<span class="arrow">hoy → mañana</span>' + ball(b); }
   return k.split('-').map(n => ball(n)).join('');
 }
+// ===== Relaciones: quién sale con quién (o quién jala a quién) y se repite =====
+function companeros(dias, f, ss, num, modo){
+  if (modo === 'dia') return [...numerosDelDia(ss).keys()].filter(x => x !== num);
+  const man = dias.get(sumarDia(f, 1)); return man ? [...numerosDelDia(man).keys()] : null;
+}
+function relaciones(dias, num, modo){
+  const eventos = []; let veces = 0;
+  for (const [f, ss] of dias) {
+    if (!numerosDelDia(ss).has(num)) continue;
+    veces++;
+    const comp = companeros(dias, f, ss, num, modo);
+    if (comp) eventos.push({ f, comp: new Set(comp) });
+  }
+  const cuenta = new Map();
+  for (const ev of eventos) for (const b of ev.comp) inc(cuenta, b, ev.f);
+  const repetidos = [...cuenta.entries()].filter(([, e]) => e.n >= 2);
+  const socios = repetidos.sort((a, b) => b[1].n - a[1].n || (a[0] < b[0] ? -1 : 1)).slice(0, 25)
+    .map(([b, e]) => {
+      const evs = eventos.filter(ev => ev.comp.has(b)), c3 = new Map();
+      for (const ev of evs) for (const c of ev.comp) if (c !== b) inc(c3, c, ev.f);
+      const trio = [...c3.entries()].filter(([, x]) => x.n >= 2).sort((x, y) => y[1].n - x[1].n).slice(0, 10);
+      return { b, n: e.n, fechas: e.fechas, trio };
+    });
+  return { veces, eventos: eventos.length, socios, total: repetidos.length };
+}
+// Números "jalados" por más números distintos (cada pareja repetida 2 veces o más)
+function masJalados(dias, modo){
+  const par = new Map();
+  for (const [f, ss] of dias) {
+    const hoy = [...numerosDelDia(ss).keys()];
+    for (const a of hoy) {
+      const comp = companeros(dias, f, ss, a, modo); if (!comp) continue;
+      for (const b of comp) { const k = a + '|' + b; par.set(k, (par.get(k) || 0) + 1); }
+    }
+  }
+  const porB = new Map();
+  for (const [k, n] of par) if (n >= 2) {
+    const [a, b] = k.split('|');
+    if (!porB.has(b)) porB.set(b, { jaladores: [], total: 0 });
+    const e = porB.get(b); e.jaladores.push([a, n]); e.total += n;
+  }
+  return [...porB.entries()].map(([b, e]) => ({ b, ...e, jaladores: e.jaladores.sort((x, y) => y[1] - x[1]) }))
+    .sort((x, y) => y.jaladores.length - x.jaladores.length || y.total - x.total);
+}
+function htmlSocio(a, s, modo){
+  const txtTrio = modo === 'dia' ? `salieron también ese mismo día con el ${a} y el ${s.b}` : `salieron también al día siguiente junto al ${s.b}`;
+  return `<div class="card"><div class="row"><span class="combo">${ball(a,1)}<span class="arrow">${modo === 'dia' ? 'con' : 'jala →'}</span>${ball(s.b)}</span>
+    <span class="cnt">${s.n}<small>veces</small></span></div>
+    <div class="fechas"><b>Fechas (${modo === 'dia' ? 'día en que salieron juntos' : 'día en que salió el ' + a}):</b><br>${s.fechas.slice().reverse().join('<br>')}
+    ${s.trio.length ? `<br><br><b>Se repiten con ellos</b> (${txtTrio}, 2+ veces):<br>` + s.trio.map(([c, x]) => `${ball(c)} ${x.n} veces · ${x.fechas.slice().reverse().join(', ')}`).join('<br>') : '<br><br>Ningún otro número se repitió con ellos.'}
+    </div></div>`;
+}
+
 function lista(items, etiquetaFecha){
   if (!items.length) return '<div class="vacio">Sin datos para estos filtros.</div>';
   return items.map(([k,e],i) => `<div class="card"><div class="row"><span class="pos">${i+1}</span>
@@ -315,7 +370,7 @@ function render(){
   const diasTodos = prepararDias(DATOS, desde, activos);
   const diasPrimera = new Map([...diasTodos].map(([f, ss]) => [f, ss.map(s => ({ sorteo:s.sorteo, nums:[s.nums[0]] }))]));
   // Pestañas que respetan "Solo 1ª"; palé, super palé y tripletas del mismo sorteo usan sus propias posiciones
-  const usaPos = ['resumen','mismo','sig','num'].includes(tab) || (tab === 'trip' && opciones.tripModo === 'dia');
+  const usaPos = ['resumen','mismo','sig','num','rel'].includes(tab) || (tab === 'trip' && opciones.tripModo === 'dia');
   const dias = (opciones.soloPrimera && usaPos) ? diasPrimera : diasTodos;
   const posTxt = usaPos ? (opciones.soloPrimera ? '<p class="exp">Contando solo el número de <b>1ª posición</b> (primer premio) de cada sorteo.</p>' : '<p class="exp">Contando las <b>3 posiciones</b> de cada sorteo.</p>') : '';
   const fs = [...dias.keys()];
@@ -372,6 +427,28 @@ function render(){
       <p class="exp">${opciones.tripModo==='dia' ? 'Tres números que salieron el mismo día, en cualquiera de los sorteos.' : 'Los tres números exactos de un sorteo que se repitieron (en cualquier orden).'}</p>`;
     h += cajaAzar(r, z, r.esperado) + lista(r.lista);
   }
+  if (tab === 'rel') {
+    const modo = opciones.relModo;
+    h += `<div class="inline"><div class="seg"><button data-r="dia" class="${modo==='dia'?'on':''}">Mismo día</button>
+      <button data-r="sig" class="${modo==='sig'?'on':''}">Día siguiente</button></div></div>
+      <div class="inline"><input id="inRel" inputmode="numeric" maxlength="2" placeholder="Ej. 01" value="${opciones.relNum}" style="width:90px">
+      <button class="prim" id="btnRel">Buscar</button></div>`;
+    if (/^\d{2}$/.test(opciones.relNum)) {
+      const a = opciones.relNum, r = relaciones(dias, a, modo);
+      h += `<div class="grid"><div class="stat"><div class="v">${r.veces}</div><div class="l">días que salió el ${a}</div></div>
+        <div class="stat"><div class="v">${r.total}</div><div class="l">${modo==='dia' ? 'compañeros repetidos' : 'números que jaló 2+ veces'}</div></div></div>`;
+      h += `<p class="exp">${modo === 'dia' ? `Números que salieron el mismo día que el ${a} en 2 fechas o más.` : `Números que salieron al día siguiente de salir el ${a}, en 2 ocasiones o más.`} Toca uno para ver las fechas y qué otros números se repiten con ellos.</p>`;
+      h += (r.total > r.socios.length ? `<p class="exp">Mostrando los ${r.socios.length} que más se repiten.</p>` : '') + (r.socios.length ? r.socios.map(s => htmlSocio(a, s, modo)).join('') : '<div class="vacio">Ninguno se repitió en este período.</div>');
+    } else {
+      h += '<p class="exp">Escribe un número (00–99) para ver con cuáles se repite. Abajo tienes los números más "jalados" del período.</p>';
+    }
+    const mj = masJalados(dias, modo).slice(0, 20), mjAzar = masJalados(azar, modo);
+    h += `<h3>${modo === 'dia' ? 'Números que más compañeros repiten' : 'Números jalados por más números distintos'}</h3>
+      <div class="azar">Con números inventados al azar, el primero de esta lista tendría <b>${mjAzar[0] ? mjAzar[0].jaladores.length : 0}</b> ${modo==='dia'?'compañeros':'jaladores'} repetidos. Si tus datos dan algo parecido, es casualidad.</div>`;
+    h += mj.map((e, i) => `<div class="card"><div class="row"><span class="pos">${i+1}</span><span class="combo">${ball(e.b,1)}
+      <span class="arrow">${modo==='dia'?'repite con':'jalado por'} ${e.jaladores.length} números</span></span><span class="cnt">${e.total}<small>veces</small></span></div>
+      <div class="fechas">${e.jaladores.map(([x, n]) => `${ball(x)} ${n} veces`).join('<br>')}</div></div>`).join('');
+  }
   if (tab === 'num') {
     h += `<div class="inline"><input id="inNum" inputmode="numeric" maxlength="2" placeholder="Ej. 07" value="${opciones.num}" style="width:90px">
       <button class="prim" id="btnNum">Buscar</button></div>`;
@@ -395,6 +472,8 @@ document.addEventListener('click', e => {
     if (!activos.size) activos.add(s); c.classList.toggle('on', activos.has(s)); render(); return; }
   const pb = e.target.closest('[data-p]'); if (pb) { opciones.soloPrimera = pb.dataset.p === '1'; render(); return; }
   const m = e.target.closest('[data-m]'); if (m) { opciones.tripModo = m.dataset.m; render(); return; }
+  const rb = e.target.closest('[data-r]'); if (rb) { opciones.relModo = rb.dataset.r; render(); return; }
+  if (e.target.id === 'btnRel') { opciones.relNum = ('0' + $('inRel').value.trim()).slice(-2); render(); return; }
   if (e.target.id === 'btnNum') { opciones.num = ('0' + $('inNum').value.trim()).slice(-2); render(); return; }
   if (e.target.id === 'btnAct') { cargar(); return; }
   if (e.target.id === 'btnUrl') { let u = $('inUrl').value.trim().split('?')[0].replace(/\/+$/, '');
@@ -409,7 +488,8 @@ document.addEventListener('change', e => {
   if (e.target.id === 'spA') { opciones.spA = e.target.value; render(); }
   if (e.target.id === 'spB') { opciones.spB = e.target.value; render(); }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'inNum') $('btnNum').click(); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'inNum') $('btnNum').click();
+  if (e.key === 'Enter' && e.target.id === 'inRel') $('btnRel').click(); });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 cargar();
