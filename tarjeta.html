@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resultado</title>
+<meta name="theme-color" content="#1e8c11">
+<style>
+  body{margin:0;background:#f2f2f2;font:16px system-ui,Roboto,sans-serif;color:#333}
+  .c{max-width:720px;margin:0 auto;padding:16px}
+  canvas{width:100%;height:auto;display:block;background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+  .b{display:flex;gap:10px;margin-top:16px}
+  button,a.btn{flex:1;font:inherit;font-weight:600;font-size:17px;padding:14px;border:0;border-radius:12px;text-align:center;text-decoration:none}
+  .d{background:#1e8c11;color:#fff}.s{background:#fff;color:#1e8c11;border:2px solid #1e8c11}
+  .e{color:#c0392b;padding:20px}
+</style>
+</head>
+<body>
+<div class="c">
+  <canvas id="cv" width="720" height="256"></canvas>
+  <div class="b"><button class="d" id="bajar">Descargar</button><button class="s" id="compartir">Compartir</button></div>
+</div>
+<script>
+const LOGOS = { 'Gana Más': 'data:image/png;base64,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' };
+const p = new URLSearchParams(location.search);
+const sorteo = p.get('s') || 'Gana Más';
+const nums = (p.get('n') || '12-85-76').split('-').slice(0, 3);
+const fecha = p.get('f') || new Date().toISOString().slice(0, 10);
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const [a, m, d] = fecha.split('-').map(Number);
+const textoFecha = d + ' ' + MESES[m - 1] + ' ' + a;
+const archivo = sorteo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-') + '-' + fecha + '.png';
+const cv = document.getElementById('cv'), x = cv.getContext('2d');
+const FUENTE = 'Roboto, "Noto Sans", system-ui, sans-serif';
+
+function dibujar(logo) {
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 720, 256);
+  x.fillStyle = '#e0e0e0'; x.fillRect(0, 6, 720, 2);
+  x.fillStyle = '#e3e3e3'; x.fillRect(0, 104, 720, 2);
+  let tx = 20;
+  if (logo) { x.drawImage(logo, 20, 40, 80, 28); tx = 122; }
+  x.fillStyle = '#333'; x.font = '37px ' + FUENTE; x.textBaseline = 'alphabetic';
+  x.fillText(sorteo, tx, 70);
+  x.fillStyle = '#00d900'; x.beginPath(); x.arc(668, 55, 6, 0, 7); x.fill();
+  x.strokeStyle = '#333'; x.lineWidth = 3.5; x.lineCap = 'round'; x.lineJoin = 'round';
+  x.beginPath(); x.moveTo(697, 44); x.lineTo(707, 56); x.lineTo(697, 68); x.stroke();
+  x.fillStyle = '#333'; x.font = '33px ' + FUENTE; x.textAlign = 'right'; x.fillText(textoFecha, 708, 152); x.textAlign = 'left';
+  nums.forEach((n, i) => {
+    const cx = 74 + i * 108, cy = 183, r = 48;
+    const g = x.createRadialGradient(cx, cy - 4, 2, cx, cy, r);
+    g.addColorStop(0, '#3ea32c'); g.addColorStop(.55, '#249415'); g.addColorStop(1, '#1e8c11');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+    x.font = '38px ' + FUENTE; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.shadowColor = 'rgba(255,255,255,.85)'; x.shadowBlur = 10; x.fillStyle = '#fff';
+    x.fillText(n, cx, cy + 2); x.shadowBlur = 0; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  });
+}
+
+function cargar() {
+  const src = LOGOS[sorteo];
+  if (!src) { dibujar(null); return; }
+  const im = new Image(); im.onload = () => dibujar(im); im.onerror = () => dibujar(null); im.src = src;
+}
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(cargar);
+
+const blob = () => new Promise(r => cv.toBlob(r, 'image/png'));
+document.getElementById('bajar').onclick = async () => {
+  const u = URL.createObjectURL(await blob()), l = document.createElement('a');
+  l.href = u; l.download = archivo; document.body.appendChild(l); l.click(); l.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 4000);
+};
+document.getElementById('compartir').onclick = async () => {
+  const f = new File([await blob()], archivo, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) {} }
+  else document.getElementById('bajar').click();
+};
+</script>
+</body>
+</html>
