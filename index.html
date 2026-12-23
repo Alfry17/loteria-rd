@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=26">
+<link rel="manifest" href="manifest.webmanifest?v=28">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -56,6 +56,8 @@
   .freq div{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
   #btnIA{margin-left:auto;padding:7px 14px;font-weight:700}
   #btnIA.on{outline:2px solid var(--txt)}
+  #btnIA.buscando{background:#2f7cf6;color:#fff;padding:7px 12px}
+  #btnIA .atras{font-size:24px;line-height:0;font-weight:800;position:relative;top:1px}
   .msg{border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:14.5px;line-height:1.5;max-width:92%}
   .msg.yo{background:#2b3a4c;margin-left:auto}
   .msg.ia{background:var(--card);border:1px solid var(--line)}
@@ -568,6 +570,10 @@ function renderIA(){
 function render(){
   $('tabs').innerHTML = TABS.map(([id,n]) => `<button class="${id===tab?'on':''}" data-t="${id}">${n}</button>`).join('');
   $('btnIA').classList.toggle('on', tab === 'ia');
+  const enBusqueda = tab === 'ia' && IA.msgs.length > 0;   // azul = estás en una búsqueda; tócalo para volver
+  $('btnIA').classList.toggle('buscando', enBusqueda);
+  $('btnIA').innerHTML = enBusqueda ? '<span class="atras" aria-hidden="true">‹</span> ✨ IA' : '✨ IA';
+  $('btnIA').setAttribute('aria-label', enBusqueda ? 'Volver al inicio de la IA' : 'Abrir la IA');
   if (tab === 'ia') { $('main').innerHTML = renderIA(); return; }
   const desde = desdeFecha();
   document.querySelectorAll('#segPos button').forEach(b => b.classList.toggle('on', (b.dataset.p==='1') === opciones.soloPrimera));
