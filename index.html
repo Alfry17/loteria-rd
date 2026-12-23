@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=21">
+<link rel="manifest" href="manifest.webmanifest?v=22">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -54,6 +54,18 @@
   .seg button.on{background:var(--acc);color:#1b1300}
   .freq{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
   .freq div{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+  #btnIA{margin-left:auto;padding:7px 14px;font-weight:700}
+  #btnIA.on{outline:2px solid var(--txt)}
+  .msg{border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:14.5px;line-height:1.5;max-width:92%}
+  .msg.yo{background:#2b3a4c;margin-left:auto}
+  .msg.ia{background:var(--card);border:1px solid var(--line)}
+  .msg.err{background:#2a1f17;border:1px solid #4a3324;color:#f1c9b2}
+  .msg .datos{margin-top:8px;border-top:1px solid var(--line);padding-top:8px;font-size:13px;color:var(--sub)}
+  .msg .datos .combo{margin:3px 0}
+  .ejemplos{display:flex;flex-direction:column;gap:6px;margin:6px 0 12px}
+  .ejemplos button{text-align:left;white-space:normal;color:var(--sub);font-size:13.5px}
+  .preguntar{position:sticky;bottom:0;background:var(--bg);padding:8px 0 12px;display:flex;gap:8px}
+  .preguntar input{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -69,6 +81,7 @@
       <option value="0">Todo</option>
     </select>
     <div class="seg" id="segPos"><button data-p="1">Solo 1ª</button><button data-p="0">Las 3</button></div>
+    <button id="btnIA" class="prim">✨ IA</button>
   </div>
   <div class="meta" id="rango" style="margin-top:6px"></div>
   <div class="chips" id="chips"></div>
@@ -363,8 +376,120 @@ function cajaAzar(real, azar, esperado){
     ${tReal <= tAzar * 1.25 ? 'Lo que ves aquí es lo mismo que produce el azar.' : 'Hay una diferencia; vuelve a abrir la pestaña para repetir la prueba.'}</div>`;
 }
 
+// ===== IA: la app calcula con tus datos, la IA entiende la pregunta y redacta =====
+const IA = { msgs: [], ocupada: false };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
+const p2 = n => ('0' + n).slice(-2);
+const EJEMPLOS = [
+  '¿Cuáles números se repitieron más este mes?',
+  '¿Qué números jaló el 17 en los últimos 3 meses, a partir de 3 coincidencias?',
+  '¿Cuál número es jalado por más números y cuál es el que más jala?',
+  '¿Qué salió ayer y cuáles se han repetido después de esos números?',
+  '¿Cuáles son los números más fuertes de los últimos 2 meses?'
+];
+function ultimaFechaDatos(){ return DATOS.reduce((a, f) => (activos && !activos.has(f[1])) ? a : (f[0] > a ? f[0] : a), ''); }
+function restarMeses(f, m){ const d = new Date(f + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - m); return d.toISOString().slice(0, 10); }
+// Parejas (a → b) con sus conteos, en modo mismo día o día siguiente
+function contarParejas(dias, modo){
+  const par = new Map();
+  for (const [f, ss] of dias) for (const a of numerosDelDia(ss).keys()) {
+    const comp = companeros(dias, f, ss, a, modo); if (!comp) continue;
+    for (const b of comp) { const k = a + '|' + b; par.set(k, (par.get(k) || 0) + 1); }
+  }
+  return par;
+}
+function redes(dias, modo, minimo){
+  const jalado = new Map(), jala = new Map();
+  for (const [k, n] of contarParejas(dias, modo)) if (n >= minimo) {
+    const [a, b] = k.split('|');
+    if (!jalado.has(b)) jalado.set(b, []); jalado.get(b).push([a, n]);
+    if (!jala.has(a)) jala.set(a, []); jala.get(a).push([b, n]);
+  }
+  const orden = m => [...m.entries()].map(([x, l]) => ({ num: x, cuantos: l.length, total: l.reduce((s, y) => s + y[1], 0),
+    con: l.sort((u, v) => v[1] - u[1]).slice(0, 6).map(([y, n]) => ({ num: y, veces: n })) }))
+    .sort((u, v) => v.cuantos - u.cuantos || v.total - u.total);
+  return { jalados: orden(jalado), jaladores: orden(jala) };
+}
+function calcularIA(p){
+  const ultima = ultimaFechaDatos();
+  const hasta = (p.hasta && p.hasta < ultima) ? p.hasta : ultima;
+  const desde = p.desde || restarMeses(hasta, 3);
+  const minimo = Math.max(1, parseInt(p.minimo, 10) || 2), modo = p.modo === 'dia' ? 'dia' : 'sig';
+  const primera = p.posicion === 'primera' ? true : p.posicion === 'todas' ? false : opciones.soloPrimera;
+  let dias = prepararDias(DATOS.filter(f => f[0] <= hasta), desde, activos);
+  if (primera) dias = new Map([...dias].map(([f, ss]) => [f, ss.map(s => ({ sorteo: s.sorteo, nums: [s.nums[0]] }))]));
+  const azar = simular(dias), fs = [...dias.keys()];
+  const base = { periodo: (fs[0] || desde) + ' a ' + (fs[fs.length - 1] || hasta), dias: dias.size, posicion: primera ? 'solo 1ª posición' : 'las 3 posiciones',
+    sorteos: activos ? [...activos].length : 0, modo: modo === 'dia' ? 'mismo día' : 'día siguiente', minimo_coincidencias: minimo };
+  let tipo = p.tipo, r = {}, vis = [];
+  const fila = (txt, nums, cnt) => `<div class="combo">${nums.map((n, i) => ball(n, i === 0)).join('')} <span>${esc(txt)}</span>${cnt != null ? ' · <b>' + cnt + '</b>' : ''}</div>`;
+  if (tipo === 'frecuencia') {
+    const fr = mejores(frecuencias(dias), 10), fa = mejores(frecuencias(azar), 1);
+    const total = [...frecuencias(dias).values()].reduce((s, e) => s + e.n, 0);
+    r = { mas_repetidos: fr.map(([n, e]) => ({ num: n, dias: e.n })), promedio_por_numero: +(total / 100).toFixed(1), azar_primero: fa[0] ? fa[0][1].n : 0 };
+    vis = fr.map(([n, e]) => fila('salió ' + e.n + ' días', [n]));
+  } else if (tipo === 'jalados_de' && /^\d{1,2}$/.test(String(p.numero || ''))) {
+    const num = p2(p.numero), cuenta = (dd) => { const m = new Map(); for (const [k, n] of contarParejas(dd, modo)) { const [a, b] = k.split('|'); if (a === num) m.set(b, n); } return m; };
+    const c = cuenta(dias), ca = cuenta(azar), veces = [...dias.values()].filter(ss => numerosDelDia(ss).has(num)).length;
+    const lst = [...c.entries()].filter(([, n]) => n >= minimo).sort((x, y) => y[1] - x[1]).slice(0, 15);
+    r = { numero: num, dias_que_salio: veces, companeros: lst.map(([b, n]) => ({ num: b, veces: n })), azar_maximo: Math.max(0, ...ca.values()) };
+    vis = lst.map(([b, n]) => fila((modo === 'dia' ? 'con ' : 'jala → ') + b + ', ' + n + ' veces', [num, b]));
+  } else if (tipo === 'ayer_hoy') {
+    const ultimoDia = fs[fs.length - 1], ayer = ultimoDia ? [...numerosDelDia(dias.get(ultimoDia)).keys()].sort() : [];
+    const puntos = (dd) => { const m = new Map(); for (const [k, n] of contarParejas(dd, 'sig')) { const [a, b] = k.split('|'); if (ayer.includes(a) && n >= minimo) {
+      if (!m.has(b)) m.set(b, { puntos: 0, por: [] }); const e = m.get(b); e.puntos += n; e.por.push({ de: a, veces: n }); } } return m; };
+    const lst = [...puntos(dias).entries()].sort((x, y) => y[1].puntos - x[1].puntos).slice(0, 10), az = [...puntos(azar).values()].map(e => e.puntos);
+    r = { ultimo_dia: ultimoDia, numeros_ese_dia: ayer, candidatos: lst.map(([b, e]) => ({ num: b, coincidencias: e.puntos, despues_de: e.por.sort((x, y) => y.veces - x.veces).slice(0, 5) })),
+      azar_primero: Math.max(0, ...az) };
+    vis = [`<div>Salieron el ${esc(ultimoDia)}: ${ayer.map(n => ball(n)).join('')}</div>`].concat(lst.map(([b, e]) => fila(e.puntos + ' coincidencias después de ' + e.por.map(x => x.de).join(', '), [b])));
+  } else if (tipo === 'mas_jalados') {
+    const rd = redes(dias, modo, minimo), ra = redes(azar, modo, minimo);
+    r = { jalados_por_mas_numeros: rd.jalados.slice(0, 8), los_que_mas_jalan: rd.jaladores.slice(0, 8),
+      azar: { primero_jalado_por: ra.jalados[0] ? ra.jalados[0].cuantos : 0, primero_jala_a: ra.jaladores[0] ? ra.jaladores[0].cuantos : 0 } };
+    vis = rd.jalados.slice(0, 5).map(e => fila('jalado por ' + e.cuantos + ' números', [e.num]))
+      .concat(rd.jaladores.slice(0, 5).map(e => fila('jala a ' + e.cuantos + ' números', [e.num])));
+  } else {
+    tipo = 'fuertes';
+    const fr = mejores(frecuencias(dias), 6), rd = redes(dias, 'sig', minimo), md = parejasMismoDia(dias, true).lista.slice(0, 5), sg = parejasDiaSiguiente(dias).lista.slice(0, 5);
+    const ra = redes(azar, 'sig', minimo), fa = mejores(frecuencias(azar), 1);
+    r = { mas_repetidos: fr.map(([n, e]) => ({ num: n, dias: e.n })), mas_jalados_dia_siguiente: rd.jalados.slice(0, 5), los_que_mas_jalan: rd.jaladores.slice(0, 5),
+      parejas_mismo_dia: md.map(([k, e]) => ({ pareja: k, veces: e.n })), parejas_dia_siguiente: sg.map(([k, e]) => ({ pareja: k.replace('→', ' luego '), veces: e.n })),
+      azar: { frecuencia_primero: fa[0] ? fa[0][1].n : 0, jalado_primero: ra.jalados[0] ? ra.jalados[0].cuantos : 0 } };
+    vis = fr.slice(0, 5).map(([n, e]) => fila('salió ' + e.n + ' días', [n])).concat(rd.jalados.slice(0, 3).map(e => fila('jalado por ' + e.cuantos + ' números', [e.num])));
+  }
+  return { datos: Object.assign({ tipo }, base, r), html: `<div class="datos">${esc(base.periodo)} · ${esc(base.posicion)}<br>${vis.join('') || 'Sin coincidencias con ese mínimo.'}</div>` };
+}
+async function preguntarIA(texto){
+  if (IA.ocupada || !texto.trim()) return;
+  const url = leer(CLAVE_URL); if (!url) { mostrarConfig(); return; }
+  IA.msgs.push({ yo: true, texto }); IA.ocupada = true; render();
+  const post = obj => fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(obj) })
+    .then(r => r.json()).then(d => { if (d.error) throw new Error(d.error); return d; });
+  try {
+    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
+    const a = await post({ paso: 'entender', pregunta: texto, hoy, ultimaFecha: ultimaFechaDatos() });
+    const c = calcularIA(a.params || {});
+    const b = await post({ paso: 'responder', pregunta: texto, datos: c.datos });
+    IA.msgs.push({ texto: b.respuesta, html: c.html });
+  } catch (e) {
+    IA.msgs.push({ err: true, texto: 'No pude responder: ' + e.message + (/Failed to fetch|JSON/.test(e.message) ? ' (¿actualizaste la implementación del script con una versión nueva?)' : '') });
+  }
+  IA.ocupada = false; render(); window.scrollTo(0, document.body.scrollHeight);
+}
+function renderIA(){
+  let h = '<div class="aviso">La IA responde con <b>tus datos</b> y los compara con el azar. No adivina el futuro: cada sorteo es independiente.</div>';
+  if (!IA.msgs.length) h += '<p class="exp">Pregúntale lo que quieras sobre los números. Por ejemplo:</p><div class="ejemplos">' +
+    EJEMPLOS.map(q => `<button data-q="${esc(q)}">${esc(q)}</button>`).join('') + '</div>';
+  h += IA.msgs.map(m => `<div class="msg ${m.yo ? 'yo' : m.err ? 'err' : 'ia'}">${esc(m.texto).replace(/\n/g, '<br>')}${m.html || ''}</div>`).join('');
+  if (IA.ocupada) h += '<div class="msg ia">Pensando…</div>';
+  h += `<div class="preguntar"><input id="inIA" placeholder="Escribe tu pregunta…" ${IA.ocupada ? 'disabled' : ''}><button class="prim" id="btnEnviar" ${IA.ocupada ? 'disabled' : ''}>Enviar</button></div>`;
+  return h;
+}
+
 function render(){
   $('tabs').innerHTML = TABS.map(([id,n]) => `<button class="${id===tab?'on':''}" data-t="${id}">${n}</button>`).join('');
+  $('btnIA').classList.toggle('on', tab === 'ia');
+  if (tab === 'ia') { $('main').innerHTML = renderIA(); return; }
   const desde = desdeFecha();
   document.querySelectorAll('#segPos button').forEach(b => b.classList.toggle('on', (b.dataset.p==='1') === opciones.soloPrimera));
   const diasTodos = prepararDias(DATOS, desde, activos);
@@ -475,6 +600,9 @@ document.addEventListener('click', e => {
   const rb = e.target.closest('[data-r]'); if (rb) { opciones.relModo = rb.dataset.r; render(); return; }
   if (e.target.id === 'btnRel') { opciones.relNum = ('0' + $('inRel').value.trim()).slice(-2); render(); return; }
   if (e.target.id === 'btnNum') { opciones.num = ('0' + $('inNum').value.trim()).slice(-2); render(); return; }
+  if (e.target.id === 'btnIA') { tab = 'ia'; render(); window.scrollTo(0,0); return; }
+  const q = e.target.closest('[data-q]'); if (q) { preguntarIA(q.dataset.q); return; }
+  if (e.target.id === 'btnEnviar') { const v = $('inIA').value; $('inIA').value = ''; preguntarIA(v); return; }
   if (e.target.id === 'btnAct') { cargar(); return; }
   if (e.target.id === 'btnUrl') { let u = $('inUrl').value.trim().split('?')[0].replace(/\/+$/, '');
     if (!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec$/.test(u)) { mostrarConfig('Esa URL no parece correcta: debe empezar con https://script.google.com y terminar en /exec'); return; }
@@ -489,7 +617,8 @@ document.addEventListener('change', e => {
   if (e.target.id === 'spB') { opciones.spB = e.target.value; render(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'inNum') $('btnNum').click();
-  if (e.key === 'Enter' && e.target.id === 'inRel') $('btnRel').click(); });
+  if (e.key === 'Enter' && e.target.id === 'inRel') $('btnRel').click();
+  if (e.key === 'Enter' && e.target.id === 'inIA') $('btnEnviar').click(); });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 cargar();
