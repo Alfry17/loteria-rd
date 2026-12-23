@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=54">
+<link rel="manifest" href="manifest.webmanifest?v=55">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -105,6 +105,8 @@
   .rp{display:flex;align-items:center;gap:10px} .rp i{width:9px;height:9px;border-radius:50%;background:#c3c9cf} .rp i.vivo{background:#12d312} .rp em{font-style:normal;font-size:26px;line-height:18px;color:#2b2f33;transition:transform .15s} .res.open .rp em{transform:rotate(90deg)}
   .rb{display:flex;justify-content:space-between;align-items:center;padding:12px 14px} .bv{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;margin-right:7px;background:radial-gradient(circle at 50% 45%,#2ba024,#1c7f16);color:#fff;font-size:19px;font-weight:600;text-shadow:0 0 6px rgba(255,255,255,.55)}
   .rb{align-items:flex-start} .rf{color:#3c4146;font-size:15px;text-align:right;line-height:1.4;white-space:nowrap} .rf b{color:#168a16} .res .fechas{padding:8px 14px 12px;color:#5a6168;border-top:1px solid #eceef0} .ra{display:flex;justify-content:space-between;padding:4px 0} .ra b{color:#2b2f33;font-variant-numeric:tabular-nums}
+  .tras{display:inline-block;padding-left:12px;margin-bottom:6px}
+  #periodo{width:116px;text-overflow:ellipsis}
   .caja{flex:1;min-width:0;position:relative;display:flex} .caja textarea{width:100%;padding-right:48px}
   #btnAntes{position:absolute;right:5px;bottom:5px;width:38px;height:28px;padding:0;border:0;border-radius:9px;background:#2f7cf6;color:#fff;font-size:24px;font-weight:800;line-height:22px}
   #btnAntes:disabled{background:transparent;color:var(--sub);opacity:.45}
@@ -122,11 +124,12 @@
   <div class="meta"><span id="estado">Cargando…</span><button id="btnAct">↻ Actualizar</button></div>
   <div class="filtros">
     <select id="periodo">
-      <option value="1">Último mes</option>
+      <option value="1">1 mes</option>
+      <option value="2">2 meses</option>
       <option value="3">3 meses</option>
       <option value="6">6 meses</option>
       <option value="12" selected>12 meses</option>
-      <option value="0">Todo</option>
+      <option value="0">Todo el tiempo</option>
     </select>
     <div class="seg" id="segPos"><button data-p="1">Solo 1ª</button><button data-p="0">Las 3</button></div>
     <button id="btnIA" class="prim">✨ IA</button>
@@ -471,9 +474,10 @@ function cajaAzar(real, azar, esperado){
 }
 
 // ===== Buscador de Mismo día, Palé y Super palé =====
-const BUS = { mismo: ['', ''], pale: ['', ''], super: ['', ''] }, BORR = { mismo: ['', ''], pale: ['', ''], super: ['', ''] };   // lo buscado y lo que se está escribiendo
+const BUS = { mismo: ['', ''], sig: ['', ''], pale: ['', ''], super: ['', ''] }, BORR = { mismo: ['', ''], sig: ['', ''], pale: ['', ''], super: ['', ''] };   // lo buscado y lo que se está escribiendo
 const TXT_BUS = {
   mismo: { t: 'Buscar un número', a: 'Número', b: 'Con (opcional)', ayuda: 'Pon un número para ver con cuáles salió el mismo día. Si pones dos, busca esa pareja.' },
+  sig: { t: 'Buscar un número', a: 'Número', b: 'Trajo al', ayuda: 'Pon un número para ver cuáles salieron al día siguiente. Si pones dos, busca si el primero trajo al segundo.' },
   pale: { t: 'Buscar un palé', a: '1er número', b: '2do número', ayuda: 'Pon los dos números y te digo si ese palé salió, qué día y en qué sorteo.' },
   super: { t: 'Buscar un super palé', a: '1er número', b: '2do número', ayuda: 'Pon los dos números y te digo si salieron en primera en dos sorteos el mismo día.' }
 };
@@ -497,6 +501,9 @@ function buscarNumeros(tb, a, b, dias){
         if (x.nums[0] !== a) [x, y] = [y, x];
         if (x.nums[0] === a && (b ? y.nums[0] === b : true)) pon(a, y.nums[0], `${f} · ${con(a, [x.sorteo])} × ${con(y.nums[0], [y.sorteo])}`);
       }
+    } else if (tb === 'sig') {
+      const sa = numerosDelDia(ss).get(a), f2 = sumarDia(f, 1), man = dias.get(f2); if (!sa || !man) continue; const d = numerosDelDia(man);
+      for (const y of b ? [b] : d.keys()) { const sb = d.get(y); if (sb) pon(a, y, `${f} · ${con(a, [...sa])}<br><span class="tras">→ ${f2} · ${con(y, [...sb])}</span>`); }
     } else {
       const d = numerosDelDia(ss), sa = d.get(a); if (!sa) continue;
       for (const y of b ? [b] : d.keys()) { const sb = d.get(y); if (!sb || !b && y === a) continue;
@@ -511,15 +518,15 @@ function dichoMayor(k, fechas){ const { c, nin } = mayores(k, fechas), v = n => 
   return '<br><small>' + (l.length ? 'Salió en mayor (1ª): ' + l.map(([n, x]) => `el <b class="am">${n}</b> ${v(x)}`).join(' y ') + (nin ? `. En ${v(nin)} ninguno de los dos fue el mayor` : '') : 'Ninguno de los dos salió en mayor (1ª)') + '.</small>'; }
 function resultadoBuscar(tb, dias){
   const [a, b] = BUS[tb], l = buscarNumeros(tb, a, b, dias), vz = n => n + (n === 1 ? ' vez' : ' veces'), cual = b ? `${a} - ${b}` : `el ${a}`;
-  const que = { mismo: b ? 'La pareja' : 'El número', pale: b ? 'El palé' : 'Un palé con', super: b ? 'El super palé' : 'Un super palé con' }[tb], nom = b ? `${que} <b>${a} - ${b}</b>` : tb === 'mismo' ? `El <b>${a}</b>` : `${que} el <b>${a}</b>`;
+  const que = { mismo: b ? 'La pareja' : 'El número', sig: '', pale: b ? 'El palé' : 'Un palé con', super: b ? 'El super palé' : 'Un super palé con' }[tb], nom = tb === 'sig' ? `El <b>${a}</b>` : b ? `${que} <b>${a} - ${b}</b>` : tb === 'mismo' ? `El <b>${a}</b>` : `${que} el <b>${a}</b>`;
   const entre = tb === 'super' && (opciones.spA || opciones.spB) ? ` en ${esc(opciones.spA || 'cualquiera')} × ${esc(opciones.spB || 'cualquiera')}` : '';
-  if (l.length) return `<div class="hallado si">✅ ${b ? `${nom} salió <b>${vz(l[0][1].length)}</b>${entre}.${tb === 'pale' ? dichoMayor(l[0][0].join('-'), l[0][1]) : ''}` : tb === 'mismo' ? `${nom} salió el mismo día con <b>${l.length}</b> ${l.length === 1 ? 'número' : 'números'}.` : `El <b>${a}</b> salió en <b>${l.length}</b> ${tb === 'pale' ? 'palés distintos' : 'super palés distintos'}${entre}.`}</div>` +
+  if (l.length) return `<div class="hallado si">✅ ${tb === 'sig' ? (b ? `${nom} trajo al <b>${b}</b> al día siguiente <b>${vz(l[0][1].length)}</b>.` : `Al día siguiente del <b>${a}</b> salieron <b>${l.length}</b> ${l.length === 1 ? 'número' : 'números'}.`) : b ? `${nom} salió <b>${vz(l[0][1].length)}</b>${entre}.${tb === 'pale' ? dichoMayor(l[0][0].join('-'), l[0][1]) : ''}` : tb === 'mismo' ? `${nom} salió el mismo día con <b>${l.length}</b> ${l.length === 1 ? 'número' : 'números'}.` : `El <b>${a}</b> salió en <b>${l.length}</b> ${tb === 'pale' ? 'palés distintos' : 'super palés distintos'}${entre}.`}</div>` +
     (b ? '' : '<p class="exp">Toca uno para ver las fechas y las loterías.</p>') +
-    l.map(([n, d], i) => `<div class="card${b ? ' open' : ''}"><div class="row"><span class="pos">${i + 1}</span><span class="combo">${tb === 'pale' ? bolasPale(n.join('-'), d) : ball(n[0], 1) + ball(n[1])}</span><span class="cnt">${d.length}<small>${d.length === 1 ? 'vez' : 'veces'}</small></span></div><div class="fechas">${tb === 'pale' ? d.map(z => conDia(z, n.join('-'))).join('') : d.join('<br>')}</div></div>`).join('');
+    l.map(([n, d], i) => `<div class="card${b ? ' open' : ''}"><div class="row"><span class="pos">${i + 1}</span><span class="combo">${tb === 'pale' ? bolasPale(n.join('-'), d) : ball(n[0], 1) + (tb === 'sig' ? '<span class="arrow">hoy → mañana</span>' : '') + ball(n[1])}</span><span class="cnt">${d.length}<small>${d.length === 1 ? 'vez' : 'veces'}</small></span></div><div class="fechas">${tb === 'pale' ? d.map(z => conDia(z, n.join('-'))).join('') : d.join('<br>')}</div></div>`).join('');
   // No está: lo dice, y avisa si sí está en otro período o en otra posición
-  const todo = prepararDias(DATOS, null, activos), prim = tb === 'mismo' && opciones.soloPrimera;
+  const todo = prepararDias(DATOS, null, activos), prim = ['mismo', 'sig'].includes(tb) && opciones.soloPrimera;
   const veces = dd => buscarNumeros(tb, a, b, dd).reduce((s, x) => s + x[1].length, 0), n1 = +$('periodo').value ? veces(prim ? soloPrimeras(todo) : todo) : 0, n3 = prim ? veces(dias.size ? new Map([...todo].filter(([f]) => dias.has(f))) : todo) : 0;
-  return `<div class="hallado no">❌ ${b ? `${nom} <b>no ha salido</b>${entre} en este período.` : tb === 'mismo' ? `${nom} <b>no salió con otro número</b> el mismo día en este período.` : `${nom} <b>no ha salido</b>${entre} en este período.`}</div>` +
+  return `<div class="hallado no">❌ ${tb === 'sig' ? (b ? `${nom} <b>no ha traído</b> al <b>${b}</b> al día siguiente en este período.` : `${nom} <b>no trajo ningún número</b> al día siguiente en este período.`) : b ? `${nom} <b>no ha salido</b>${entre} en este período.` : tb === 'mismo' ? `${nom} <b>no salió con otro número</b> el mismo día en este período.` : `${nom} <b>no ha salido</b>${entre} en este período.`}</div>` +
     (n1 ? `<p class="exp">Antes de esas fechas sí salió. <button class="leer" id="btnTodo">Buscar en todo el historial</button></p>` : '') +
     (n3 ? `<p class="exp">Contando las 3 posiciones sí salió. <button class="leer" data-p="0">Ver con las 3</button></p>` : '');
 }
@@ -528,7 +535,7 @@ function hacerBusqueda(){
   const v = [0, 1].map(i => $('bus' + i).value.replace(/\D/g, '')).map(x => x ? p2(x) : ''); BUS.error = null;
   if (!v[0] && v[1]) v.reverse();
   if (!v[0]) BUS.error = [tab, 'Escribe un número del 00 al 99.'];
-  else if (!v[1] && tab !== 'mismo') BUS.error = [tab, 'Faltó el otro número: escribe los dos.'];
+  else if (!v[1] && tab !== 'mismo' && tab !== 'sig') BUS.error = [tab, 'Faltó el otro número: escribe los dos.'];
   BORR[tab] = v; BUS[tab] = BUS.error ? ['', ''] : v; if (document.activeElement) document.activeElement.blur(); render();
 }
 
@@ -1552,9 +1559,9 @@ function render(soloCabecera){
     h += cajaBuscar(tab) + (BUS[tab][0] ? resultadoBuscar(tab, dias) : lista(r.lista));
   }
   if (tab === 'sig') {
-    const r = parejasDiaSiguiente(dias), z = parejasDiaSiguiente(azar);
+    const r = BUS.sig[0] ? null : parejasDiaSiguiente(dias), z = r && parejasDiaSiguiente(azar);
     h += `<p class="exp">El número amarillo salió un día y el otro salió al día siguiente (en cualquier sorteo).</p>`;
-    h += cajaAzar(r, z, r.esperado) + lista(r.lista, 'Fechas del primer número:<br>');
+    h += cajaBuscar(tab) + (r ? cajaAzar(r, z, r.esperado) + lista(r.lista, 'Fechas del primer número:<br>') : resultadoBuscar(tab, dias));
   }
   if (tab === 'pale') {
     const r = BUS.pale[0] ? null : pales(dias);
