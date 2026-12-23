@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=38">
+<link rel="manifest" href="manifest.webmanifest?v=41">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -75,6 +75,8 @@
   #btnMic.on{background:#e5484d;color:#fff;border-color:#e5484d}
   .leer{margin-top:8px;font-size:13px;padding:5px 10px}
   .msg.yo .editar{background:transparent;border-color:#46586e;color:var(--txt)}
+  .leer.on{background:#2f7cf6;border-color:#2f7cf6;color:#fff}
+  .oyendo{position:sticky;bottom:64px;box-shadow:0 6px 0 var(--bg);z-index:2;background:var(--bg);margin:0;padding:8px 0 2px}
   .caja{flex:1;min-width:0;position:relative;display:flex} .caja textarea{width:100%;padding-right:48px}
   #btnAntes{position:absolute;right:5px;bottom:5px;width:38px;height:28px;padding:0;border:0;border-radius:9px;background:#2f7cf6;color:#fff;font-size:24px;font-weight:800;line-height:22px}
   #btnAntes:disabled{background:transparent;color:var(--sub);opacity:.45}
@@ -307,17 +309,21 @@ async function compartirApp(b){
 function cargar(){
   const url = leer(CLAVE_URL) || urlEnlace;
   if (!url) { mostrarConfig(); return; }
-  $('estado').textContent = 'Cargando…';
+  // Primero lo guardado en el teléfono (al instante); lo nuevo se busca por detrás
+  const guardado = leer(CLAVE_DATOS); let previo = '';
+  if (guardado) try { const g = JSON.parse(guardado); if (!DATOS.length) recibir(g); previo = JSON.stringify(g.filas); } catch (e) {}
+  if (DATOS.length) estadoTxt = DATOS.length + ' resultados · buscando nuevos…';
+  $('estado').textContent = DATOS.length ? estadoTxt : 'Cargando…';
   fetch(url + '?formato=json&t=' + Date.now())
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    .then(d => { if (!d || !d.filas) throw new Error('respuesta sin datos'); guardar(CLAVE_DATOS, JSON.stringify(d)); recibir(d); })
+    .then(d => { if (!d || !d.filas) throw new Error('respuesta sin datos'); guardar(CLAVE_DATOS, JSON.stringify(d)); recibir(d, previo === JSON.stringify(d.filas) && DATOS.length > 0 && !$('inUrl')); })
     .catch(e => {
       const c = leer(CLAVE_DATOS);
-      if (c) { recibir(JSON.parse(c)); estadoTxt += ' · sin conexión (datos guardados)'; $('estado').textContent = estadoTxt; }
+      if (c) { recibir(JSON.parse(c), DATOS.length > 0 && !$('inUrl')); estadoTxt += ' · sin conexión (datos guardados)'; $('estado').textContent = estadoTxt; }
       else mostrarConfig('No se pudieron leer los datos (' + e.message + '). Revisa la URL y que el acceso sea "Cualquier persona".');
     });
 }
-function recibir(r){
+function recibir(r, igual){
   DATOS = r.filas || []; ACT = r.actualizado;
   { const vistos = {}; DATOS = DATOS.map(f => f[1] === 'Loteka' ? [f[0], 'Loteka Noche', f[2], f[3], f[4]] : f)
       .filter(f => { const k = f[0] + '|' + f[1]; if (vistos[k]) return false; vistos[k] = true; return true; }); }
@@ -327,7 +333,9 @@ function recibir(r){
   $('chips').innerHTML = sorteos.map(s => `<span class="chip ${activos.has(s)?'on':''}" data-s="${s}">${s}</span>`).join('');
   estadoTxt = DATOS.length + ' resultados' +
     (ACT ? ' · act. ' + new Date(ACT).toLocaleString('es-DO',{dateStyle:'short',timeStyle:'short'}) : '');
-  render();
+  // Si no hay nada nuevo, o estás en la IA, solo cambia el encabezado: no te cierra tarjetas ni el teclado
+  if (tab === 'ia' && VOZ.aviso) { VOZ.aviso = ''; igual = false; }
+  render(igual || (tab === 'ia' && !!$('inIA')));
 }
 
 function desdeFecha(){
@@ -416,7 +424,7 @@ function cajaAzar(real, azar, esperado){
 }
 
 // ===== IA: la app calcula con tus datos, la IA entiende la pregunta y redacta =====
-const IA = { msgs: [], ver: -1, protege: 0 };   // msgs va de dos en dos (pregunta, respuesta); ver = búsqueda en pantalla (-1 = inicio)
+const IA = { msgs: [], ver: -1, protege: 0, hechas: new Map() };   // msgs va de dos en dos (pregunta, respuesta); ver = búsqueda en pantalla (-1 = inicio)
 const nBusq = () => IA.msgs.length / 2;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
 const p2 = n => ('0' + n).slice(-2);
@@ -721,27 +729,29 @@ async function preguntarIA(texto){
   const msg = { texto: 'Buscando en tus resultados…', html: '', nota: '', pensando: true };
   if (IA.msgs.length >= 80) IA.msgs.splice(0, 2);
   IA.msgs.push({ yo: true, texto }, msg); IA.ultimaPregunta = texto; IA.ver = nBusq() - 1; IA.protege = Infinity;
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  callar();
   VOZ.aviso = ''; render(); irAPregunta();
   // 2) Enseguida: el resultado
   let c;
   try {
     const params = IA.ultimo = msg.params = heredar(entenderLocal(texto, hoyRD()), previo || null);
+    const clave = JSON.stringify([params, ACT, opciones.soloPrimera, $('periodo').value, [...activos]]), ya = IA.hechas.get(clave);
+    if (ya && ya.lista) { msg.texto = ya.texto; msg.html = ya.html; msg.pensando = false; msg.lista = true; pintarMsg(msg, true); irAPregunta(); IA.protege = performance.now() + 350; return; }   // ya la habías hecho: sale completa
     await pintado();
-    c = calcularIA(params);
-    msg.texto = textoLocal(c.datos); msg.html = c.html; msg.nota = 'La IA está redactando la explicación…';
+    c = calcularIA(params); IA.hechas.set(clave, msg);
+    msg.texto = textoLocal(c.datos); msg.html = c.html; msg.nota = '✓ Resultado listo. La IA está ampliando la explicación…';
   } catch (e) { msg.texto = 'No pude hacer esa búsqueda. Prueba a preguntarlo de otra forma.'; msg.err = true; }
   msg.pensando = false; pintarMsg(msg, true); IA.protege = performance.now() + 350;
   if (tab === 'ia' && IA.msgs[IA.ver * 2 + 1] === msg) irAPregunta();
   if (!c) return;
   // 3) Después: la explicación escrita por la IA, sin bloquear nada
   try {
-    const ctl = new AbortController(), reloj = setTimeout(() => ctl.abort(), 60000);
+    const ctl = new AbortController(), reloj = setTimeout(() => ctl.abort(), 20000);
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctl.signal,
       body: JSON.stringify({ paso: 'responder', pregunta: anterior ? texto + ' (sigue de la pregunta anterior: "' + anterior + '")' : texto, datos: c.datos }) });
     clearTimeout(reloj);
     const d = await r.json(); if (d.error) throw new Error(d.error);
-    if (d.respuesta) msg.texto = d.respuesta;
+    if (d.respuesta) { msg.texto = d.respuesta; msg.lista = true; }
     msg.nota = '';
   } catch (e) {
     msg.nota = e.name === 'AbortError' ? 'La IA está muy ocupada; te dejo la respuesta con tus datos.' : 'Sin explicación de la IA (' + (/fetch|network|load/i.test(e.message) ? 'sin conexión' : /JSON|token/i.test(e.message) ? 'el script no respondió bien' : e.message.slice(0, 80)) + '); te dejo la respuesta con tus datos.';
@@ -751,7 +761,7 @@ async function preguntarIA(texto){
 // Flechas: pasa a otra búsqueda ya hecha (desde el inicio, la flecha abre la última)
 function verBusqueda(paso){
   const n = IA.ver < 0 ? nBusq() - 1 : IA.ver + paso; if (n < 0 || n >= nBusq()) return;
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  callar();
   IA.ver = n; VOZ.aviso = ''; render(); irAPregunta();
 }
 // Cambia solo ese mensaje: no toca lo que estás escribiendo, ni las tarjetas abiertas, ni el micrófono
@@ -767,45 +777,84 @@ function irAPregunta(){
 // ===== Voz: hablarle a la IA y escuchar la respuesta =====
 const RECO = window.SpeechRecognition || window.webkitSpeechRecognition;
 const VOZ = { escuchando: false, aviso: '', r: null };
+const ESPERA_VOZ = 2000;                       // silencio que se espera antes de buscar (en milésimas)
+// Une lo ya dicho con lo nuevo (Android a veces repite lo anterior al seguir escuchando)
+function unirVoz(antes, t){
+  antes = antes.trim(); t = t.trim(); if (!antes) return t; if (!t) return antes;
+  const a = antes.toLowerCase(), b = t.toLowerCase();
+  return b === a || b.startsWith(a + ' ') ? t : a.startsWith(b + ' ') ? antes : antes + ' ' + t;
+}
 function hablarIA(){
   if (VOZ.escuchando) { if (VOZ.listo) VOZ.listo(); return; }        // tocar otra vez = "ya terminé"
-  const r = new RECO(); VOZ.r = r;
-  r.lang = 'es-DO'; r.interimResults = true; r.maxAlternatives = 1;
-  let texto = '', reloj = null, fin = false;
-  // Apaga el micrófono y busca en el acto, sin esperar a que el teléfono decida que terminaste
+  pausarLectura();                              // que el micrófono no oiga a la propia app
+  let previo = '', texto = '', reloj = null, limite = 0, fin = false;
+  const suelta = r => { if (r) { r.onresult = r.onerror = r.onend = r.onspeechstart = null; try { r.abort(); } catch (e) {} } };
+  // Apaga el micrófono y busca
   const listo = () => {
-    if (fin) return; fin = true; clearTimeout(reloj);
-    r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch (e) {}
-    VOZ.escuchando = false; VOZ.r = VOZ.listo = null;
+    if (fin) return; fin = true; clearTimeout(reloj); suelta(VOZ.r);
+    VOZ.escuchando = false; VOZ.r = VOZ.listo = VOZ.dejar = null;
     const t = texto.trim().replace(/\b(\d)\s+(\d)\b/g, '$1$2');       // "0 5" -> "05"
     if ($('inIA')) $('inIA').value = '';
     if (t && tab === 'ia') preguntarIA(t); else render();
   };
-  VOZ.listo = listo;
-  r.onresult = e => {
-    const nuevo = [...e.results].map(x => x[0].transcript).join(' '), u = e.results[e.results.length - 1];
-    if (nuevo.trim() && u && u.isFinal && u[0].confidence > 0) { texto = nuevo; listo(); return; }
-    if (nuevo === texto) return;
-    texto = nuevo; const inp = $('inIA'); if (inp) { inp.value = texto; crecer(inp); }
-    // 0.9 s de silencio = terminaste; si la frase quedó a medias ("los últimos…") espera más
+  VOZ.listo = listo; VOZ.dejar = () => { fin = true; clearTimeout(reloj); suelta(VOZ.r); VOZ.r = VOZ.listo = VOZ.dejar = null; VOZ.escuchando = false; };
+  // Cada palabra nueva vuelve a contar los 2 segundos; si la frase quedó a medias ("los últimos…") espera más
+  const contar = () => {
+    if (!texto.trim()) return;
     const media = /(?:^|\s)(?:de|del|el|la|los|las|en|con|y|o|a|al|que|qué|por|para|un|una|más|mas|últimos|ultimos|desde|hasta|número|numero|cuál|cuáles|partir|super|súper)$/i.test(texto.trim());
-    clearTimeout(reloj); if (texto.trim()) reloj = setTimeout(listo, media ? 2500 : 900);
+    const ms = media ? ESPERA_VOZ + 1500 : ESPERA_VOZ; limite = Date.now() + ms; clearTimeout(reloj); reloj = setTimeout(listo, ms);
   };
-  r.onerror = e => { if (e.error !== 'aborted' && !texto.trim()) VOZ.aviso = e.error === 'not-allowed' || e.error === 'service-not-allowed'
-      ? 'Permite el micrófono: toca el candado o los ⋮ de la app y activa "Micrófono".'
-      : e.error === 'no-speech' ? 'No te escuché. Toca 🎤 y habla cerca del teléfono.' : 'No pude escucharte (' + e.error + '). Prueba otra vez.'; };
-  r.onend = listo;
+  const abrir = () => {
+    const r = new RECO(); VOZ.r = r;
+    r.lang = 'es-DO'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
+    r.onspeechstart = contar;
+    r.onresult = e => {
+      const nuevo = unirVoz(previo, [...e.results].reduce((l, x) => unirVoz(l, x[0].transcript), ''));
+      if (nuevo === texto) return;
+      texto = nuevo; const inp = $('inIA'); if (inp) { inp.value = texto; crecer(inp); } contar();
+    };
+    r.onerror = e => { if (texto.trim() || e.error === 'aborted') return;
+      VOZ.aviso = e.error === 'not-allowed' || e.error === 'service-not-allowed'
+        ? 'Permite el micrófono: toca el candado o los ⋮ de la app y activa "Micrófono".'
+        : e.error === 'no-speech' ? 'No te escuché. Toca 🎤 y habla cerca del teléfono.' : 'No pude escucharte (' + e.error + '). Prueba otra vez.'; };
+    // El teléfono cortó por su cuenta: si todavía no pasan los 2 segundos, sigue escuchando
+    r.onend = () => { if (fin || r !== VOZ.r) return; if (!texto.trim()) { listo(); return; }
+      previo = texto; if (limite - Date.now() > 250) try { abrir(); } catch (e) {} };
+    r.start();
+  };
   VOZ.aviso = ''; VOZ.escuchando = true; render();
-  try { r.start(); } catch (e) { fin = true; VOZ.escuchando = false; VOZ.r = VOZ.listo = null; VOZ.aviso = 'No pude abrir el micrófono.'; render(); }
+  try { abrir(); } catch (e) { VOZ.dejar(); VOZ.aviso = 'No pude abrir el micrófono.'; render(); }
 }
+// Lectura en voz alta: un solo botón para escuchar, pausar y seguir.
+// Android no respeta speechSynthesis.pause(): se corta la voz y se guarda por dónde iba.
+const LEE = { msg: null, estado: '', trozos: [], i: 0, car: 0, turno: 0, u: null };
+const LEE_TXT = { '': '🔊 Escuchar respuesta', habla: '⏸️ Pausar', pausa: '▶️ Seguir escuchando' };
+const textoLeer = m => LEE_TXT[LEE.msg === m ? LEE.estado : ''];
+function pintarLeer(){ document.querySelectorAll('[data-leer]').forEach(b => { const m = IA.msgs[+b.dataset.leer]; b.textContent = textoLeer(m); b.classList.toggle('on', LEE.msg === m && LEE.estado === 'habla'); }); }
+function callar(){ LEE.turno++; LEE.msg = null; LEE.estado = ''; LEE.u = null; if ('speechSynthesis' in window) speechSynthesis.cancel(); pintarLeer(); }
+function pausarLectura(){ if (LEE.estado !== 'habla') return; LEE.turno++; LEE.estado = 'pausa'; LEE.u = null; speechSynthesis.cancel(); pintarLeer(); }
 function leerIA(i){
   const m = IA.msgs[i]; if (!m) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(m.texto.replace(/\(([^)]*)\)/g, ', $1,'));
-  const v = speechSynthesis.getVoices().find(x => /^es/i.test(x.lang)); if (v) u.voice = v;
-  u.lang = v ? v.lang : 'es-ES'; u.rate = 0.95; speechSynthesis.speak(u);
+  if (LEE.msg === m && LEE.estado === 'habla') { pausarLectura(); return; }
+  if (!(LEE.msg === m && LEE.estado === 'pausa')) {
+    callar(); LEE.msg = m; LEE.i = LEE.car = 0;
+    // frases cortas, para seguir justo donde se quedó
+    LEE.trozos = m.texto.replace(/\(([^)]*)\)/g, ', $1,').split(/\n+|(?<=[.!?:;])\s+/).flatMap(f => f.length > 90 ? f.split(/(?<=,)\s+/) : [f])
+      .reduce((l, f) => { const u = l.length - 1; if (u >= 0 && /,$/.test(l[u]) && (l[u] + f).length < 90) l[u] += ' ' + f; else l.push(f); return l; }, []).map(x => x.trim()).filter(x => /[\p{L}\d]/u.test(x));
+    if (!LEE.trozos.length) { LEE.msg = null; return; }
+  }
+  LEE.estado = 'habla'; LEE.turno++; pintarLeer(); decirTrozo();
 }
-const msgHTML = (m, i) => `<div class="msg ${m.yo ? 'yo' : m.err ? 'err' : 'ia'}${m.pensando ? ' pensando' : ''}" data-i="${i}"${m.yo ? '' : ' role="status"'}><div class="txt">${esc(m.texto).replace(/\n/g, '<br>')}</div>${m.html || ''}${m.yo ? '' : `<div class="nota">${esc(m.nota || '')}</div>`}${!m.yo && !m.pensando && 'speechSynthesis' in window ? `<button class="leer" data-leer="${i}">🔊 Escuchar respuesta</button>` : ''}${m.yo ? `<div style="text-align:right"><button class="leer editar" data-editar="${i}">✏️ Editar</button></div>` : ''}</div>`;
+function decirTrozo(){
+  const turno = LEE.turno, desde = LEE.car, u = new SpeechSynthesisUtterance(LEE.trozos[LEE.i].slice(desde));
+  const v = speechSynthesis.getVoices().find(x => /^es/i.test(x.lang)); if (v) u.voice = v;
+  u.lang = v ? v.lang : 'es-ES'; u.rate = 0.95; LEE.u = u;
+  u.onboundary = e => { if (turno === LEE.turno && e.charIndex > 0) LEE.car = desde + e.charIndex; };
+  u.onend = () => { if (turno !== LEE.turno) return; LEE.i++; LEE.car = 0; if (LEE.i < LEE.trozos.length) decirTrozo(); else callar(); };
+  u.onerror = () => { if (turno === LEE.turno) callar(); };
+  speechSynthesis.speak(u);
+}
+const msgHTML = (m, i) => `<div class="msg ${m.yo ? 'yo' : m.err ? 'err' : 'ia'}${m.pensando ? ' pensando' : ''}" data-i="${i}"${m.yo ? '' : ' role="status"'}><div class="txt">${esc(m.texto).replace(/\n/g, '<br>')}</div>${m.html || ''}${m.yo ? '' : `<div class="nota">${esc(m.nota || '')}</div>`}${!m.yo && !m.pensando && 'speechSynthesis' in window ? `<button class="leer${LEE.msg === m && LEE.estado === 'habla' ? ' on' : ''}" data-leer="${i}">${textoLeer(m)}</button>` : ''}${m.yo ? `<div style="text-align:right"><button class="leer editar" data-editar="${i}">✏️ Editar</button></div>` : ''}</div>`;
 function renderIA(){
   let h = '<div class="aviso">La IA responde con <b>tus datos</b> y los compara con el azar. No adivina el futuro: cada sorteo es independiente.</div>';
   if (IA.ver < 0) h += '<p class="exp">Pregúntale lo que quieras sobre los números. Por ejemplo:</p><div class="ejemplos">' +
@@ -814,6 +863,7 @@ function renderIA(){
   if (IA.ver >= 0) h += IA.msgs.slice(i0, i0 + 2).map((m, j) => msgHTML(m, i0 + j)).join('');
   if (IA.ver >= 0 && nBusq() > 1) h += `<div class="paginas"><button data-ir="-1" ${hayAntes ? '' : 'disabled'}>‹ Anterior</button><span>Búsqueda ${IA.ver + 1} de ${nBusq()}</span><button data-ir="1" ${IA.ver < nBusq() - 1 ? '' : 'disabled'}>Siguiente ›</button></div>`;
   if (IA.ver >= 0) h += '<p class="voz">Sigue preguntando sobre lo mismo, por ejemplo: «los 3 que más salieron y cuáles salieron juntos con ellos», «¿y a partir de 3?», «¿y el 25?», «¿y en octubre?»</p>';
+  if (VOZ.escuchando) h += '<p class="voz oyendo">🎙️ Te escucho. Busco cuando pases 2 segundos callado. ¿Ya terminaste? Toca 🎤.</p>';
   if (VOZ.aviso) h += `<p class="voz">${esc(VOZ.aviso)}</p>`;
   h += `<div class="preguntar"><div class="caja"><textarea id="inIA" rows="1" placeholder="${VOZ.escuchando ? 'Te escucho…' : 'Pregunta…'}"></textarea>${nBusq() ? `<button id="btnAntes" data-ir="-1" aria-label="Ver la búsqueda anterior" ${hayAntes ? '' : 'disabled'}>‹</button>` : ''}</div>
     ${RECO ? `<button id="btnMic" class="${VOZ.escuchando ? 'on' : ''}" aria-label="${VOZ.escuchando ? 'Dejar de escuchar' : 'Hablar la pregunta'}">🎤</button>` : ''}
@@ -821,7 +871,7 @@ function renderIA(){
   return h;
 }
 
-function render(){
+function render(soloCabecera){
   $('tabs').innerHTML = TABS.map(([id,n]) => `<button class="${id===tab?'on':''}" data-t="${id}">${n}</button>`).join('');
   if (estadoTxt) $('estado').textContent = estadoTxt;
   $('btnIA').classList.toggle('on', tab === 'ia');
@@ -839,6 +889,7 @@ function render(){
   const posTxt = usaPos ? (opciones.soloPrimera ? '<p class="exp">Contando solo el número de <b>1ª posición</b> (primer premio) de cada sorteo.</p>' : '<p class="exp">Contando las <b>3 posiciones</b> de cada sorteo.</p>') : '';
   const fs = [...dias.keys()];
   $('rango').textContent = fs.length ? `${fs[0]} a ${fs[fs.length-1]} · ${fs.length} días` : '';
+  if (soloCabecera === true) return;
   const M = $('main');
   if (tab === 'ia') {
     const escrito = $('inIA') ? $('inIA').value : '', abiertas = [...M.querySelectorAll('.msg .card')].map(c => c.classList.contains('open'));
@@ -951,7 +1002,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('#btnIA')) {
     if (tab === 'ia' && IA.ver >= 0 && e.timeStamp < IA.protege) return;   // toque de más mientras salía el resultado
     // Ya estás en la IA y hiciste una búsqueda: vuelve al inicio de la IA (con los ejemplos)
-    if (tab === 'ia' && IA.ver >= 0) { IA.ver = -1; IA.ultimo = null; if (VOZ.r) { const r = VOZ.r; VOZ.listo = null; r.onresult = r.onend = r.onerror = null; r.abort(); VOZ.r = null; VOZ.escuchando = false; } VOZ.aviso = ''; if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+    if (tab === 'ia' && IA.ver >= 0) { IA.ver = -1; IA.ultimo = null; if (VOZ.dejar) VOZ.dejar(); VOZ.aviso = ''; callar(); }
     tab = 'ia'; render(); window.scrollTo(0,0); return; }
   const q = e.target.closest('[data-q]'); if (q) { preguntarIA(q.dataset.q); return; }
   const ir = e.target.closest('[data-ir]'); if (ir) { verBusqueda(+ir.dataset.ir); return; }
@@ -959,7 +1010,7 @@ document.addEventListener('click', e => {
   const ed = e.target.closest('[data-editar]'); if (ed) { const inp = $('inIA'), m = IA.msgs[+ed.dataset.editar];
     if (inp && m) { inp.value = m.texto; crecer(inp); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); inp.scrollIntoView({ block: 'center' }); } return; }
   const le = e.target.closest('[data-leer]'); if (le) { leerIA(+le.dataset.leer); return; }
-  if (e.target.id === 'btnEnviar') { const v = $('inIA').value; $('inIA').value = ''; preguntarIA(v); return; }
+  if (e.target.id === 'btnEnviar') { if (VOZ.escuchando && VOZ.listo) { VOZ.listo(); return; } const v = $('inIA').value; $('inIA').value = ''; preguntarIA(v); return; }
   if (e.target.id === 'btnAct') { cargar(); return; }
   if (e.target.id === 'btnUrl') { let u = $('inUrl').value.trim().split('?')[0].replace(/\/+$/, '');
     if (!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec$/.test(u)) { mostrarConfig('Esa URL no parece correcta: debe empezar con https://script.google.com y terminar en /exec'); return; }
