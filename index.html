@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=46">
+<link rel="manifest" href="manifest.webmanifest?v=48">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -83,6 +83,16 @@
   .hallado{border-radius:12px;padding:12px 14px;margin:0 0 10px;font-size:15px;line-height:1.4;border:1px solid} .hallado.si{background:#12291f;border-color:#2b6b4b} .hallado.no{background:#2c1a17;border-color:#7a3d2c}
   #spA,#spB{flex:1 1 0;min-width:0;width:0}
   .entendi{margin:0 0 6px;color:var(--txt);font-size:13px} .et{font-weight:600}
+  #btnTabla{margin-left:auto;font-size:14px;font-weight:600;padding:7px 12px} #btnTabla.on{background:var(--acc);color:#1b1300;border-color:var(--acc)}
+  .jv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px} .jv button{padding:10px 6px;font-size:14px} .jv button.on{background:var(--acc);color:#1b1300;font-weight:700;border-color:var(--acc)}
+  .medida{background:#142433;border:1px solid #2a4a66;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13px;line-height:1.5}
+  .padre{display:flex;align-items:center;gap:10px;margin:4px 0 12px} button.ball{border:0;padding:0;font:inherit;font-weight:700;color:inherit;cursor:pointer} .ball.gr{width:48px;height:48px;font-size:20px}
+  .ball.hijo.si{background:#1f7a4d;color:#fff} .ball.hijo.no{background:#3a1d1a;color:#ff9b86;border:2px solid #d9583f;text-decoration:line-through} .ball.hijo.gris{background:#22303c;color:var(--sub)}
+  .est-si{color:var(--ok)} .est-no{color:#ff9b86;font-weight:600}
+  .ley{font-size:12px;color:var(--sub);display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 10px}
+  .tj{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:6px} .tj button{display:flex;align-items:center;justify-content:space-between;gap:2px;padding:8px 8px;border-radius:9px;font-size:15px;font-variant-numeric:tabular-nums}
+  .tj b{color:var(--txt);min-width:24px} .tj b.salio{color:var(--acc)} .tj i{font-style:normal;color:var(--sub);min-width:22px;text-align:center} .tj i.si{color:var(--ok)} .tj i.no{color:#ff8a70;text-decoration:line-through} .tj u{text-decoration:none;color:var(--ok);width:12px}
+  .rep{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 10px;font-size:13px}
   .caja{flex:1;min-width:0;position:relative;display:flex} .caja textarea{width:100%;padding-right:48px}
   #btnAntes{position:absolute;right:5px;bottom:5px;width:38px;height:28px;padding:0;border:0;border-radius:9px;background:#2f7cf6;color:#fff;font-size:24px;font-weight:800;line-height:22px}
   #btnAntes:disabled{background:transparent;color:var(--sub);opacity:.45}
@@ -96,7 +106,7 @@
 </head>
 <body>
 <header>
-  <h1><img src="icono-192.png" alt="" style="width:34px;height:34px;border-radius:50%">Lotería RD</h1>
+  <h1><img src="icono-192.png" alt="" style="width:34px;height:34px;border-radius:50%">Lotería RD<button id="btnTabla" type="button">📋 Jaladera</button></h1>
   <div class="meta"><span id="estado">Cargando…</span><button id="btnAct">↻ Actualizar</button></div>
   <div class="filtros">
     <select id="periodo">
@@ -503,6 +513,7 @@ const EJEMPLOS = [
   '¿Qué números se repitieron el mismo día de la semana el mes pasado?',
   '¿Cuáles son los números más fuertes de los últimos 2 meses?',
   '¿Cuál es el palé que más se ha repetido en los últimos 3 meses?',
+  '¿Qué números están pendientes de la jaladera este mes?',
   '¿Cuál es el super palé más repetido en los últimos 3 meses?'
 ];
 function restarMeses(f, m){ const d = new Date(f + 'T12:00:00Z'), dia = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - m);
@@ -533,6 +544,7 @@ function redes(dias, modo, minimo){
   return { jalados: orden(jalado), jaladores: orden(jala) };
 }
 function calcularIA(p){
+  if (p.tipo === 'jaladera') return calcularJal(p);
   if (p.tipo === 'libre') p.q = limpiarQ(p.q);
   const sel = p.sorteos || [], esSuperPale = p.tipo === 'super' || p.tipo === 'pale_super';
   const quien = !sel.length ? activos : new Set(esSuperPale && sel.length < 2 || p.tipo === 'pale_super' ? [...(activos || []), ...sel] : sel);
@@ -622,6 +634,14 @@ function calcularIA(p){
       azar_primero: Math.max(0, ...az) };
     vis = [ssDia.length ? `<h3>Salió el ${esc(ultimoDia)}</h3><div class="card">${ssDia.map(x => `<div class="row" style="padding:6px 12px"><span class="combo">${esc(x.sorteo)}</span><span>${x.nums.map(n => ball(n)).join(' ')}</span></div>`).join('')}</div>` : `<p class="exp">No hay resultados guardados del ${esc(ultimoDia)}.</p>`,
       lst.length ? '<h3>Los que más han salido al día siguiente</h3>' : ssDia.length ? `<p class="exp">Ningún número salió ${minimo} veces o más después de esos.</p>` : ''].concat(lst.map(([b, e], i) => tarjeta(i, ball(b, 1), e.puntos, e.puntos === 1 ? 'coincidencia' : 'coincidencias', 'Salió al día siguiente de:', e.por.map(x => `${x.de} · ${x.veces} ${vz(x.veces)} (${fechasDe(x.de, b, 'sig').join(', ')})`))));
+  } else if (tipo === 'lista') {
+    const num = p.numero ? p2(p.numero) : null, dsm = p.diasSem || [], solo1 = p.posicion === 'primera', fl = [], cu = new Map(); base.posicion = solo1 ? 'solo 1ª posición' : 'la 1ª posición va en amarillo';
+    for (const [f, ss] of dias3) { if (dsm.length && !dsm.includes(new Date(f + 'T12:00:00Z').getUTCDay())) continue;
+      const l = ss.map(x => ({ s: x.sorteo, n: solo1 ? [x.nums[0]] : x.nums })).filter(x => !num || x.n.includes(num)); if (l.length) fl.push([f, l]); }
+    for (const [, l] of fl) for (const x of l) for (const n of x.n) cu.set(n, (cu.get(n) || 0) + 1);
+    const rep = [...cu].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)), dn = f => NDIA[new Date(f + 'T12:00:00Z').getUTCDay()] + ' ' + corta(f), LF = 31;
+    base.dias = fl.length; r = { ...(num ? { numero: num } : {}), total_de_sorteos: fl.reduce((z, x) => z + x[1].length, 0), repetidos: rep.slice(0, 15).map(([n, v]) => ({ num: n, veces: v })), fechas: fl.slice().reverse().slice(0, 20).map(([f, l]) => ({ dia: dn(f), fecha: f, resultados: l.map(x => x.s + ': ' + x.n.join('-')) })), total_de_fechas: fl.length };
+    vis = fl.length ? [!num && rep.length ? `<h3>⭐ Repitieron en esta lista</h3><p class="rep">${rep.slice(0, 15).map(([n, v]) => `<span>${ball(n, 1)} ${v} veces</span>`).join('')}</p>` : '', ...fl.slice().reverse().slice(0, LF).map(([f, l]) => `<h3>${dn(f)}</h3><div class="card">${l.map(x => `<div class="row" style="padding:6px 12px"><span class="combo">${esc(x.s)}</span><span>${x.n.map((n, i) => ball(n, num ? n === num : i === 0)).join(' ')}</span></div>`).join('')}</div>`), fl.length > LF ? `<p class="exp">Se muestran las ${LF} fechas más recientes de ${fl.length}.</p>` : ''] : ['<p class="exp">No hay resultados guardados así en este período.</p>'];
   } else if (tipo === 'libre') {
     const pos = ['segunda', 'tercera'].includes(p.posicion) ? p.posicion : primera ? 'primera' : 'todas'; base.posicion = { primera: 'solo 1ª posición', segunda: 'solo 2ª posición', tercera: 'solo 3ª posición', todas: 'las 3 posiciones' }[pos];
     const z = calcularLibre(p, dias3, pos, cant, tarjeta, sel); r = z.r; vis = z.vis;
@@ -687,7 +707,7 @@ function calcularIA(p){
       azar: { frecuencia_primero: fa[0] ? fa[0][1].n : 0, jalado_primero: ra.jalados[0] ? ra.jalados[0].cuantos : 0 } };
     vis = ['<h3>Más repetidos</h3>', ...tFrec(fr.slice(0, 5)), '<h3>Más jalados</h3>', ...tRed(rd.jalados.slice(0, 3), true, 'sig'), '<h3>Juntos el mismo día</h3>', ...tPar(md.slice(0, 3), 'dia'), '<h3>De un día para otro</h3>', ...tPar(sg.slice(0, 3), 'sig')];
   }
-  return { datos: Object.assign({ tipo }, base, r), html: `<div class="datos"><p class="entendi">🔎 <b>Busqué:</b> ${esc(describirP(p))}</p>${esc(base.periodo)} · ${esc(base.posicion)}${sel.length ? ' · ' + esc(sel.join(', ')) : ''}<div class="tarjetas">${vis.join('') || 'Sin coincidencias con ese mínimo.'}</div></div>` };
+  return { datos: Object.assign({ tipo }, base, r), html: `<div class="datos"><p class="entendi">🔎 <b>Busqué:</b> ${esc(describirP(p))}</p>${esc(base.periodo)} · ${esc(base.posicion)}${sel.length && !p.tanda ? ' · ' + esc(sel.join(', ')) : ''}<div class="tarjetas">${vis.join('') || 'Sin coincidencias con ese mínimo.'}</div></div>` };
 }
 // Entiende la pregunta aquí mismo (rápido, sin internet)
 // ===== Motor libre: agrupa, filtra y cuenta tus resultados como lo pida la pregunta =====
@@ -696,34 +716,43 @@ const LOS = x => 'los ' + x + (/o$/.test(x) ? 's' : '');
 const DIMS = {
   numero: { n: 'número', v: e => e.n }, sorteo: { n: 'sorteo', v: e => e.s }, dia_semana: { n: 'día de la semana', v: e => NDIA[e.w] }, dia_mes: { n: 'día del mes', v: e => 'día ' + +e.f.slice(8) },
   mes: { n: 'mes', v: e => NMES[+e.f.slice(5, 7) - 1] + ' ' + e.f.slice(0, 4) }, terminal: { n: 'terminal', v: e => 'terminal ' + e.n[1] }, decena: { n: 'decena', v: e => 'del ' + e.n[0] + '0 al ' + e.n[0] + '9' },
-  paridad: { n: 'par o impar', v: e => +e.n % 2 ? 'impares' : 'pares' }, mitad: { n: 'alto o bajo', v: e => +e.n < 50 ? 'bajos (00-49)' : 'altos (50-99)' }, posicion: { n: 'posición', v: e => e.p + 'ª posición' }
+  paridad: { n: 'par o impar', v: e => +e.n % 2 ? 'impares' : 'pares' }, mitad: { n: 'alto o bajo', v: e => +e.n < 50 ? 'bajos (00-49)' : 'altos (50-99)' }, posicion: { n: 'posición', v: e => e.p + 'ª posición' },
+  tanda: { n: 'tanda', v: e => esNoche(e.s) ? 'de noche' : 'de día y tarde' }, suma: { n: 'suma de las dos cifras', v: e => 'suman ' + (+e.n[0] + +e.n[1]) }, fecha: { n: 'fecha', v: e => corta(e.f) + ' ' + e.f.slice(0, 4) }, total: { n: 'total', v: () => 'En total' }
 };
-const DE_NUMERO = ['numero', 'terminal', 'decena', 'paridad', 'mitad'], CONTAR = ['veces', 'dias', 'promedio', 'sin_salir', 'racha', 'repetidos'];
+// Cómo se relaciona un número con el que sale después: igual, al revés, uno más, uno menos…
+const CAMBIO = { igual: (a, b) => a === b, reves: (a, b) => a !== b && a[0] === b[1] && a[1] === b[0], mas1: (a, b) => (+a + 1) % 100 === +b, menos1: (a, b) => (+a + 99) % 100 === +b, terminal: (a, b) => a !== b && a[1] === b[1], decena: (a, b) => a !== b && a[0] === b[0] };
+const TXTC = { igual: 'el mismo número repetido', reves: 'números que salieron al revés (12 → 21)', mas1: 'el número siguiente (12 → 13)', menos1: 'el número anterior (12 → 11)', terminal: 'otro número con el mismo terminal', decena: 'otro número de la misma decena' };
+const DE_NUMERO = ['numero', 'terminal', 'decena', 'paridad', 'mitad', 'suma'], CONTAR = ['veces', 'dias', 'promedio', 'sin_salir', 'max_sin_salir', 'racha', 'repetidos', 'loterias', 'distintos'];
 // Deja pasar solo lo conocido (sirve para lo que entiende la app y para lo que traduce la IA)
 function limpiarQ(q){
   q = q || {}; const lista = (a, ok) => (Array.isArray(a) ? a : a == null || a === '' ? [] : [a]).filter(ok), dig = x => /^\d$/.test(String(x));
   const r = { grupo: [...new Set(lista(q.grupo, x => x in DIMS))].slice(0, 3), por: q.por in DIMS ? q.por : null, contar: CONTAR.includes(q.contar) ? q.contar : 'veces', orden: q.orden === 'menos' ? 'menos' : 'mas',
     dias_semana: lista(q.dias_semana, x => +x >= 0 && +x <= 6).map(Number), dias_mes: lista(q.dias_mes, x => +x >= 1 && +x <= 31).map(Number), terminales: lista(q.terminales, dig).map(String), decenas: lista(q.decenas, dig).map(String),
     numeros: lista(q.numeros, x => /^\d{1,2}$/.test(String(x))).map(p2), paridad: ['par', 'impar'].includes(q.paridad) ? q.paridad : null, mitad: ['alto', 'bajo'].includes(q.mitad) ? q.mitad : null, dobles: q.dobles === true,
+    maximo: +q.maximo >= 1 ? Math.round(+q.maximo) : 0, cambio: q.cambio in CAMBIO ? q.cambio : 'igual', mismo_dia_otro: q.mismo_dia_otro === true, sumas: lista(q.sumas, x => +x >= 0 && +x <= 18).map(Number),
+    despues_de: lista(q.despues_de, x => /^\d{1,2}$/.test(String(x))).map(p2), a_los: q.a_los != null && +q.a_los >= 0 && +q.a_los <= 60 ? Math.round(+q.a_los) : 1, con: /^\d{1,2}$/.test(String(q.con == null ? '' : q.con)) ? p2(q.con) : null, con_pos: [1, 2, 3].includes(+q.con_pos) ? +q.con_pos : 0,
     repite: +q.repite >= 1 && +q.repite <= 60 ? Math.round(+q.repite) : 0, mismo_sorteo: q.mismo_sorteo === true, minimo: +q.minimo >= 1 ? Math.round(+q.minimo) : 0 };
   if (r.por) r.grupo = r.grupo.filter(x => x !== r.por); if (!r.grupo.length) r.grupo = ['numero']; return r;
 }
 function motorLibre(q, dd, pos, num){
   const ks = pos === 'primera' ? [0] : pos === 'segunda' ? [1] : pos === 'tercera' ? [2] : [0, 1, 2], evs = [], oport = new Map(), val = e => q.grupo.map(g => DIMS[g].v(e)), llave = e => (q.por ? DIMS[q.por].v(e) + '¦' : '') + val(e).join('¦');
   const nums = num ? [num, ...q.numeros] : q.numeros, fijas = [...(q.por ? [q.por] : []), ...q.grupo].filter(g => !DE_NUMERO.includes(g) && g !== 'posicion'), lo = e => fijas.map(g => DIMS[g].v(e)).join('¦');
-  for (const [f, ss] of dd) { const w = new Date(f + 'T12:00:00Z').getUTCDay();
+  // "después del 17": solo cuentan las fechas que caen N días después de que salió
+  let tras = null; if (q.despues_de.length) { tras = new Set(); for (const [f, ss] of dd) if (ss.some(s => ks.some(k => q.despues_de.includes(s.nums[k])))) tras.add(sumarDia(f, q.a_los)); }
+  for (const [f, ss] of dd) { const w = new Date(f + 'T12:00:00Z').getUTCDay(); if (tras && !tras.has(f)) continue;
     if (q.dias_semana.length && !q.dias_semana.includes(w) || q.dias_mes.length && !q.dias_mes.includes(+f.slice(8))) continue;
-    for (const s of ss) { const o = lo({ f, w, s: s.sorteo }); oport.set(o, (oport.get(o) || 0) + 1);
+    for (const s of ss) { if (q.con && !(q.con_pos ? s.nums[q.con_pos - 1] === q.con : s.nums.includes(q.con))) continue; const o = lo({ f, w, s: s.sorteo }); oport.set(o, (oport.get(o) || 0) + 1);
       for (const k of ks) { const n = s.nums[k], x = { f, w, s: s.sorteo, p: k + 1, n }; if (n == null) continue;
-        if (nums.length && !nums.includes(n) || q.terminales.length && !q.terminales.includes(n[1]) || q.decenas.length && !q.decenas.includes(n[0]) || q.paridad && (+n % 2 ? 'impar' : 'par') !== q.paridad || q.mitad && (+n < 50 ? 'bajo' : 'alto') !== q.mitad || q.dobles && n[0] !== n[1]) continue;
-        if (q.repite) { const f2 = sumarDia(f, q.repite), z = (dd.get(f2) || []).filter(y => (!q.mismo_sorteo || y.sorteo === s.sorteo) && ks.some(j => y.nums[j] === n)); if (!z.length) continue; x.t = f + ' ' + s.sorteo + ' → ' + f2 + ' ' + z.map(y => y.sorteo).join(', '); }
+        if (nums.length && !nums.includes(n) || q.terminales.length && !q.terminales.includes(n[1]) || q.decenas.length && !q.decenas.includes(n[0]) || q.paridad && (+n % 2 ? 'impar' : 'par') !== q.paridad || q.mitad && (+n < 50 ? 'bajo' : 'alto') !== q.mitad || q.dobles && n[0] !== n[1] || q.sumas.length && !q.sumas.includes(+n[0] + +n[1]) || q.con && n === q.con && (!q.con_pos || q.con_pos === k + 1)) continue;
+        if (q.repite || q.mismo_dia_otro) { const f2 = q.mismo_dia_otro ? f : sumarDia(f, q.repite), va = CAMBIO[q.cambio], z = (dd.get(f2) || []).filter(y => (!q.mismo_sorteo || y.sorteo === s.sorteo) && (f2 !== f || y !== s) && ks.some(j => va(n, y.nums[j]))); if (!z.length) continue; x.t = corta(f) + ' ' + n + ' ' + s.sorteo + ' → ' + corta(f2) + ' ' + z.map(y => (q.cambio === 'igual' ? '' : ks.map(j => y.nums[j]).filter(b => va(n, b)).join('-') + ' ') + y.sorteo).join(', '); }
         evs.push(x); } } }
   const m = new Map(), fechas = [...dd.keys()], ult = fechas[fechas.length - 1];
-  for (const e of evs) { const k = llave(e); let g = m.get(k); if (!g) m.set(k, g = { k: val(e), por: q.por ? DIMS[q.por].v(e) : '', o: lo(e), veces: 0, dias: new Map(), distintos: new Set() });
-    g.veces++; g.distintos.add(e.n); if (!g.dias.has(e.f)) g.dias.set(e.f, []); g.dias.get(e.f).push(e.t || e.f + ' · ' + (q.grupo.includes('numero') || nums.length === 1 ? '' : e.n + ' ') + e.s + (pos === 'todas' && !q.grupo.includes('posicion') ? ' (' + e.p + 'ª)' : '')); }
+  for (const e of evs) { const k = llave(e); let g = m.get(k); if (!g) m.set(k, g = { k: val(e), por: q.por ? DIMS[q.por].v(e) : '', o: lo(e), veces: 0, dias: new Map(), distintos: new Set(), lots: new Set() });
+    g.veces++; g.distintos.add(e.n); g.lots.add(e.s); if (!g.dias.has(e.f)) g.dias.set(e.f, []); g.dias.get(e.f).push(e.t || e.f + ' · ' + (q.grupo.includes('numero') || nums.length === 1 ? '' : e.n + ' ') + e.s + (pos === 'todas' && !q.grupo.includes('posicion') ? ' (' + e.p + 'ª)' : '')); }
   const dif = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5), L = [];
   for (const g of m.values()) { const ds = [...g.dias.keys()]; let v = g.veces;
-    if (q.contar === 'dias') v = ds.length; else if (q.contar === 'repetidos') v = g.veces - g.distintos.size; else if (q.contar === 'sin_salir') v = dif(ds[ds.length - 1], ult);
+    if (q.contar === 'dias') v = ds.length; else if (q.contar === 'loterias') v = g.lots.size; else if (q.contar === 'distintos') v = g.distintos.size;
+    else if (q.contar === 'max_sin_salir') { v = dif(ds[ds.length - 1], ult); for (let i = 1; i < ds.length; i++) v = Math.max(v, dif(ds[i - 1], ds[i])); } else if (q.contar === 'repetidos') v = g.veces - g.distintos.size; else if (q.contar === 'sin_salir') v = dif(ds[ds.length - 1], ult);
     else if (q.contar === 'promedio') { if (ds.length < 2) continue; v = Math.round(dif(ds[0], ds[ds.length - 1]) / (ds.length - 1) * 10) / 10; }
     else if (q.contar === 'racha') { let r = 1, mx = 1; for (let i = 1; i < ds.length; i++) { r = dif(ds[i - 1], ds[i]) === 1 ? r + 1 : 1; mx = Math.max(mx, r); } v = mx; }
     L.push({ k: g.k, por: g.por, v, veces: g.veces, ndias: ds.length, de: oport.get(g.o) || 0, salidas: [...g.dias.values()].flat() }); }
@@ -731,23 +760,26 @@ function motorLibre(q, dd, pos, num){
   L.sort((a, b) => (sube ? a.v - b.v : b.v - a.v) || (sube && q.contar !== 'promedio' ? a.veces - b.veces : b.veces - a.veces) || (a.k.join() < b.k.join() ? -1 : 1));
   return { L, total: evs.length };
 }
-const UNID = { veces: ['vez', 'veces'], dias: ['día', 'días'], promedio: ['día entre salidas', 'días entre salidas'], sin_salir: ['día sin salir', 'días sin salir'], racha: ['día seguido', 'días seguidos'], repetidos: ['repetido', 'repetidos'] };
+const UNID = { veces: ['vez', 'veces'], dias: ['día', 'días'], promedio: ['día entre salidas', 'días entre salidas'], sin_salir: ['día sin salir', 'días sin salir'], racha: ['día seguido', 'días seguidos'], repetidos: ['repetido', 'repetidos'], loterias: ['lotería', 'loterías'], distintos: ['número distinto', 'números distintos'], max_sin_salir: ['día fue lo más que duró sin salir', 'días fue lo más que duró sin salir'] };
 // Dice en palabras qué se buscó, para que se vea si entendió bien la pregunta
+const enSorteos = p => !p.sorteos || !p.sorteos.length ? '' : (p.tanda ? ', solo sorteos de ' + (p.tanda === 'noche' ? 'noche' : 'día y tarde') + ': ' : ', en ') + p.sorteos.join(', ');
 function describirP(p){
   const T = { frecuencia: 'los números que más salieron', jalados_de: p.inverso ? 'números que salieron el día antes del ' + p.numero : 'números que salieron ' + (p.modo === 'dia' ? 'el mismo día que' : 'al día siguiente de') + ' el ' + p.numero, mas_jalados: 'los números más jalados', ayer_hoy: 'los resultados de un día y qué números salieron después', parejas: 'parejas de números ' + (p.modo === 'dia' ? 'el mismo día' : 'de un día para otro'),
-    top_con: 'los que más salieron y con quién', fuertes: 'resumen de los números más fuertes', pale: 'palés repetidos', super: 'super palés repetidos', pale_super: 'palés y super palés repetidos', tripleta: 'tripletas repetidas', numero: 'cuándo salió el ' + p.numero, menos: 'los que menos salieron', atrasados: 'los que llevan más tiempo sin salir', semanal: 'números repetidos el mismo día de la semana', doble: 'números que salieron dos veces en una misma fecha' };
-  if (p.tipo !== 'libre') return (T[p.tipo] || '') + (p.tipo === 'semanal' && p.diaSemana != null ? ', solo ' + LOS(NDIA[p.diaSemana]) : '') + (p.sorteos && p.sorteos.length ? ', en ' + p.sorteos.join(', ') : '');
-  const q = p.q, f = [], M = { veces: 'cuántas veces salió', dias: 'en cuántas fechas salió', promedio: 'cada cuántos días sale', sin_salir: 'cuántos días lleva sin salir', racha: 'racha más larga de días seguidos', repetidos: 'cuántos números repetidos hubo' };
-  if (p.numero) f.push('el ' + [p.numero, ...q.numeros].join(', ')); else if (q.numeros.length) f.push(q.numeros.join(', ')); if (q.dias_semana.length) f.push('solo ' + q.dias_semana.map(x => LOS(NDIA[x])).join(' y ')); if (q.dias_mes.length) f.push('solo los días ' + q.dias_mes.join(', ')); if (q.terminales.length) f.push('terminados en ' + q.terminales.join(', ')); if (q.decenas.length) f.push('que empiezan con ' + q.decenas.join(', '));
-  if (q.paridad) f.push(q.paridad === 'par' ? 'pares' : 'impares'); if (q.mitad) f.push(q.mitad === 'alto' ? 'del 50 al 99' : 'del 00 al 49'); if (q.dobles) f.push('dobles (00, 11, 22…)'); if (p.sorteos && p.sorteos.length) f.push('en ' + p.sorteos.join(', '));
-  return (q.repite ? `el mismo número repetido ${q.repite === 1 ? 'al día siguiente' : q.repite === 7 ? 'a la semana' : 'a los ' + q.repite + ' días'}${q.mismo_sorteo ? ' en el mismo sorteo' : ''}` : M[q.contar]) + ' por ' + q.grupo.map(g => DIMS[g].n).join(' + ') + (q.por ? ', aparte por cada ' + DIMS[q.por].n : '') + (f.length ? ' · ' + f.join(' · ') : '');
+    top_con: 'los que más salieron y con quién', fuertes: 'resumen de los números más fuertes', pale: 'palés repetidos', super: 'super palés repetidos', pale_super: 'palés y super palés repetidos', tripleta: 'tripletas repetidas', numero: 'cuándo salió el ' + p.numero, menos: 'los que menos salieron', atrasados: 'los que llevan más tiempo sin salir', semanal: 'números repetidos el mismo día de la semana', lista: (p.numero ? 'cuándo salió el ' + p.numero : 'todos los números que salieron') + (p.diasSem && p.diasSem.length ? ' ' + p.diasSem.map(x => LOS(NDIA[x])).join(' y ') : ''), doble: 'números que salieron dos veces en una misma fecha' };
+  if (p.tipo === 'jaladera') return p.jal === 'temporal' ? 'jaladera temporal' + (p.numero ? ' del ' + p.numero : '') : p.jal === 'hijos' ? 'los hijos del ' + p.numero + ' en la tabla jaladera y cómo va su ciclo' : 'números pendientes de la tabla jaladera';
+  if (p.tipo !== 'libre') return (T[p.tipo] || '') + (p.tipo === 'semanal' && p.diaSemana != null ? ', solo ' + LOS(NDIA[p.diaSemana]) : '') + enSorteos(p);
+  const q = p.q, f = [], M = { veces: 'cuántas veces salió', dias: 'en cuántas fechas salió', promedio: 'cada cuántos días sale', sin_salir: 'cuántos días lleva sin salir', racha: 'racha más larga de días seguidos', repetidos: 'cuántos números repetidos hubo', loterias: 'en cuántas loterías distintas salió', distintos: 'cuántos números distintos salieron', max_sin_salir: 'lo más que duró sin salir' };
+  if (p.numero) f.push('el ' + [p.numero, ...q.numeros].join(', ')); else if (q.numeros.length) f.push(q.numeros.length > 6 ? 'del ' + q.numeros[0] + ' al ' + q.numeros[q.numeros.length - 1] : q.numeros.join(', ')); if (q.dias_semana.length) f.push('solo ' + q.dias_semana.map(x => LOS(NDIA[x])).join(' y ')); if (q.dias_mes.length) f.push('solo los días ' + q.dias_mes.join(', ')); if (q.terminales.length) f.push('terminados en ' + q.terminales.join(', ')); if (q.decenas.length) f.push('que empiezan con ' + q.decenas.join(', '));
+  if (q.paridad) f.push(q.paridad === 'par' ? 'pares' : 'impares'); if (q.mitad) f.push(q.mitad === 'alto' ? 'del 50 al 99' : 'del 00 al 49'); if (q.dobles) f.push('dobles (00, 11, 22…)'); if (q.sumas.length) f.push('que suman ' + q.sumas.join(' o '));
+  if (q.despues_de.length) f.push('solo ' + (q.a_los === 1 ? 'al día siguiente' : q.a_los === 0 ? 'el mismo día' : 'a los ' + q.a_los + ' días') + ' de salir el ' + q.despues_de.join(' o el ')); if (q.con) f.push('solo sorteos donde salió el ' + q.con + (q.con_pos ? ' en ' + q.con_pos + 'ª' : '')); if (q.maximo) f.push(q.minimo === q.maximo ? 'exactamente ' + q.maximo + (q.maximo === 1 ? ' vez' : ' veces') : 'máximo ' + q.maximo); else if (q.minimo > 1) f.push('mínimo ' + q.minimo); if (p.sorteos && p.sorteos.length) f.push(enSorteos(p).slice(2));
+  return (q.mismo_dia_otro ? TXTC[q.cambio] + ' el mismo día en otro sorteo' : q.repite ? `${TXTC[q.cambio]} ${q.repite === 1 ? 'al día siguiente' : q.repite === 7 ? 'a la semana' : 'a los ' + q.repite + ' días'}${q.mismo_sorteo ? ' en el mismo sorteo' : ''}` : M[q.contar]) + ' por ' + q.grupo.map(g => DIMS[g].n).join(' + ') + (q.por ? ', aparte por cada ' + DIMS[q.por].n : '') + (f.length ? ' · ' + f.join(' · ') : '');
 }
 function calcularLibre(p, dias3, pos, cant, tarjeta, sel){
   const q = p.q = limpiarQ(p.q), num = p.numero ? p2(p.numero) : null, R = motorLibre(q, dias3, pos, num), Z = motorLibre(q, simular(dias3), pos, num), min = q.minimo || 1;
-  const bien = x => q.contar === 'promedio' || q.contar === 'sin_salir' || x.v >= min, L = R.L.filter(bien), numDim = q.grupo.includes('numero'), LIM = cant || (q.por ? 5 : numDim ? 12 : 31);
+  const bien = x => q.contar === 'promedio' || q.contar.endsWith('sin_salir') || x.v >= min && (!q.maximo || x.v <= q.maximo), L = R.L.filter(bien), numDim = q.grupo.includes('numero'), LIM = cant || (q.por ? 5 : numDim ? 12 : 31);
   const pct = x => q.contar === 'veces' && !q.repite && R.total && !numDim && q.grupo.length === 1 ? Math.round(x.veces / R.total * 1000) / 10 : null, u = v => UNID[q.contar][v === 1 ? 0 : 1];
   // cuántos sorteos hubo en ese grupo, para no comparar mal una lotería que tiene menos resultados
-  const deT = x => q.grupo.concat(q.por || []).some(g => ['sorteo', 'dia_semana', 'dia_mes', 'mes'].includes(g)) && q.contar === 'veces' && !q.repite ? x.de : 0;
+  const deT = x => q.grupo.concat(q.por || []).some(g => ['sorteo', 'dia_semana', 'dia_mes', 'mes', 'tanda'].includes(g)) && q.contar === 'veces' && !q.repite && !q.mismo_dia_otro ? x.de : 0;
   const quien = x => x.k.map((v, i) => q.grupo[i] === 'numero' ? v : q.grupo[i] === 'dia_semana' && q.grupo.length > 1 ? LOS(v) : v).join(' · ');
   const T = (x, i) => { const ls = x.salidas.slice().reverse(), pc = pct(x), de = deT(x);
     return tarjeta(i, x.k.map((v, j) => q.grupo[j] === 'numero' ? ball(v, 1) : `<span class="${q.grupo.length > 1 ? 'arrow' : 'et'}">${esc(q.grupo[j] === 'dia_semana' && q.grupo.length > 1 ? LOS(v) : v)}</span>`).join(''), x.v, u(x.v),
@@ -756,12 +788,18 @@ function calcularLibre(p, dias3, pos, cant, tarjeta, sel){
   if (q.por) { const gs = new Map(); L.forEach(x => { if (!gs.has(x.por)) gs.set(x.por, []); gs.get(x.por).push(x); }); const ord = q.por === 'dia_semana' ? [1, 2, 3, 4, 5, 6, 0].map(i => NDIA[i]).filter(x => gs.has(x)) : q.por === 'mes' ? [...new Set([...dias3.keys()].map(f => DIMS.mes.v({ f })))].filter(x => gs.has(x)) : [...gs.keys()].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
     for (const g of ord) { const l = gs.get(g).slice(0, LIM); sacados.push(...l.slice(0, 3)); vis.push(`<h3>${esc(g)}</h3>`, ...l.map(T)); } }
   else { sacados = L.slice(0, LIM); vis = sacados.map(T); }
+  if (q.grupo.length === 1 && q.grupo[0] === 'total') { vis = vis.map(x => x.replace('class="card"', 'class="card open"')); }
   const nota = L.length > sacados.length && !q.por ? `<p class="exp">Se muestran ${sacados.length} de ${L.length}.</p>` : '';
   const az = Z.L.filter(bien);
   return { r: { que_se_busco: describirP(p), unidad: UNID[q.contar][1], total_de_salidas: R.total, resultados: sacados.slice(0, 40).map(x => ({ ...(q.por ? { [DIMS[q.por].n]: x.por } : {}), cual: quien(x), valor: x.v, ...(deT(x) ? { de_sorteos: x.de } : {}), ...(pct(x) != null ? { porcentaje: pct(x) } : {}), ultimas: x.salidas.slice(-3).reverse() })), azar: { primero: az[0] ? az[0].v : 0, total_de_salidas: Z.total } },
     vis: vis.length ? ['<p class="exp">Toca uno para ver las fechas y las loterías.</p>', ...vis, nota] : ['<p class="exp">No encontré ningún caso así en este período.</p>'] };
 }
 // Lo que la app reconoce sola, sin esperar a la IA
+// Palabras que la app maneja. Si la pregunta trae otra importante, se le pide a la IA que la traduzca.
+const VOCAB = new RegExp('^(?:' + `a al algun\\w* alguna ahi ahora ante antes aunque asi ayer hoy antier anteayer aqui cada casi como con contra cual\\w* cuand\\w* cuant\\w* dame dar\\w* dan de del dentro desde despues dia\\w* dice\\w* dime dos donde durante el ella? ellos ellas en entonces entre era es esa? esas ese esos eso esta\\w* este estos esto fue fueron ha han hace haya\\w* hacia hasta hay la las le les lista lo los luego mas menos me mi mis mism\\w* mucho\\w* muy nada ni ningun\\w* no nos o otr\\w* para pero podri\\w* por porque pues que quien\\w* quier\\w* se sea sean segun ser si sin sobre solo\\w* solamente son su sus supongamos tambien tan tanto\\w* te tengo tien\\w* tuvo tod\\w* tres tu un\\w* uno vamos van va ver vez veces y ya yo
+  acab\\w* actual acompan\\w* alto\\w* bajo\\w* ano\\w* anterior\\w* arriba abajo atrasad\\w* azar base bola\\w* busca\\w* cae\\w* cai\\w* cay\\w* cambio cantidad capicua\\w* ciclo\\w* cifra\\w* coincid\\w* combinacion\\w* combinad\\w* comienz\\w* consecutiv\\w* consulta corrid\\w* cumpl\\w* dato\\w* decena\\w* diferent\\w* digito\\w* distint\\w* doble\\w* dur\\w* ejemplo empiez\\w* empat\\w* enero especific\\w* estadistic\\w* exactamente falt\\w* fecha\\w* fin\\w* frecuen\\w* fuerte\\w* general gemel\\w* gust\\w* hij\\w* historial impar\\w* igual inicio\\w* invertid\\w* jal\\w* jug\\w* junt\\w* laborable\\w* larg\\w* llev\\w* loteria\\w* manana mayor\\w* maxim\\w* mediados medio mejor\\w* menor\\w* mes\\w* minim\\w* mitad noche\\w* numero\\w* padre\\w* pale\\w* par pares pareja\\w* partir pasad\\w* pendiente\\w* period\\w* posicion\\w* premi\\w* primer\\w* principio\\w* promedio proxim\\w* quincena\\w* racha\\w* repet\\w* repit\\w* resultad\\w* resumen reves sac\\w* sal\\w* segund\\w* seguid\\w* semana\\w* siguiente\\w* sorteo\\w* sum\\w* super superpale\\w* tabla tanda\\w* tarde\\w* temporal\\w* tercer\\w* termin\\w* tiempo tir\\w* tra\\w* tripleta\\w* ultim\\w* uno vari\\w* volv\\w* vuel\\w* voltead\\w* mediodia unicamente nunca siempre record ausen\\w* moment\\w* favor gracias necesit\\w* sab\\w* conoc\\w* busc\\w* muestr\\w* ensen\\w* quier\\w* analiz\\w* compar\\w* bien ha probabil\\w* posib\\w* hist\\w* nac\\w* leidsa loteka gana real florida york nueva new ny mesmo palet\\w* espejo
+  lunes martes miercoles jueves viernes sabado\\w* domingo\\w* febrero marzo abril mayo junio julio agosto septiembre setiembre octubre noviembre diciembre cero uno cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieci\\w* veint\\w* treinta cuarenta cincuenta sesenta setenta ochenta noventa`.trim().split(/\s+/).join('|') + ')$');
+const desconocidas = q => q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(w => w.length > 3 && !/\d/.test(w) && !VOCAB.test(w));
 function entenderLibre(t, p, f, o){
   const q = { grupo: [] }, g = x => { if (!q.grupo.includes(x)) q.grupo.push(x); }; let m, hay = false;
   const pide = re => new RegExp('\\b(?:que|cual|cuales|donde)\\s+(?:es|son|fue)?\\s*(?:el |la |los |las )?(?:numeros? )?' + re).test(t);
@@ -781,8 +819,40 @@ function entenderLibre(t, p, f, o){
   if (solo && o.distancia) { q.repite = o.distancia; q.mismo_sorteo = mismoS; g('numero'); hay = true; }
   else if (solo && vuelve && !p.dia && (m = t.match(/dia siguiente|al otro dia|un dia despues|a la semana\b|semana siguiente|(?:a los |a las |despues de |dentro de )(\d{1,2}) (dias|semanas)/))) { q.repite = m[1] ? +m[1] * (m[2] === 'semanas' ? 7 : 1) : /semana/.test(m[0]) ? 7 : 1; q.mismo_sorteo = mismoS; g('numero'); hay = true; }
   else if (mismoS && solo && !/(?:dos|2) numeros/.test(t)) { if (/mismo dia/.test(t) || o.semanal) { q.grupo = ['numero', 'dia_semana', 'sorteo']; q.minimo = p.minimo; if (p.diaSemana != null) q.dias_semana = [p.diaSemana]; } else { q.grupo = ['numero', 'sorteo']; q.minimo = f.minimo ? p.minimo : 2; } hay = true; }
+  if (p.dosTandas) { g('tanda'); hay = true; }
+  if (/fin(?:es)? de semana/.test(t)) { q.dias_semana = [6, 0]; hay = true; } else if (/(?:entre|dias? de) semana\b(?! )?/.test(t) && /entre semana|dias? laborables?/.test(t)) { q.dias_semana = [1, 2, 3, 4, 5]; hay = true; }
+  const rango = (a, b) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
+  if (/quincena/.test(t)) { q.dias_mes = /primera quincena/.test(t) ? rango(1, 15) : /segunda quincena/.test(t) ? rango(16, 31) : [15, 30]; if (/(?:primera|segunda) quincena/.test(t)) p.posicion = null; hay = true; }
+  else if (/(?:principio|inicio|comienzo)s? (?:de|del) (?:cada )?mes/.test(t)) { q.dias_mes = rango(1, 10); hay = true; } else if (/(?:fin|final|finales) (?:de|del) (?:cada )?mes/.test(t)) { q.dias_mes = rango(21, 31); hay = true; } else if (/mediados (?:de|del) (?:cada )?mes/.test(t)) { q.dias_mes = rango(11, 20); hay = true; }
+  else if ((m = t.match(/\bdel? (\d{1,2}) al (\d{1,2}) de cada mes/))) { q.dias_mes = rango(+m[1], +m[2]); hay = true; }
+  else if ((m = t.match(/\bdias? ((?:\d{1,2}\s*(?:,|y|o)?\s*)+)/))) { q.dias_mes = m[1].match(/\d{1,2}/g).map(Number); hay = true; }
+  if (q.dias_mes) q._quita = true;
+  // rangos de números
+  if (!q.dias_mes && (m = t.match(/\b(?:entre|del|desde)\s+(?:el )?(\d{1,2})\s+(?:y|al|a|hasta)\s+(?:el )?(\d{1,2})\b/)) && +m[2] > +m[1]) { q.numeros = rango(+m[1], +m[2]).map(p2); q._quita = true; hay = true; }
+  else if ((m = t.match(/\b(?:mayor(?:es)?|por encima|arriba)\s+(?:de|del|que|a)\s+(?:el )?(\d{1,2})\b/))) { q.numeros = rango(+m[1] + 1, 99).map(p2); q._quita = true; hay = true; }
+  else if ((m = t.match(/\b(?:menor(?:es)?|por debajo|debajo)\s+(?:de|del|que|a)\s+(?:el )?(\d{1,2})\b/))) { q.numeros = rango(0, +m[1] - 1).map(p2); q._quita = true; hay = true; }
+  if ((m = t.match(/\bsum(?:an|en|a|ados?)\s+(\d{1,2})\b/))) { q.sumas = [+m[1]]; q._quita = true; hay = true; } else if (/\bque suma\b|suma de (?:las|sus|los) (?:dos )?(?:cifras|digitos)/.test(t)) { g('suma'); hay = true; }
+  // lo que sale después de un número, a los N días, o en el mismo sorteo que él
+  const trasN = t.match(/(?:despues|detras|luego) (?:de|del|de que (?:sale|salio|salga|cae)) (?:el )?(\d{1,2})\b/);
+  if (p.numero && o.distancia && /\bdel? (?:que salio )?(?:el )?\d|\bel \d/.test(t) && !vuelve) { q.despues_de = [p.numero]; q.a_los = o.distancia; q.repite = 0; q.mismo_sorteo = false; q._quita = true; g('numero'); hay = true; }
+  if (p.numero && /\ben el mismo sorteo|cuando (?:sale|salio|cae|el)/.test(t) && !/mismo dia/.test(t) && (/\ben (?:segunda|tercera|primera)\b/.test(o.antes) || mismoS)) {
+    const cp = o.antes.match(/\d{1,2}\s+(?:sale |salio |cae )?en (primera|segunda|tercera)/) || o.antes.match(/en (primera|segunda|tercera) (?:sale |salio )?el \d/), otra = [...o.antes.matchAll(/en (primera|segunda|tercera)/g)].map(x => x[1]), N3 = { primera: 1, segunda: 2, tercera: 3 };
+    q.con = p.numero; if (cp) q.con_pos = N3[cp[1]]; const ot = otra.find(x => !cp || x !== cp[1]); p.posicion = ot || 'todas'; f.posicion = true; q.grupo = ['numero']; q.minimo = 0; q._quita = true; hay = true; }
+  // relaciones entre números
+  if (/al reves|voltead|invertid|espejo/.test(t) || /numero siguiente|consecutivo|el que le sigue|numero anterior/.test(t) && /dia siguiente|al otro dia|mismo dia/.test(t)) {
+    q.cambio = /al reves|voltead|invertid|espejo/.test(t) ? 'reves' : /anterior/.test(t) ? 'menos1' : 'mas1'; if (/mismo dia/.test(t)) { q.mismo_dia_otro = true; q.repite = 0; } else q.repite = o.distancia || (/semana/.test(t) ? 7 : 1); q.contar = 'veces'; q.minimo = 0; q.grupo = q.grupo.includes('sorteo') ? ['sorteo'] : ['numero']; hay = true; }
+  // cómo contar
+  if (/(?:mas|cuantas|varias|distintas|diferentes|todas las) (?:loterias|sorteos)(?: distint\w+| diferent\w+)?\b/.test(t) && /\bmas\b|cuantas|todas/.test(t) && !p.numero && !q.por) { q.grupo = ['numero']; q.contar = 'loterias'; hay = true; }
+  if (/(?:cuantos|cantidad de) numeros (?:distint|diferent)/.test(t)) { q.contar = 'distintos'; if (!q.grupo.length || q.grupo[0] === 'numero') q.grupo = q.por ? [q.por] : ['total']; q.por = null; hay = true; }
+  if (/(?:mas|mayor|maximo) (?:tiempo|dias)[^,.]*(?:sin salir|duro|estuvo|ausen)|record sin salir|lo mas que (?:ha )?(?:durad|dur)/.test(t)) { q.contar = 'max_sin_salir'; hay = true; } else if (/cuantos dias (?:lleva|tiene|hace)[^,.]*(?:sin salir|que no sale)|hace cuanto/.test(t)) { q.contar = 'sin_salir'; hay = true; }
+  if ((m = t.match(/\b(?:exactamente|solo|solamente|nada mas|unicamente)\s+(?:(\d{1,2}|una?)\s+(?:vez|veces))/)) || (m = o.antes.match(/\b(?:exactamente|solo|solamente|nada mas|unicamente)\s+(\d{1,2}|una|un)\s+(?:vez|veces)/))) { q.minimo = q.maximo = +m[1] || 1; q._quita = true; f.minimo = false; hay = true; }
+  if (/\bcuant[ao]s?\b/.test(t) && hay && !q.grupo.length && !q.maximo && !(f.minimo && !p.numero)) g('total');
+  if (/\bcuant[ao]s (?:veces|numeros)\b/.test(t) && p.numero && (o.hayDS || p.tanda || q.dias_mes || q.dias_semana) && !q.grupo.length) { g('total'); hay = true; }
+  if (f.minimo && !hay && !p.numero && !o.semanal && /sal|repit|repet|cay/.test(t) && solo) { q.minimo = p.minimo; hay = true; }
   if (p.posicion === 'segunda' || p.posicion === 'tercera') hay = true;
   if (!hay) return null;
+  if (q._quita && !(p.numero && new RegExp('\\b(?:el|numero) ' + p.numero.replace(/^0/, '0?') + '\\b').test(t) && !q.despues_de && !q.con && !q.maximo)) { p.numero = p.numero2 = null; f.numero = false; }
+  if (q.grupo[0] === 'total' && /salir|promedio|racha/.test(q.contar || '')) q.grupo = ['numero'];
   if (o.hayDS && !(q.dias_semana || []).length) q.dias_semana = [p.diaSemana != null ? p.diaSemana : o.nd];
   if (!q.grupo.length) g('numero');
   if (f.minimo && !q.minimo) q.minimo = p.minimo;
@@ -790,10 +860,148 @@ function entenderLibre(t, p, f, o){
   return q;
 }
 
+// ===== Tabla JALADERA =====
+// Hijos de cada número padre, en el orden de la tabla original (del 00 al 99, seis cifras por padre)
+const JALADERA = '055055 560651 570752 085358 590954 500055 515601 525702 530358 045459 651560 661661 671762 186863 641969 601065 611166 676212 681363 691464 257075 267671 777227 732878 742979 707520 762171 227772 237378 742479 853580 868136 828737 388388 898439 808530 813186 873282 833388 843489 954590 469691 929747 489398 499994 959040 919641 429297 939843 994494 050055 560106 570207 030858 045909 055000 010651 020752 035308 090454 106515 116616 171267 681318 196914 156010 111661 621217 136318 141964 752025 762126 272277 282378 292479 202570 217126 722722 237328 242974 853035 363186 873237 883338 893439 303580 368131 323782 333883 348439 404595 964146 974247 984348 994944 459040 414691 424792 434893 494494'.split(' ');
+// Sorteos de noche (Leidsa y Nacional también, aunque no lo digan en el nombre)
+const esNoche = s => /noche/i.test(s) || /^(?:quiniela )?(?:leidsa|loter[ií]a nacional|nacional)$/i.test(s.trim());
+const todosSorteos = () => [...new Set(DATOS.map(x => x[1]))].sort();
+const hijosDe = n => JALADERA[+n].match(/../g);
+const JAL = { vista: 'buscar', num: '', borr: '', per: 'mes', error: '' };
+const ultimaDe = () => DATOS.reduce((x, f) => activos && !activos.has(f[1]) ? x : f[0] > x ? f[0] : x, '');
+const finMes = ym => ym + '-' + p2(new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate());
+const mesAntes = ym => { const [y, m] = ym.split('-').map(Number); return m === 1 ? (y - 1) + '-12' : y + '-' + p2(m - 1); };
+const nomMes = ym => NMES[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4), corta = f => +f.slice(8) + ' ' + NMES[+f.slice(5, 7) - 1].slice(0, 3);
+function rangoJal(per){
+  const u = ultimaDe() || hoyRD(), hoy = hoyRD();
+  if (per === '2m') return { desde: restarMeses(hoy, 2), hasta: u, txt: 'últimos 2 meses' };
+  const ym = per === 'mes' ? hoy.slice(0, 7) : per; return { desde: ym + '-01', hasta: ym === hoy.slice(0, 7) ? hoy : finMes(ym), txt: nomMes(ym) };
+}
+// El padre cuenta solo en 1ª (primer premio); los hijos, según "Solo 1ª / Las 3" de arriba
+function datosJal(desde, hasta, soloP){
+  const d3 = prepararDias(DATOS.filter(f => f[0] <= hasta), desde, activos), d1 = soloPrimeras(d3), hijos = soloP ? d1 : d3, idx = dd => { const m = new Map(); for (const [f, ss] of dd) for (const [n, z] of numerosDelDia(ss)) { if (!m.has(n)) m.set(n, []); m.get(n).push([f, [...z]]); } return m; };
+  return { d3, d1, dh: hijos, padres: idx(d1), hijos: soloP ? null : idx(hijos), dias: d3.size };
+}
+// Ciclo de un padre: empieza la primera vez que sale en 1ª; cada hijo se cumple si sale ese día o después
+function cicloDe(n, D){
+  const sal = D.padres.get(n) || [], ini = sal[0] ? sal[0][0] : null, H = D.hijos || D.padres;
+  const hijos = hijosDe(n).map(h => { const t = H.get(h) || []; return { n: h, luego: ini ? t.filter(x => x[0] >= ini) : [], antes: ini ? t.filter(x => x[0] < ini) : t }; });
+  return { n, ini, salidas: sal, hijos, faltan: ini ? hijos.filter(h => !h.luego.length).map(h => h.n) : [], listo: !!ini && hijos.every(h => h.luego.length) };
+}
+const todosCiclos = D => Array.from({ length: 100 }, (_, i) => cicloDe(p2(i), D)).filter(c => c.ini);
+function pendientesDe(D, hasta){
+  const m = new Map(); for (const c of todosCiclos(D)) for (const h of c.faltan) { if (!m.has(h)) m.set(h, { n: h, padres: [], solo: false }); const e = m.get(h); e.padres.push([c.n, c.ini, c.faltan.length]); if (c.faltan.length === 1) e.solo = true; }
+  const dif = f => Math.max(0, Math.round((new Date(hasta) - new Date(f)) / 864e5));
+  return [...m.values()].map(e => { e.padres.sort((a, b) => a[1] < b[1] ? -1 : 1); e.dias = dif(e.padres[0][1]); return e; }).sort((a, b) => b.padres.length - a.padres.length || b.dias - a.dias || (a.n < b.n ? -1 : 1));
+}
+// Jaladera temporal: X → Y que se repitió 3 veces o más en el período
+function temporalDe(D, modo, min){
+  const dd = D.dh, l = [], nd = new Map(); for (const ss of dd.values()) for (const n of numerosDelDia(ss).keys()) nd.set(n, (nd.get(n) || 0) + 1);
+  const conMan = new Map(); if (modo === 'sig') for (const [f, ss] of dd) if (dd.has(sumarDia(f, 1))) for (const n of numerosDelDia(ss).keys()) conMan.set(n, (conMan.get(n) || 0) + 1);
+  for (const [k, n] of contarParejas(dd, modo)) if (n >= (min || 3)) { const [a, b] = k.split('|'); if (modo === 'dia' && a > b) continue; l.push({ a, b, n, de: modo === 'dia' ? nd.get(a) : conMan.get(a), de2: nd.get(b) }); }
+  return l.sort((x, y) => y.n - x.n || y.n / y.de - x.n / x.de || (x.a + x.b < y.a + y.b ? -1 : 1));
+}
+const fechasPar = (dd, a, b, modo) => { const o = []; for (const [f, ss] of dd) { const A = numerosDelDia(ss), z = A.get(a); if (!z) continue; const f2 = modo === 'dia' ? f : sumarDia(f, 1), s2 = modo === 'dia' ? ss : dd.get(f2); if (!s2) continue; const y = numerosDelDia(s2).get(b); if (y) o.push(`${corta(f)}: <b>${a}</b> ${esc([...z].join(', '))} → ${modo === 'dia' ? '' : corta(f2) + ': '}<b>${b}</b> ${esc([...y].join(', '))}`); } return o.reverse(); };
+// Prueba con el historial: ¿cuántas veces se cumplió de verdad?, comparado con un número cualquiera
+let _med = {};
+function medirJal(soloP){
+  const k = [ACT, DATOS.length, soloP, [...activos].join()].join('|'); if (_med.k === k) return _med.v;
+  const D = datosJal(null, '9999', soloP), dd = D.dh, fs = [...dd.keys()], sets = new Map(fs.map(f => [f, new Set([...numerosDelDia(dd.get(f)).keys()].map(Number))]));
+  const mide = modo => { let casos = 0, bien = 0, azar = 0; const hist = Array.from({ length: 100 }, () => []);
+    for (const f of fs) { const S = sets.get(f), sal = modo === 'dia' ? S : sets.get(sumarDia(f, 1)), lim = sumarDia(f, -60);
+      if (sal) for (const x of S) { const c = new Uint8Array(100); for (const g of hist[x]) if (g[0] >= lim) for (const y of g[1]) c[y]++;
+        for (let y = 0; y < 100; y++) if (c[y] >= 3 && !(modo === 'dia' && y === x)) { casos++; if (sal.has(y)) bien++; azar += modo === 'dia' ? (sal.size - 1) / 99 : sal.size / 100; } }
+      if (sal) for (const x of S) hist[x].push([f, sal]); }
+    return { casos, bien, pct: casos ? Math.round(bien / casos * 100) : null, azar: casos ? Math.round(azar / casos * 100) : null }; };
+  // pendientes al cerrar cada mes: ¿salieron el mes siguiente?
+  const act = hoyRD().slice(0, 7), nd = new Map(); for (const f of fs) nd.set(f.slice(0, 7), (nd.get(f.slice(0, 7)) || 0) + 1);
+  let casos = 0, bien = 0, azar = 0, meses = 0;
+  for (const ym of nd.keys()) { const sg = [...nd.keys()].find(z => mesAntes(z) === ym); if (!sg || sg === act || nd.get(ym) < 20 || nd.get(sg) < 20) continue;
+    const pe = pendientesDe(datosJal(ym + '-01', finMes(ym), soloP), finMes(ym)).filter(e => e.solo); if (!pe.length) continue;
+    const sal = new Set(fs.filter(f => f.slice(0, 7) === sg).flatMap(f => [...sets.get(f)])); meses++; casos += pe.length; bien += pe.filter(e => sal.has(+e.n)).length; azar += pe.length * sal.size / 100; }
+  const v = { dia: mide('dia'), sig: mide('sig'), mes: { casos, bien, meses, pct: casos ? Math.round(bien / casos * 100) : null, azar: casos ? Math.round(azar / casos * 100) : null } };
+  _med = { k, v }; return v;
+}
+const medida = (m, que) => m.casos < 5 ? `<div class="medida">📏 Todavía no hay historial suficiente para medir ${que}.</div>` : `<div class="medida">📏 <b>Medido con tus datos:</b> ${que}, se cumplió <b>${m.bien} de ${m.casos}</b> veces (<b>${m.pct}%</b>). Con un número cualquiera sería <b>${m.azar}%</b>. ${m.pct > m.azar + 5 ? 'Va por encima de lo normal en este historial; puede ser casualidad.' : m.pct < m.azar - 5 ? 'Va por debajo de lo normal.' : 'Es prácticamente lo mismo.'}</div>`;
+const LOTS = l => l.map(([f, z]) => `${corta(f)} · ${esc(z.join(', '))}`);
+function hijoHTML(h, c){
+  const v = h.luego.length, est = !c.ini ? (h.antes.length ? ['gris', `Salió ${h.antes.length} ${h.antes.length === 1 ? 'día' : 'días'}`] : ['no', 'No ha salido']) : v > 1 ? ['si', `Salió y repitió: ${v} días`] : v ? ['si', 'Ya salió'] : ['no', 'PENDIENTE'];
+  const ls = LOTS(h.luego.slice().reverse()).concat(h.antes.length && c.ini ? ['<i>Antes que el padre:</i>', ...LOTS(h.antes.slice().reverse())] : !c.ini ? LOTS(h.antes.slice().reverse()) : []);
+  return `<div class="card open"><div class="row"><span class="ball hijo ${est[0]}">${h.n}</span><span class="combo est-${est[0]}">${est[0] === 'si' ? '✅' : est[0] === 'no' ? '❌' : '•'} ${est[1]}</span></div>${ls.length ? `<div class="fechas">${ls.join('<br>')}</div>` : ''}</div>`;
+}
+function buscarPadreHTML(n, D, R){
+  const c = cicloDe(n, D), hechos = 3 - c.faltan.length;
+  let h = `<div class="padre"><span class="ball y gr">${n}</span><span class="arrow">jala</span>${hijosDe(n).map(x => `<button class="ball gr" data-padre="${x}">${x}</button>`).join('')}</div>`;
+  h += !c.ini ? `<div class="hallado no">El padre <b>${n}</b> no ha salido en 1ª en ${R.txt}, así que su ciclo no ha empezado. Abajo ves cómo van sus hijos.</div>`
+    : c.listo ? `<div class="hallado si">✅ <b>Ciclo cumplido:</b> el ${n} salió en 1ª el ${corta(c.ini)} y ya salieron sus 3 hijos.</div>`
+    : `<div class="hallado no">⏳ <b>Ciclo ${hechos} de 3.</b> El ${n} salió en 1ª el ${corta(c.ini)}. ${c.faltan.length === 1 ? 'Falta' : 'Faltan'}: <b>${c.faltan.join(', ')}</b>.</div>`;
+  if (c.salidas.length) h += `<p class="exp">El padre salió en 1ª: ${LOTS(c.salidas.slice().reverse()).slice(0, 8).join(' | ')}${c.salidas.length > 8 ? ' …' : ''}</p>`;
+  h += c.hijos.map(x => hijoHTML(x, c)).join('');
+  const T = [['sig', 'Al día siguiente'], ['dia', 'El mismo día']].map(([m, t]) => { const l = temporalDe(D, m).filter(x => x.a === n || m === 'dia' && x.b === n).map(x => m === 'dia' && x.b === n ? { ...x, b: x.a, a: n, de: x.de2 } : x); return l.length ? `<p class="exp" style="margin:8px 0 6px"><b>${t}</b></p>` + l.slice(0, 8).map((x, i) => parHTML(x, i, D, m)).join('') : ''; }).join('');
+  return h + `<h3>Jaladera temporal del ${n}</h3>` + (T || `<p class="exp">En ${R.txt} ningún número se repitió 3 veces o más con el ${n}.</p>`);
+}
+const parHTML = (x, i, D, m) => `<div class="card"><div class="row"><span class="pos">${i + 1}</span><span class="combo">${ball(x.a, 1)}<span class="arrow">${m === 'dia' ? 'con' : 'trajo'}</span>${ball(x.b)}</span><span class="cnt">${x.n}<small>de ${x.de} veces</small></span></div><div class="fechas">${fechasPar(D.dh, x.a, x.b, m).join('<br>')}</div></div>`;
+const pendHTML = (e, i, extra) => `<div class="card"><div class="row"><span class="pos">${i + 1}</span><span class="combo"><button class="ball hijo no" data-padre="${e.n}">${e.n}</button><span class="arrow">${extra || (e.padres.length === 1 ? 'lo jala el ' : 'lo jalan ') + e.padres.map(p => p[0]).join(', ')}</span></span><span class="cnt">${e.dias}<small>${e.dias === 1 ? 'día' : 'días'}</small></span></div>
+  <div class="fechas">${e.padres.map(p => `El padre <b>${p[0]}</b> salió en 1ª el ${corta(p[1])}${p[2] === 1 ? ' · es el único que le falta' : ' · le faltan ' + p[2]}`).join('<br>')}</div></div>`;
+// Los que quedaron pendientes al cerrar el mes anterior y cómo van en este
+function arrastre(soloP){
+  const ym = mesAntes(hoyRD().slice(0, 7)), D = datosJal(ym + '-01', finMes(ym), soloP); if (D.dias < 1) return { ym, siguen: [], salieron: [] };
+  const act = datosJal(hoyRD().slice(0, 7) + '-01', hoyRD(), soloP), H = act.hijos || act.padres, l = pendientesDe(D, finMes(ym)).map(e => ({ ...e, sal: H.get(e.n) || [] }));
+  return { ym, siguen: l.filter(e => !e.sal.length), salieron: l.filter(e => e.sal.length) };
+}
+function renderTabla(){
+  const R = rangoJal(JAL.per), soloP = opciones.soloPrimera, D = datosJal(R.desde, R.hasta, soloP), act = hoyRD().slice(0, 7), ms = [...new Set(DATOS.map(f => f[0].slice(0, 7)))].sort().reverse().filter(m => m < act);
+  const V = [['buscar', '🔎 Buscar'], ['pend', '⏳ Pendientes'], ['temp', '🔁 Temporal'], ['tabla', '📋 Tabla']];
+  let h = `<div class="jv">${V.map(([k, t]) => `<button data-jv="${k}" class="${JAL.vista === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="inline"><label for="jalPer">Período</label><select id="jalPer"><option value="mes" ${JAL.per === 'mes' ? 'selected' : ''}>Este mes</option><option value="2m" ${JAL.per === '2m' ? 'selected' : ''}>Últimos 2 meses</option>${ms.map(m => `<option value="${m}" ${JAL.per === m ? 'selected' : ''}>${nomMes(m)}</option>`).join('')}</select></div>
+    <p class="exp">El padre cuenta en 1ª. Los hijos, ${soloP ? 'también solo en 1ª (toca «Las 3» arriba para contar todas)' : 'en cualquiera de las 3 posiciones'}. ${corta(R.desde)} al ${corta(R.hasta)} · ${D.dias} ${D.dias === 1 ? 'día' : 'días'} con resultados.</p>`;
+  if (JAL.vista === 'buscar') {
+    h += `<div class="buscador"><b>🔎 Número padre</b><div class="fila"><input id="inJal" data-jal="1" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="Ej. 01" aria-label="Número padre" value="${JAL.borr}"><button class="prim" id="btnJal">Ver qué jala</button></div>${JAL.error ? `<p class="mal">${JAL.error}</p>` : '<p class="exp">Te digo sus 3 hijos, cuáles ya salieron, cuáles repitieron y cuáles faltan.</p>'}</div>`;
+    if (JAL.num) h += buscarPadreHTML(JAL.num, D, R);
+  } else if (JAL.vista === 'pend') {
+    const l = pendientesDe(D, R.hasta), cs = todosCiclos(D), uno = l.filter(e => e.solo), A = JAL.per === 'mes' ? arrastre(soloP) : null;
+    h += `<div class="grid"><div class="stat"><div class="v">${cs.filter(c => c.listo).length}</div><div class="l">ciclos cumplidos</div></div><div class="stat"><div class="v">${cs.filter(c => !c.listo).length}</div><div class="l">ciclos por cumplir</div></div></div>`;
+    h += medida(medirJal(soloP).mes, 'cuando a un padre le quedó un solo hijo al cerrar el mes y ese hijo tenía que salir el mes siguiente');
+    if (A && (A.siguen.length || A.salieron.length)) h += `<h3>📌 Vienen pendientes de ${nomMes(A.ym)}</h3>` + (A.siguen.length ? A.siguen.map((e, i) => pendHTML(e, i, 'todavía no sale este mes')).join('') : '<p class="exp">Todos los pendientes del mes pasado ya salieron.</p>') +
+      (A.salieron.length ? `<p class="exp">✅ Ya salieron este mes: ${A.salieron.map(e => `<b>${e.n}</b> (${corta(e.sal[0][0])})`).join(', ')}.</p>` : '');
+    h += `<h3>⭐ Falta un solo hijo para cumplir</h3>` + (uno.length ? uno.map((e, i) => pendHTML(e, i)).join('') : '<p class="exp">Ninguno en este período.</p>');
+    const r = l.filter(e => !e.solo); h += `<h3>Otros pendientes</h3>` + (r.length ? r.map((e, i) => pendHTML(e, i)).join('') : '<p class="exp">Ninguno en este período.</p>');
+  } else if (JAL.vista === 'temp') {
+    const S = temporalDe(D, 'sig'), M = temporalDe(D, 'dia'), med = medirJal(soloP), u = [...D.dh.keys()].pop(), hoyN = u ? numerosDelDia(D.dh.get(u)) : new Map(), LIM = 30;
+    h += '<p class="exp">Números que se jalaron <b>3 veces o más</b> en el período. Cambia el período para ver los de meses anteriores.</p>';
+    const vivas = S.filter(x => hoyN.has(x.a)); if (JAL.per === 'mes' || JAL.per === '2m') h += `<h3>🔔 Activadas: salieron el ${u ? corta(u) : ''}</h3>` + (vivas.length ? vivas.slice(0, 12).map((x, i) => parHTML(x, i, D, 'sig')).join('') : '<p class="exp">Ningún número del último día tiene jaladera temporal.</p>');
+    h += '<h3>De un día para otro (X trajo a Y)</h3>' + medida(med.sig, 'cuando X había traído a Y 3 veces o más en 60 días y X volvió a salir') + (S.length ? S.slice(0, LIM).map((x, i) => parHTML(x, i, D, 'sig')).join('') + (S.length > LIM ? `<p class="exp">Se muestran ${LIM} de ${S.length}.</p>` : '') : '<p class="exp">Ninguna llegó a 3 veces en este período.</p>');
+    h += '<h3>El mismo día (X con Y)</h3>' + medida(med.dia, 'cuando X y Y habían salido juntos 3 días o más en 60 días y X volvió a salir') + (M.length ? M.slice(0, LIM).map((x, i) => parHTML(x, i, D, 'dia')).join('') + (M.length > LIM ? `<p class="exp">Se muestran ${LIM} de ${M.length}.</p>` : '') : '<p class="exp">Ninguna llegó a 3 veces en este período.</p>');
+  } else {
+    h += `<p class="ley"><span class="ball y">01</span> padre <span class="ball hijo si">56</span> ya salió <span class="ball hijo no">06</span> pendiente <span class="ball hijo gris">51</span> ciclo sin empezar</p><div class="tj">` +
+      Array.from({ length: 100 }, (_, i) => p2((i + 1) % 100)).map(n => { const c = cicloDe(n, D); return `<button data-padre="${n}" aria-label="Padre ${n}"><b class="${c.ini ? 'salio' : ''}">${n}</b>${c.hijos.map(x => `<i class="${!c.ini ? 'gris' : x.luego.length ? 'si' : 'no'}">${x.n}</i>`).join('')}${c.listo ? '<u>✓</u>' : '<u></u>'}</button>`; }).join('') + '</div><p class="exp">Toca una fila para ver su detalle.</p>';
+  }
+  return h;
+}
+function verPadre(n){ JAL.num = JAL.borr = n; JAL.error = ''; JAL.vista = 'buscar'; tab = 'tabla'; if (document.activeElement) document.activeElement.blur(); render(); window.scrollTo(0, 0); }
+function buscarPadre(){ const v = $('inJal').value.replace(/\D/g, ''); if (!v) { JAL.num = ''; JAL.error = 'Escribe un número del 00 al 99.'; render(); return; } verPadre(p2(v)); }
+// Preguntas de jaladera en la IA
+function calcularJal(p){
+  const R = p.desde ? { desde: p.desde, hasta: p.hasta || ultimaDe() || hoyRD() } : rangoJal('mes'), soloP = p.posicion ? p.posicion === 'primera' : opciones.soloPrimera, D = datosJal(R.desde, R.hasta, soloP); R.txt = p.desde ? 'ese período' : R.txt;
+  const base = { periodo: R.desde + ' a ' + R.hasta, dias: D.dias, posicion: 'padre en 1ª; hijos en ' + (soloP ? '1ª' : 'las 3 posiciones'), nota: 'Usa los porcentajes medidos, no digas que hay 90% de probabilidad.' }, med = medirJal(soloP), num = p.numero ? p2(p.numero) : null, T = '<p class="exp">Toca uno para ver las fechas.</p>'; let r, h;
+  if (p.jal === 'temporal') { const f = l => num ? l.filter(x => x.a === num || x.b === num) : l, S = f(temporalDe(D, 'sig')), M = f(temporalDe(D, 'dia')), n = p.cantidad || 10; r = { numero: num, dia_siguiente: S.slice(0, n).map(x => ({ x: x.a, trajo: x.b, veces: x.n, de: x.de })), mismo_dia: M.slice(0, n).map(x => ({ x: x.a, con: x.b, veces: x.n, de: x.de })), medido: { dia_siguiente: med.sig, mismo_dia: med.dia } };
+    h = T + '<h3>De un día para otro</h3>' + medida(med.sig, 'cuando X había traído a Y 3 veces o más en 60 días y X volvió a salir') + (S.slice(0, n).map((x, i) => parHTML(x, i, D, 'sig')).join('') || '<p class="exp">Ninguna llegó a 3 veces.</p>') + '<h3>El mismo día</h3>' + medida(med.dia, 'cuando X y Y habían salido juntos 3 días o más en 60 días y X volvió a salir') + (M.slice(0, n).map((x, i) => parHTML(x, i, D, 'dia')).join('') || '<p class="exp">Ninguna llegó a 3 veces.</p>');
+  } else if (p.jal === 'hijos' && num) { const c = cicloDe(num, D); r = { padre: num, hijos: hijosDe(num), padre_salio_en_1a: c.ini, ciclo_cumplido: c.listo, faltan: c.faltan, detalle: c.hijos.map(x => ({ num: x.n, dias_que_salio_despues_del_padre: x.luego.length, dias_que_salio_antes: x.antes.length })) }; h = buscarPadreHTML(num, D, R);
+  } else { const l = pendientesDe(D, R.hasta), n = p.cantidad || 20; r = { mas_pendientes: l.slice(0, n).map(e => ({ num: e.n, padres: e.padres.map(x => x[0]), dias_esperando: e.dias, unico_que_falta: e.solo })), total: l.length, medido_mes_siguiente: med.mes };
+    h = T + medida(med.mes, 'cuando a un padre le quedó un solo hijo al cerrar el mes y ese hijo tenía que salir el mes siguiente') + (l.slice(0, n).map((e, i) => pendHTML(e, i)).join('') || '<p class="exp">No hay pendientes en este período.</p>') + (l.length > n ? `<p class="exp">Se muestran ${n} de ${l.length}.</p>` : ''); }
+  return { datos: { tipo: 'jaladera', ...base, ...r }, html: `<div class="datos"><p class="entendi">🔎 <b>Busqué:</b> ${esc(describirP(p))}</p>${esc(base.periodo)} · ${esc(base.posicion)}<div class="tarjetas">${h}</div></div>` };
+}
+function textoJal(d){
+  if (d.padre) return `Según la tabla, el ${d.padre} jala el ${d.hijos.join(', ')}.\n` + (!d.padre_salio_en_1a ? `El ${d.padre} no ha salido en 1ª en este período.` : d.ciclo_cumplido ? 'Su ciclo ya se cumplió: salieron los tres.' : `Salió en 1ª el ${d.padre_salio_en_1a}. ${d.faltan.length === 1 ? 'Falta' : 'Faltan'}: ${d.faltan.join(', ')}.`);
+  if (d.mas_pendientes) return d.mas_pendientes.length ? `Pendientes de la jaladera: ${d.total}. Los que más esperan: ` + d.mas_pendientes.slice(0, 8).map(x => `${x.num} (${x.padres.length === 1 ? 'lo jala el' : 'lo jalan'} ${x.padres.join(', ')})`).join(', ') + '.' : 'No hay números pendientes en este período.';
+  const f = (l, k) => l.slice(0, 6).map(x => `${x.x} ${k === 'con' ? 'con' : '→'} ${x[k]} (${x.veces} de ${x.de})`).join(', ') || 'ninguna llegó a 3 veces';
+  return `Jaladera temporal (3 veces o más):\nDe un día para otro: ${f(d.dia_siguiente, 'trajo')}.\nEl mismo día: ${f(d.mismo_dia, 'con')}.`;
+}
+
 function entenderLocal(q, hoy){
   const llano = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   let t = llano(q), m;
-  const p = { tipo: null, modo: 'sig', minimo: 2, posicion: null, desde: null, hasta: null, numero: null, numero2: null, cantidad: null, diaSemana: null, sorteos: [], dia: null, inverso: false, distintas: false };
+  const p = { tipo: null, modo: 'sig', minimo: 2, posicion: null, desde: null, hasta: null, numero: null, numero2: null, cantidad: null, diaSemana: null, diasSem: [], tanda: null, sorteos: [], dia: null, inverso: false, distintas: false };
   const f = { tipo: true, periodo: true };   // qué dijo la pregunta (lo demás se puede heredar de la anterior)
   const seguimiento = /^[^a-z0-9]*(?:y|pero|ahora|entonces|de es[oa]s|de est[oa]s)\b/.test(t);
   // 1) Loterías que nombró
@@ -806,6 +1014,10 @@ function entenderLocal(q, hoy){
     for (const g of ['loteka', 'florida', 'ny']) { const ns = todos.filter(n => llano(n).startsWith(g + ' ')); if (ns.length) quita(new RegExp('\\b' + g + '\\b'), ns); }
     if (todos.includes('La Real')) quita(/\breal\b/, ['La Real']);
     p.sorteos = pos.sort((a, b) => a[0] - b[0]).map(x => x[1]); f.sorteos = p.sorteos.length > 0; }
+  // 1b) Tanda: "en la noche", "de la tarde" = solo los sorteos de esa hora
+  { const noc = /\b(?:en|de|por|a) (?:la|las) noches?\b|\bde noche\b|\bnocturn|\bsorteos? (?:de )?noche\b|\btandas? de (?:la )?noche\b|\besta noche\b/, tar = /(?<!mas )\b(?:en|de|por) (?:la|las) tardes?\b|\bde tarde\b|\b(?:al|del?) medio ?dia\b|\b(?:sorteos?|tandas?|loterias?) (?:de dia|del dia|de la tarde)\b/, a = noc.test(t), b = tar.test(t);
+    if (a && (b || /\bde dia\b|por el dia|en el dia\b(?! siguiente)/.test(t)) || b && /\bnoche/.test(t)) p.dosTandas = true;
+    else if (a !== b) { const de = (p.sorteos.length ? p.sorteos : todosSorteos()).filter(x => esNoche(x) === a); if (de.length) { p.sorteos = de; p.tanda = a ? 'noche' : 'tarde'; f.sorteos = true; } t = t.replace(a ? noc : tar, ' '); } }
   // 2) Números dichos en palabras: "el diecisiete", "el cero cinco", "los tres que más", "seis meses"
   const U = ['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciseis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidos','veintitres','veinticuatro','veinticinco','veintiseis','veintisiete','veintiocho','veintinueve'];
   const D = { treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90 }, uni = U.slice(1, 10).join('|');
@@ -845,7 +1057,7 @@ function entenderLocal(q, hoy){
     const n = DS.findIndex(x => hayDS[0].replace(/s$/, '') === x.replace(/s$/, '')), h = new Date(hoy + 'T12:00:00Z').getUTCDay(); let r = (h - n + 7) % 7;
     if (!r && /pasad/.test(t)) r = 7; p.dia = sumarDia(hoy, -r); }
   // "se repiten a los 3 días": no es el período, es la distancia entre salidas
-  let distancia = 0; { const r = t.match(/\b(?:a los|a las|despues de|dentro de)\s+(\d{1,2})\s+(dias|semanas)\b/); if (r && +r[1] && /repit|repet|vuel|volv|de nuevo/.test(t)) { distancia = +r[1] * (r[2] === 'semanas' ? 7 : 1); t = t.replace(r[0], ' '); } }
+  let distancia = 0; { const r = t.match(/\b(?:a los|a las|despues de|dentro de)\s+(\d{1,2})\s+(dias|semanas)\b/); if (r && +r[1] && (/repit|repet|vuel|volv|de nuevo|reves/.test(t) || /\bdel? (?:que |salir |haber )?(?:sali\w* )?(?:el )?\d/.test(t.replace(r[0], ' ')))) { distancia = +r[1] * (r[2] === 'semanas' ? 7 : 1); t = t.replace(r[0], ' '); } }
   // 3) "los 3 que más salieron": cuántos quiere (no es el número 03, ni 3 meses, ni 3 posiciones)
   if ((m = t.match(/\b(?:los|las|solo|dame|primeros|top)\s+(\d{1,2})(?!\d)(?!\s*(?:mes|dia|semana|ano|posicion|vez|veces|coincidencia|premio|sorteo))(?=\s+(?:numeros?|pales?|super|tripletas?|primeros|mas|que|mejores|fuertes)|\s*[?.!,]*\s*$)/)) && +m[1] >= 1 && +m[1] <= 20) {
     p.cantidad = +m[1]; f.cantidad = true; t = t.replace(m[0], m[0].replace(m[1], '')); }
@@ -877,7 +1089,7 @@ function entenderLocal(q, hoy){
     else f.periodo = false; }
   // 5) Mínimo, mismo día / día siguiente, posición
   if ((m = t.match(/(?:a partir de|minimo(?: de)?|al menos|mas de)\s+(\d+)(?:\s*(?:coincidencias?|vez|veces|repeticion(?:es)?))?|\b(\d+)\s*(?:coincidencias?|veces|repeticiones)(?:\s+o mas)?/))) { p.minimo = Math.max(1, +(m[1] || m[2]) + (/mas de/.test(m[0]) ? 1 : 0)); f.minimo = true; quitar(); }
-  if (/dia siguiente|otro dia|un dia despues|\bdespues\b|\bjal/.test(t)) { p.modo = 'sig'; f.modo = true; }
+  if (/dia siguiente|otro dia|un dia despues|de un dia (?:para|a|al) otro|\bdespues\b|\bjal/.test(t)) { p.modo = 'sig'; f.modo = true; }
   else if (/mismo dia|\bjunt[oa]s?\b|acompan|\bsal\w+ con\b|con otro|pareja/.test(t)) { p.modo = 'dia'; f.modo = true; }
   if (/\b(?:3|tres) (?:posiciones|premios)|\blas (?:3|tres)\b(?!\s*(?:que|mas))|todas las posiciones|cualquier posicion/.test(t)) { p.posicion = 'todas'; f.posicion = true; }
   else if (/\bprimera\b|\b1ra\b|\b1a\b|primer premio/.test(t)) { p.posicion = 'primera'; f.posicion = true; }
@@ -890,7 +1102,7 @@ function entenderLocal(q, hoy){
   const esSuper = /super\s*-?\s*pal/.test(t), esPale = /\bpal(?:es?|ets?|lets?)\b/.test(t.replace(/super\s*-?\s*pal\w*/g, ' ')), esTrip = /triplet/.test(t);
   p.distintas = /(?:distint|diferent)\w*\s+(?:loteri|sorteo)|varias loterias/.test(t);
   f.conEl = /\bcon (?:el|ese|este)\b/.test(t) && !p.numero; f.jala = /\bjal/.test(t);
-  const conEllos = /con (?:ell[oa]s|es[oa]s|est[oa]s|cada uno)|(?:cuales?|que numeros?|quienes) (?:mas )?(?:sal\w+|se repi\w+|cay\w+|vin\w+) (?:junt|con)|cuales? jal/.test(t);
+  const conEllos = /\by (?:con )?(?:cuales?|quienes|que) (?:numeros? )?(?:mas )?sal\w+(?: (?:con|junt)|\s*$|\s*[?.])|con (?:ell[oa]s|es[oa]s|est[oa]s|cada uno)|(?:cuales?|que numeros?|quienes) (?:mas )?(?:sal\w+|se repi\w+|cay\w+|vin\w+) (?:junt|con)|cuales? jal/.test(t);
   const masSale = /mas (?:se (?:ha |han )?)?(?:sal|repet|repit|cae|cay|frecuen|veces)|(?:sal\w+|repit\w+|repet\w+) mas\b|frecuen|repetid/.test(t);
   if (/\b(?:antier|anteayer|antes de ayer)\b/.test(t)) p.dia = sumarDia(hoy, -2); else if (/\bayer\b/.test(t)) p.dia = 'ayer'; else if (/(?:salio|salieron|salido|cayo|cayeron|resultados?|jugaron)[^?]*\bhoy\b/.test(t)) p.dia = 'hoy';
   if (doble) p.tipo = 'doble'; else if (semanal) p.tipo = 'semanal';
@@ -906,15 +1118,26 @@ function entenderLocal(q, hoy){
   else if (/fuerte|resumen|general|\btodo\b/.test(t)) p.tipo = 'fuertes';
   else if (masSale) p.tipo = 'frecuencia';
   else { f.tipo = false; p.tipo = p.numero ? 'jalados_de' : 'fuertes'; }
-  if (!esPale && !esSuper && !esTrip) {
-    const nd = hayDS ? DS.findIndex(x => hayDS[0].replace(/s$/, '') === x.replace(/s$/, '')) : null, lib = entenderLibre(t, p, f, { semanal, hayDS: !!hayDS, nd, distancia });
+  // Tabla jaladera
+  const temporal = /temporal/.test(t), jal = temporal || /jaladera|\bpadres?\b|\bhijos?\b|\bciclos?\b|\btabla\b/.test(t) || /pendiente/.test(t);
+  if (jal) { p.tipo = 'jaladera'; p.dia = null; f.tipo = true; p.jal = temporal ? 'temporal' : p.numero ? 'hijos' : 'pendientes'; }
+  if (!jal && !doble && p.numero && p.tipo === 'frecuencia' && /\bcon (?:cual|que|quien)/.test(t)) { p.tipo = 'jalados_de'; if (!f.modo) p.modo = 'dia'; }
+  if (!jal && !doble && !esPale && !esSuper && !esTrip) {
+    const nd = hayDS ? DS.findIndex(x => hayDS[0].replace(/s$/, '') === x.replace(/s$/, '')) : null, lib = entenderLibre(t, p, f, { semanal, hayDS: !!hayDS, nd, distancia, antes: completo });
     if (lib) { p.tipo = 'libre'; p.q = limpiarQ(lib); p.dia = null; f.tipo = true;
       if ((lib.terminales || lib.decenas) && p.numero && +p.numero < 10 && !/\b(?:el|numero) \d/.test(t)) { p.numero = null; f.numero = false; }
       if (p.numero && p.q.contar === 'racha' && !/\b(?:el|numero) \d/.test(t)) { p.numero = null; f.numero = false; } if (p.q.repite && !/\b(?:el|numero) \d{1,2}\b(?! dias| semanas)/.test(t)) { p.numero = p.numero2 = null; f.numero = false; } }
-    else if (/junt/.test(t) && /mism[oa] (?:sorteo|loteria)/.test(t)) p.tipo = 'pale';
+    else {
+      // Lista de resultados: "los números que salieron un miércoles en la noche este mes"
+      const dsL = [...new Set((t.match(new RegExp('\\b' + ds + '\\b', 'g')) || []).map(x => DS.findIndex(y => y.replace(/s$/, '') === x.replace(/s$/, ''))))], varios = new RegExp('\\b(?:un|los|todos los|cada|algun|que|cual|cuales) ' + ds + '\\b').test(t);
+      const verbo = /\b(?:sali\w*|salen?|salido|cay\w*|cae[n]?|jugaron|tiraron|resultados?)\b/.test(t), rank = /\bno (?:ha|han|sali|sale)|\bmas\b|\bmenos\b|repit|repet|fuerte|cuant|frecuen|atrasad|\bjal|junt|pareja|despues|siguiente|\bcon (?:el|ell|otro|cual|quien)|podri|saldr|mismo dia|volv|vuel|coincid|\bque el\b/.test(t);
+      if (verbo && !rank && !/mismo dia|cada semana|semanas? (?:distint|diferent)|(?:distint|diferent|vari)\w* semanas?|las (?:\d )?semanas/.test(completo) && !compara && !nVeces && !(p.dia && !hayDS) && (dsL.length ? f.periodo || varios : f.periodo) && (!p.numero || dsL.length)) { p.tipo = 'lista'; p.diasSem = dsL; p.dia = null; f.tipo = true; }
+      else if (hayDS && !compara && !nVeces && (masSale && ['ayer_hoy', 'frecuencia'].includes(p.tipo) || /\bmenos\b/.test(t) && !/al menos|repit|repet/.test(t))) { p.tipo = 'libre'; p.q = limpiarQ({ grupo: ['numero'], dias_semana: dsL, orden: /\bmenos\b/.test(t) ? 'menos' : 'mas' }); p.dia = null; }
+    }
+    if (p.tipo !== 'libre' && p.tipo !== 'lista' && /junt/.test(t) && /mism[oa] (?:sorteo|loteria)/.test(t)) p.tipo = 'pale';
   }
   f.nueva = f.tipo && f.periodo && !seguimiento && !conEllos && !f.conEl;   // pregunta completa: no hereda nada
-  p.f = f;
+  p.f = f; p.txt = completo;
   return p;
 }
 // Pregunta de seguimiento: lo que no dijo se toma de la pregunta anterior
@@ -923,12 +1146,18 @@ function heredar(p, prev){
   const f = p.f || {};
   if (!prev || f.nueva) return p;
   const enPale = FAM_PALE.includes(prev.tipo), yaPale = FAM_PALE.includes(p.tipo);
-  if (!f.tipo) p.tipo = p.numero && !['jalados_de', 'numero', 'semanal', 'doble', 'libre'].includes(prev.tipo) && !enPale ? 'jalados_de' : prev.tipo;
+  if (!f.tipo) p.tipo = p.numero && !['jalados_de', 'numero', 'semanal', 'doble', 'libre', 'jaladera', 'lista'].includes(prev.tipo) && !enPale ? 'jalados_de' : prev.tipo;
   else if (p.tipo === 'jalados_de' && enPale && !f.jala && !/dia/.test(p.f.modo ? p.modo : '')) p.tipo = prev.tipo;   // "¿y con el 25?" después de un palé
   if (f.conEl && prev.numero && !yaPale) p.tipo = 'jalados_de';                          // "¿y cuáles salieron juntos con él?"
   if (f.jala && !p.numero && prev.numero && !['mas_jalados', 'top_con'].includes(p.tipo)) p.tipo = 'jalados_de';
   if (p.diaSemana == null && !f.tipo) p.diaSemana = prev.diaSemana;
   if (p.tipo === 'semanal' && f.tipo && prev.tipo !== 'semanal' && !f.numero) { f.numero = true; if (!f.minimo) { p.minimo = 2; f.minimo = true; } }
+  if (p.tipo === 'jaladera' && !p.jal) p.jal = f.numero && prev.jal !== 'temporal' ? 'hijos' : prev.jal;
+  if (p.tipo === 'jaladera' && f.tipo && prev.tipo !== 'jaladera') return Object.assign(p, { sorteos: [] });
+  if (p.tipo === 'jaladera' && p.jal === 'pendientes') { p.numero = null; f.numero = true; }
+  if (p.tipo === 'lista' && !p.diasSem.length && !f.tipo) p.diasSem = prev.diasSem || [];
+  if (prev.tipo === 'lista' && p.tipo === 'semanal' && !/repit|repet|mismo/.test(p.txt || '')) { p.tipo = 'lista'; p.diasSem = p.diaSemana != null ? [p.diaSemana] : prev.diasSem; }
+  if (!f.sorteos) p.tanda = prev.tanda;
   if (p.tipo === 'libre' && !p.q) p.q = prev.q;
   if (p.tipo === 'libre' && f.tipo && !f.numero && p.q.grupo.some(g => DE_NUMERO.includes(g))) f.numero = true;   // pregunta por números: no arrastra el anterior
   if (!f.tipo && !f.jala) p.inverso = prev.inverso;
@@ -944,6 +1173,7 @@ function heredar(p, prev){
 }
 // Respuesta en palabras sin IA (por si la IA tarda o falla)
 function textoLocal(d){
+  if (d.tipo === 'jaladera') return textoJal(d);
   const L = (a, f) => a.slice(0, 5).map(f).join(', ');
   const enc = `Del ${d.periodo} (${d.dias} ${d.dias === 1 ? 'día' : 'días'}, ${d.posicion}${d.sorteos_pedidos ? ', ' + d.sorteos_pedidos : ''}):\n`;
   if (d.tipo === 'frecuencia') return enc + 'Los que más salieron: ' + L(d.mas_repetidos, x => `${x.num} (${x.dias} días)`) + `.\nCon números al azar, el primero saldría ${d.azar_primero} días: es lo normal del azar.`;
@@ -951,6 +1181,8 @@ function textoLocal(d){
   if (d.tipo === 'numero') return enc + (d.dias_que_salio ? `El ${d.numero} salió ${d.dias_que_salio} ${d.dias_que_salio === 1 ? 'día' : 'días'}. La última vez fue el ${d.ultima_vez}.` : `El ${d.numero} no salió en este período.`) + `\nEn promedio, cada número salió ${d.promedio_por_numero} días.`;
   if (d.tipo === 'menos') return enc + 'Los que menos salieron: ' + L(d.los_que_menos_salieron, x => `${x.num} (${x.dias_que_salio})`) + '.\nEso no los hace más probables: cada sorteo es independiente.';
   if (d.tipo === 'atrasados') return enc + 'Los que llevan más tiempo sin salir: ' + L(d.los_mas_atrasados, x => `${x.num} (${x.dias_sin_salir == null ? 'no salió' : x.dias_sin_salir + ' días'})`) + '.\nUn número atrasado no tiene más probabilidad de salir.';
+  if (d.tipo === 'lista') return !d.total_de_fechas ? enc + 'No hay resultados guardados así.' : `Encontré ${d.total_de_sorteos} ${d.total_de_sorteos === 1 ? 'resultado' : 'resultados'} en ${d.total_de_fechas} ${d.total_de_fechas === 1 ? 'fecha' : 'fechas'}${d.numero ? ' con el ' + d.numero : ''}.\n` +
+    d.fechas.slice(0, 6).map(x => `• ${x.dia}: ` + (d.numero ? x.resultados.join('; ') : [...new Set(x.resultados.flatMap(y => y.split(': ')[1].split('-')))].join(', '))).join('\n') + (d.repetidos.length && !d.numero ? '\nRepitieron: ' + d.repetidos.slice(0, 8).map(x => `${x.num} (${x.veces} veces)`).join(', ') + '.' : '');
   if (d.tipo === 'libre') { const l = d.resultados; if (!l.length) return enc + 'No encontré ningún caso así en este período.';
     const dim = Object.keys(l[0]).find(k => !['cual', 'valor', 'de_sorteos', 'porcentaje', 'ultimas'].includes(k)), x1 = x => `${x.cual} (${x.valor}${x.porcentaje != null ? ', ' + x.porcentaje + '%' : ''})`;
     const g = dim ? [...new Set(l.map(x => x[dim]))].slice(0, 13).map(k => '• ' + k + ': ' + l.filter(x => x[dim] === k).map(x1).join(', ')).join('\n') : l.slice(0, 6).map(x1).join(', ') + '.';
@@ -975,21 +1207,22 @@ function textoLocal(d){
 const pintado = () => new Promise(ok => { let ya = false; const f = () => { if (!ya) { ya = true; ok(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 120); });
 // La IA solo traduce la pregunta a una búsqueda; las cuentas las hace la app con tus datos
 async function traducirIA(texto, anterior){
-  const url = leer(CLAVE_URL) || urlEnlace, ctl = new AbortController(), reloj = setTimeout(() => ctl.abort(), 15000);
+  const url = leer(CLAVE_URL) || urlEnlace, ctl = new AbortController(), reloj = setTimeout(() => ctl.abort(), 9000);
   try {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctl.signal,
       body: JSON.stringify({ paso: 'entender', pregunta: texto, anterior, hoy: hoyRD(), ultimaFecha: DATOS.reduce((a, f) => f[0] > a ? f[0] : a, ''), sorteos: [...new Set(DATOS.map(f => f[1]))] }) });
     const d = await r.json(); if (d.error || !d.params) throw new Error(d.error || 'sin respuesta'); return limpiarParams(d.params);
   } finally { clearTimeout(reloj); }
 }
-const TIPOS = ['frecuencia','jalados_de','mas_jalados','ayer_hoy','parejas','top_con','fuertes','pale','super','pale_super','tripleta','numero','menos','atrasados','semanal','doble','libre'];
+const TIPOS = ['frecuencia','jalados_de','mas_jalados','ayer_hoy','parejas','top_con','fuertes','pale','super','pale_super','tripleta','numero','menos','atrasados','semanal','doble','libre','lista'];
 function limpiarParams(x){
   const fecha = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : null, n2 = v => v != null && /^\d{1,2}$/.test(String(v)) ? p2(v) : null, hay = new Set(DATOS.map(f => f[1]));
   if (x.tipo === 'fuera') return { tipo: 'fuera' };
   const p = { tipo: TIPOS.includes(x.tipo) ? x.tipo : 'libre', modo: x.modo === 'dia' ? 'dia' : 'sig', minimo: +x.minimo >= 1 ? Math.round(+x.minimo) : 2, posicion: ['primera', 'segunda', 'tercera', 'todas'].includes(x.posicion) ? x.posicion : null, desde: fecha(x.desde), hasta: fecha(x.hasta),
     numero: n2(x.numero), numero2: n2(x.numero2), cantidad: +x.cantidad >= 1 && +x.cantidad <= 100 ? Math.round(+x.cantidad) : null, diaSemana: x.dia_semana != null && +x.dia_semana >= 0 && +x.dia_semana <= 6 ? +x.dia_semana : null,
-    sorteos: (Array.isArray(x.sorteos) ? x.sorteos : []).filter(s => hay.has(s)), dia: fecha(x.dia), inverso: x.inverso === true, distintas: x.distintas === true, f: { tipo: true, minimo: x.minimo != null } };
+    sorteos: (Array.isArray(x.sorteos) ? x.sorteos : []).filter(s => hay.has(s)), diasSem: (Array.isArray(x.dias_semana) ? x.dias_semana : []).filter(v => +v >= 0 && +v <= 6).map(Number), dia: fecha(x.dia), inverso: x.inverso === true, distintas: x.distintas === true, f: { tipo: true, minimo: x.minimo != null } };
   if (p.tipo === 'jalados_de' && !p.numero || p.tipo === 'numero' && !p.numero) p.tipo = 'frecuencia';
+  if (['noche', 'tarde'].includes(x.tanda)) { const de = (p.sorteos.length ? p.sorteos : todosSorteos()).filter(s => esNoche(s) === (x.tanda === 'noche')); if (de.length) { p.sorteos = de; p.tanda = x.tanda; } }
   if (p.tipo === 'libre') p.q = limpiarQ(x); return p;
 }
 // Botón "No es lo que pregunté": la IA la interpreta de nuevo en la misma pantalla
@@ -1020,11 +1253,14 @@ async function preguntarIA(texto){
   // 2) Enseguida: el resultado
   let c;
   try {
-    const crudo = entenderLocal(texto, hoyRD()), rara = !crudo.f.tipo && texto.split(/\s+/).length > (previo ? 5 : crudo.numero ? 4 : 2) && !(previo && /^[^a-zá-ú0-9]*(?:y|pero|ahora|entonces)\s/i.test(texto));
+    const crudo = entenderLocal(texto, hoyRD()), nw = texto.split(/\s+/).length, sigueY = previo && /^[^a-zá-ú0-9]*(?:y|pero|ahora|entonces)\s/i.test(texto);
+    const perdida = !crudo.f.tipo && nw > (previo ? 5 : crudo.numero ? 4 : 2) && !sigueY, rara = perdida || desconocidas(texto).length > 0 && nw > 4;
     let params = heredar(crudo, previo || null);
     if (rara) {   // pregunta que la app no reconoce: la traduce la IA
       msg.texto = 'Pregunta nueva para mí. Pensando cómo buscarla…'; await pintado(); pintarMsg(msg, true); IA.protege = 0;
-      try { params = await traducirIA(texto, anterior); } catch (e) { msg.aviso = 'No pude consultar a la IA para entenderla mejor; esto es lo más cercano.'; }
+      try { const z = await traducirIA(texto, anterior);
+        // si la app ya había entendido algo concreto, solo se cambia por una traducción más completa
+        if (perdida || z.tipo === 'fuera' || ['libre', 'semanal', 'doble', 'lista', 'pale', 'super'].includes(z.tipo)) params = z; } catch (e) { if (perdida) msg.aviso = 'No pude consultar a la IA para entenderla mejor; esto es lo más cercano.'; }
       if (params.tipo === 'fuera') { msg.texto = 'Eso no lo puedo contestar con los resultados guardados. Pregúntame por números, sorteos, fechas, repeticiones, palés, terminales, pares…'; msg.pensando = false; pintarMsg(msg, true); return; }
     }
     IA.ultimo = msg.params = params;
@@ -1171,6 +1407,7 @@ function renderIA(){
 function render(soloCabecera){
   $('tabs').innerHTML = TABS.map(([id,n]) => `<button class="${id===tab?'on':''}" data-t="${id}">${n}</button>`).join('');
   if (estadoTxt) $('estado').textContent = estadoTxt;
+  $('btnTabla').classList.toggle('on', tab === 'tabla');
   $('btnIA').classList.toggle('on', tab === 'ia');
   const enBusqueda = tab === 'ia' && IA.ver >= 0;   // azul = estás en una búsqueda; tócalo para volver
   $('btnIA').classList.toggle('buscando', enBusqueda);
@@ -1195,6 +1432,8 @@ function render(soloCabecera){
     if (misma) M.querySelectorAll('.msg .card').forEach((c, i) => { if (i < abiertas.length) c.classList.toggle('open', abiertas[i]); });
     return;
   }
+  if (tab === 'tabla') {
+    const act = document.activeElement, enJal = act && act.id === 'inJal'; M.innerHTML = renderTabla(); if (enJal && $('inJal')) $('inJal').focus(); return; }
   if (!dias.size) { M.innerHTML = '<div class="vacio">No hay datos todavía. Ejecuta cargarHistorico() en el script.</div>'; return; }
   const azar = simular(dias);
   let h = posTxt;
@@ -1207,6 +1446,7 @@ function render(soloCabecera){
     h += `<div class="grid"><div class="stat"><div class="v">${dias.size}</div><div class="l">días</div></div>
       <div class="stat"><div class="v">${nSorteos}</div><div class="l">sorteos</div></div></div>`;
     h += '<p style="margin:0 0 12px"><button id="btnComp" class="prim" style="width:100%;padding:11px">📤 Compartir la app con otra persona</button></p>';
+    { const A = arrastre(opciones.soloPrimera); if (A.siguen.length) h += `<div class="medida">📌 <b>Jaladera: pendientes que vienen de ${nomMes(A.ym)}</b><br>${A.siguen.slice(0, 12).map(e => ball(e.n)).join(' ')}${A.siguen.length > 12 ? ' y ' + (A.siguen.length - 12) + ' más' : ''}<br><button class="leer" id="btnVerPend">Ver pendientes</button></div>`; }
     h += '<h3>Sorteos cargados</h3><div class="card">' + Object.entries(porSorteo).map(([s,n]) =>
       `<div class="row"><span class="combo">${s}</span><span class="cnt">${n}</span></div>`).join('') + '</div>';
     h += '<h3>Días que salió cada número (00–99)</h3><div class="freq">';
@@ -1296,6 +1536,11 @@ document.addEventListener('click', e => {
   const m = e.target.closest('[data-m]'); if (m) { opciones.tripModo = m.dataset.m; render(); return; }
   const rb = e.target.closest('[data-r]'); if (rb) { opciones.relModo = rb.dataset.r; render(); return; }
   if (e.target.id === 'btnRel') { opciones.relNum = ('0' + $('inRel').value.trim()).slice(-2); render(); return; }
+  if (e.target.id === 'btnTabla') { tab = 'tabla'; render(); window.scrollTo(0, 0); return; }
+  if (e.target.id === 'btnVerPend') { tab = 'tabla'; JAL.vista = 'pend'; JAL.per = 'mes'; render(); window.scrollTo(0, 0); return; }
+  const jv = e.target.closest('[data-jv]'); if (jv) { JAL.vista = jv.dataset.jv; render(); window.scrollTo(0, 0); return; }
+  const pa = e.target.closest('[data-padre]'); if (pa) { verPadre(pa.dataset.padre); return; }
+  if (e.target.id === 'btnJal') { buscarPadre(); return; }
   if (e.target.id === 'btnBus') { hacerBusqueda(); return; }
   if (e.target.id === 'btnLimpiar') { BUS[tab] = ['', '']; BORR[tab] = ['', '']; BUS.error = null; render(); return; }
   if (e.target.id === 'btnTodo') { $('periodo').value = '0'; render(); return; }
@@ -1323,13 +1568,15 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'periodo') render();
+  if (e.target.id === 'jalPer') { JAL.per = e.target.value; render(); }
   if (e.target.id === 'chkDif') { opciones.diferentes = e.target.checked; render(); }
   if (e.target.id === 'spA') { opciones.spA = e.target.value; render(); }
   if (e.target.id === 'spB') { opciones.spB = e.target.value; render(); }
 });
 document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.bus; if (k === undefined) return;
   e.target.value = e.target.value.replace(/\D/g, ''); BORR[tab][+k] = e.target.value; if (k === '0' && e.target.value.length === 2) $('bus1').focus(); });   // con dos cifras pasa a la otra casilla
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.bus) { e.preventDefault(); hacerBusqueda(); return; } if (e.key === 'Enter' && e.target.id === 'inNum') $('btnNum').click();
+document.addEventListener('input', e => { if (e.target.id === 'inJal') { e.target.value = e.target.value.replace(/\D/g, ''); JAL.borr = e.target.value; } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'inJal') { e.preventDefault(); buscarPadre(); return; } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.bus) { e.preventDefault(); hacerBusqueda(); return; } if (e.key === 'Enter' && e.target.id === 'inNum') $('btnNum').click();
   if (e.key === 'Enter' && e.target.id === 'inRel') $('btnRel').click();
   if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'inIA') { e.preventDefault(); $('btnEnviar').click(); } });
 const crecer = el => { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight + 2, 120) + 'px'; };
