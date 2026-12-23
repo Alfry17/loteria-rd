@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=50">
+<link rel="manifest" href="manifest.webmanifest?v=51">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -95,6 +95,7 @@
   .rep{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 10px;font-size:13px}
   .pp{display:block;margin:2px 0 8px;font-size:12px} .mini{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#253445;color:var(--txt);font-weight:700;margin:0 3px 0 0} .mini.y{background:var(--acc);color:#1b1300} .pp .mini+.mini,.pp .mini:nth-child(2){margin-left:8px} .am{color:var(--acc)}
   .fd{display:flex;justify-content:space-between;gap:10px} .fd b{color:var(--acc);font-weight:600;white-space:nowrap}
+  .tit{display:flex;gap:28px;align-items:baseline} .tit h3{margin-top:4px}
   .caja{flex:1;min-width:0;position:relative;display:flex} .caja textarea{width:100%;padding-right:48px}
   #btnAntes{position:absolute;right:5px;bottom:5px;width:38px;height:28px;padding:0;border:0;border-radius:9px;background:#2f7cf6;color:#fff;font-size:24px;font-weight:800;line-height:22px}
   #btnAntes:disabled{background:transparent;color:var(--sub);opacity:.45}
@@ -295,7 +296,7 @@ function analizarNumero(dias, num) {
 
 
 const TABS = [
-  ['resumen','Resumen'],['mismo','Mismo día'],['sig','Día siguiente'],['pale','Palé'],
+  ['resumen','INICIO'],['mismo','Mismo día'],['sig','Día siguiente'],['pale','Palé'],
   ['super','Super palé'],['trip','Tripletas'],['rel','Relaciones'],['num','Buscar número']
 ];
 let estadoTxt = '', conocidos = new Set(), DATOS = [], ACT = null, tab = 'resumen', activos = null, opciones = { tripModo:'dia', diferentes:true, spA:'', spB:'', num:'', soloPrimera:true, relModo:'sig', relNum:'' };
@@ -1452,7 +1453,7 @@ function render(soloCabecera){
   let h = posTxt;
 
   if (tab === 'resumen') {
-    h = '<h3 style="margin-top:4px">Más frecuentes</h3>' + lista(mejores(frecuencias(dias), 10));
+    h = '<div class="tit"><h3>Más frecuentes</h3><h3>Resumen</h3></div>' + lista(mejores(frecuencias(dias), 10));
     { const A = arrastre(opciones.soloPrimera); if (A.siguen.length) h += `<div class="medida">📌 <b>Jaladera: pendientes que vienen de ${nomMes(A.ym)}</b><br>${A.siguen.slice(0, 12).map(e => ball(e.n)).join(' ')}${A.siguen.length > 12 ? ' y ' + (A.siguen.length - 12) + ' más' : ''}<br><button class="leer" id="btnVerPend">Ver pendientes</button></div>`; }
     h += '<p style="margin:16px 0 0"><button id="btnComp" class="prim" style="width:100%;padding:11px">📤 Compartir la app con otra persona</button></p>';
     h += '<p class="exp" style="margin-top:14px;text-align:center">Cada sorteo es independiente. Juega con responsabilidad.</p>';
