@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=36">
+<link rel="manifest" href="manifest.webmanifest?v=38">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -75,6 +75,14 @@
   #btnMic.on{background:#e5484d;color:#fff;border-color:#e5484d}
   .leer{margin-top:8px;font-size:13px;padding:5px 10px}
   .msg.yo .editar{background:transparent;border-color:#46586e;color:var(--txt)}
+  .caja{flex:1;min-width:0;position:relative;display:flex} .caja textarea{width:100%;padding-right:48px}
+  #btnAntes{position:absolute;right:5px;bottom:5px;width:38px;height:28px;padding:0;border:0;border-radius:9px;background:#2f7cf6;color:#fff;font-size:24px;font-weight:800;line-height:22px}
+  #btnAntes:disabled{background:transparent;color:var(--sub);opacity:.45}
+  .paginas{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px;color:var(--sub);font-size:13px} .paginas button{padding:8px 12px;font-size:14px} .paginas button:disabled{opacity:.35}
+  .nota{color:var(--sub);font-size:12.5px;margin-top:8px} .nota:empty{display:none}
+  .pensando .txt::before{content:'';display:inline-block;width:16px;height:16px;margin-right:10px;vertical-align:-3px;border:3px solid rgba(47,124,246,.3);border-top-color:#2f7cf6;border-radius:50%;animation:gira .7s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
+  .prim:active,#btnMic:active,.ejemplos button:active{transform:scale(.96);filter:brightness(1.25)}
   .voz{color:var(--acc);font-size:13px;margin:-4px 0 8px}
 </style>
 </head>
@@ -115,10 +123,11 @@ function prepararDias(filas, desde, sorteosActivos) {
   return new Map([...dias.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)));
 }
 
+const _dia = new Map();
 function sumarDia(fecha, n) {
-  const d = new Date(fecha + 'T12:00:00Z');
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
+  const k = fecha + n, v = _dia.get(k); if (v) return v;
+  const d = new Date(fecha + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n);
+  const r = d.toISOString().slice(0, 10); _dia.set(k, r); return r;
 }
 
 function inc(map, k, extra) {
@@ -129,52 +138,61 @@ function inc(map, k, extra) {
 }
 
 function mejores(map, limite) {
-  return [...map.entries()].sort((a, b) => b[1].n - a[1].n || (a[0] < b[0] ? -1 : 1)).slice(0, limite || 40);
+  const L = limite || 40; let l = [...map.entries()];
+  if (l.length > L * 3) {                      // ordenar solo los que pueden quedar en la lista
+    const h = []; for (const x of l) h[x[1].n] = (h[x[1].n] || 0) + 1;
+    let c = 0, corte = h.length - 1; for (; corte > 0; corte--) { c += h[corte] || 0; if (c >= L) break; }
+    l = l.filter(x => x[1].n >= corte);
+  }
+  return l.sort((a, b) => b[1].n - a[1].n || (a[0] < b[0] ? -1 : 1)).slice(0, L);
 }
 
 // Números del día -> sorteos donde salieron
+const _nums = new WeakMap();                   // cada día se cuenta una sola vez
 function numerosDelDia(sorteos) {
-  const m = new Map();
+  let m = _nums.get(sorteos); if (m) return m;
+  m = new Map();
   for (const s of sorteos) for (const x of s.nums) {
     if (!m.has(x)) m.set(x, new Set());
     m.get(x).add(s.sorteo);
   }
-  return m;
+  _nums.set(sorteos, m); return m;
+}
+// Cuenta parejas en una tabla de 100×100 y busca las fechas solo de las primeras
+function primerasParejas(dias, sep, porDia) {
+  const t = new Uint16Array(10000), m = new Map();
+  porDia((a, b) => { t[+a * 100 + +b]++; });
+  for (let i = 0; i < 10000; i++) if (t[i]) m.set(('0' + (i / 100 | 0)).slice(-2) + sep + ('0' + i % 100).slice(-2), { n: t[i], fechas: [] });
+  const l = mejores(m), quiero = new Array(10000).fill(null);
+  for (const [k, e] of l) quiero[+k.slice(0, 2) * 100 + +k.slice(-2)] = e;
+  porDia((a, b, f) => { const e = quiero[+a * 100 + +b]; if (e) e.fechas.push(f); });
+  return l;
 }
 
 // Parejas que salen el mismo día (en sorteos diferentes)
 function parejasMismoDia(dias, soloDiferentes) {
-  const cuenta = new Map(); let esperado = 0;
-  for (const [fecha, sorteos] of dias) {
-    const m = numerosDelDia(sorteos);
-    const nums = [...m.keys()].sort();
-    const k = nums.length;
-    esperado += (k * (k - 1)) / (100 * 99);
+  let esperado = 0;
+  for (const ss of dias.values()) { const k = numerosDelDia(ss).size; esperado += (k * (k - 1)) / (100 * 99); }
+  const porDia = pon => { for (const [fecha, sorteos] of dias) {
+    const m = numerosDelDia(sorteos), nums = [...m.keys()].sort(), k = nums.length;
+    // si un número salió en un solo sorteo, se guarda cuál, para no contar parejas del mismo sorteo
+    const uno = nums.map(x => { const z = m.get(x); return z.size === 1 ? z.values().next().value : null; });
     for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) {
-      const a = nums[i], b = nums[j];
-      if (soloDiferentes) {
-        const sa = m.get(a), sb = m.get(b);
-        // ¿Hay al menos un sorteo con A distinto de un sorteo con B?
-        if (sa.size === 1 && sb.size === 1 && [...sa][0] === [...sb][0]) continue;
-      }
-      inc(cuenta, a + '-' + b, fecha);
-    }
-  }
-  return { lista: mejores(cuenta), esperado };
+      if (soloDiferentes && uno[i] !== null && uno[i] === uno[j]) continue;
+      pon(nums[i], nums[j], fecha);
+    } } };
+  return { lista: primerasParejas(dias, '-', porDia), esperado };
 }
 
 // Si sale A hoy, B sale mañana
 function parejasDiaSiguiente(dias) {
-  const cuenta = new Map(); let esperado = 0;
-  for (const [fecha, sorteos] of dias) {
-    const manana = dias.get(sumarDia(fecha, 1));
-    if (!manana) continue;
-    const hoy = [...numerosDelDia(sorteos).keys()];
-    const sig = [...numerosDelDia(manana).keys()];
-    esperado += (hoy.length / 100) * (sig.length / 100);
-    for (const a of hoy) for (const b of sig) inc(cuenta, a + '→' + b, fecha);
-  }
-  return { lista: mejores(cuenta), esperado };
+  let esperado = 0;
+  for (const [f, ss] of dias) { const man = dias.get(sumarDia(f, 1)); if (man) esperado += (numerosDelDia(ss).size / 100) * (numerosDelDia(man).size / 100); }
+  const porDia = pon => { for (const [f, ss] of dias) {
+    const man = dias.get(sumarDia(f, 1)); if (!man) continue;
+    const sig = [...numerosDelDia(man).keys()];
+    for (const a of numerosDelDia(ss).keys()) for (const b of sig) pon(a, b, f); } };
+  return { lista: primerasParejas(dias, '→', porDia), esperado };
 }
 
 // Palé: 2 números del mismo sorteo
@@ -398,7 +416,8 @@ function cajaAzar(real, azar, esperado){
 }
 
 // ===== IA: la app calcula con tus datos, la IA entiende la pregunta y redacta =====
-const IA = { msgs: [], ocupada: false, vuelta: 0 };
+const IA = { msgs: [], ver: -1, protege: 0 };   // msgs va de dos en dos (pregunta, respuesta); ver = búsqueda en pantalla (-1 = inicio)
+const nBusq = () => IA.msgs.length / 2;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
 const p2 = n => ('0' + n).slice(-2);
 const hoyRD = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
@@ -414,13 +433,17 @@ const EJEMPLOS = [
 function restarMeses(f, m){ const d = new Date(f + 'T12:00:00Z'), dia = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - m);
   d.setUTCDate(Math.min(dia, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate())); return d.toISOString().slice(0, 10); }
 // Parejas (a → b) con sus conteos, en modo mismo día o día siguiente
+const _pares = new WeakMap();
 function contarParejas(dias, modo){
-  const par = new Map();
-  for (const [f, ss] of dias) for (const a of numerosDelDia(ss).keys()) {
-    const comp = companeros(dias, f, ss, a, modo); if (!comp) continue;
-    for (const b of comp) { const k = a + '|' + b; par.set(k, (par.get(k) || 0) + 1); }
+  let c = _pares.get(dias); if (!c) _pares.set(dias, c = {}); if (c[modo]) return c[modo];
+  const t = new Uint16Array(10000), orden = [], par = new Map();
+  for (const [f, ss] of dias) {
+    const otro = modo === 'dia' ? ss : dias.get(sumarDia(f, 1)); if (!otro) continue;
+    const B = [...numerosDelDia(otro).keys()].map(Number);
+    for (const x of numerosDelDia(ss).keys()) { const a = +x; for (const b of B) { if (modo === 'dia' && a === b) continue; const k = a * 100 + b; if (!t[k]++) orden.push(k); } }
   }
-  return par;
+  for (const k of orden) par.set(('0' + (k / 100 | 0)).slice(-2) + '|' + ('0' + k % 100).slice(-2), t[k]);
+  return c[modo] = par;
 }
 function redes(dias, modo, minimo){
   const jalado = new Map(), jala = new Map();
@@ -685,20 +708,33 @@ function textoLocal(d){
   if (d.tipo === 'mas_jalados') return enc + 'Jalados por más números: ' + L(d.jalados_por_mas_numeros, x => `${x.num} (${x.cuantos})`) + '.\nLos que más jalan: ' + L(d.los_que_mas_jalan, x => `${x.num} (${x.cuantos})`) + `.\nAl azar, el primero tendría ${d.azar.primero_jalado_por}.`;
   return enc + 'Más repetidos: ' + L(d.mas_repetidos, x => `${x.num} (${x.dias})`) + '.\nMás jalados: ' + L(d.mas_jalados_dia_siguiente, x => `${x.num} (${x.cuantos})`) + '.\nParejas del mismo día: ' + L(d.parejas_mismo_dia, x => `${x.pareja} (${x.veces})`) + '.';
 }
+const pintado = () => new Promise(ok => { let ya = false; const f = () => { if (!ya) { ya = true; ok(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 120); });
 async function preguntarIA(texto){
-  if (IA.ocupada || !texto.trim()) return;
+  texto = texto.trim(); if (!texto) return;
   const url = leer(CLAVE_URL) || urlEnlace; if (!url) { mostrarConfig(); return; }
   if (!DATOS.length) { VOZ.aviso = 'Todavía no han cargado los datos. Toca ↻ Actualizar.'; render(); return; }
+  const ult = IA.msgs[IA.msgs.length - 1]; if (ult && ult.pensando && IA.ultimaPregunta === texto) return;   // la tocó dos veces: ya se está haciendo
   if ($('inIA')) $('inIA').value = '';
-  const sigue = IA.msgs.length > 0 && IA.ultimo;   // pregunta sobre la pregunta anterior
-  const anterior = sigue ? IA.ultimaPregunta : '';
-  IA.msgs.push({ yo: true, texto });
-  const hoy = hoyRD();
-  const params = heredar(entenderLocal(texto, hoy), sigue ? IA.ultimo : null);
-  IA.ultimo = params; IA.ultimaPregunta = texto;
-  const c = calcularIA(params);
-  const msg = { texto: textoLocal(c.datos), html: c.html, nota: 'La IA está redactando la explicación…' };
-  IA.msgs.push(msg); IA.ocupada = true; const vuelta = IA.vuelta; render(); irAPregunta();
+  const vista = IA.ver >= 0 ? IA.msgs[IA.ver * 2 + 1] : null;   // «¿y el 25?» sigue de la búsqueda que tienes en pantalla
+  const previo = vista && vista.params, anterior = previo ? IA.msgs[IA.ver * 2].texto : '';
+  // 1) Al momento: la pregunta en pantalla y "Buscando…"
+  const msg = { texto: 'Buscando en tus resultados…', html: '', nota: '', pensando: true };
+  if (IA.msgs.length >= 80) IA.msgs.splice(0, 2);
+  IA.msgs.push({ yo: true, texto }, msg); IA.ultimaPregunta = texto; IA.ver = nBusq() - 1; IA.protege = Infinity;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  VOZ.aviso = ''; render(); irAPregunta();
+  // 2) Enseguida: el resultado
+  let c;
+  try {
+    const params = IA.ultimo = msg.params = heredar(entenderLocal(texto, hoyRD()), previo || null);
+    await pintado();
+    c = calcularIA(params);
+    msg.texto = textoLocal(c.datos); msg.html = c.html; msg.nota = 'La IA está redactando la explicación…';
+  } catch (e) { msg.texto = 'No pude hacer esa búsqueda. Prueba a preguntarlo de otra forma.'; msg.err = true; }
+  msg.pensando = false; pintarMsg(msg, true); IA.protege = performance.now() + 350;
+  if (tab === 'ia' && IA.msgs[IA.ver * 2 + 1] === msg) irAPregunta();
+  if (!c) return;
+  // 3) Después: la explicación escrita por la IA, sin bloquear nada
   try {
     const ctl = new AbortController(), reloj = setTimeout(() => ctl.abort(), 60000);
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctl.signal,
@@ -710,11 +746,20 @@ async function preguntarIA(texto){
   } catch (e) {
     msg.nota = e.name === 'AbortError' ? 'La IA está muy ocupada; te dejo la respuesta con tus datos.' : 'Sin explicación de la IA (' + (/fetch|network|load/i.test(e.message) ? 'sin conexión' : /JSON|token/i.test(e.message) ? 'el script no respondió bien' : e.message.slice(0, 80)) + '); te dejo la respuesta con tus datos.';
   }
-  if (vuelta !== IA.vuelta) return;            // ya volviste al inicio: no tocar la pantalla
-  IA.ocupada = false; if (tab !== 'ia') return;   // está mirando otra pestaña: no se la muevas
-  const y = window.scrollY; render(); window.scrollTo(0, y);
+  pintarMsg(msg, false);
 }
-// Deja a la vista la última pregunta, justo debajo del encabezado
+// Flechas: pasa a otra búsqueda ya hecha (desde el inicio, la flecha abre la última)
+function verBusqueda(paso){
+  const n = IA.ver < 0 ? nBusq() - 1 : IA.ver + paso; if (n < 0 || n >= nBusq()) return;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  IA.ver = n; VOZ.aviso = ''; render(); irAPregunta();
+}
+// Cambia solo ese mensaje: no toca lo que estás escribiendo, ni las tarjetas abiertas, ni el micrófono
+function pintarMsg(m, entero){
+  const i = IA.msgs.indexOf(m), el = document.querySelector(`.msg[data-i="${i}"]`); if (tab !== 'ia' || !el) return;
+  if (entero) { el.outerHTML = msgHTML(m, i); return; }
+  el.querySelector('.txt').innerHTML = esc(m.texto).replace(/\n/g, '<br>'); el.querySelector('.nota').textContent = m.nota;
+}
 function irAPregunta(){
   const l = document.querySelectorAll('.msg.yo'), m = l[l.length - 1]; if (!m) return;
   window.scrollTo(0, m.getBoundingClientRect().top + window.scrollY - document.querySelector('header').offsetHeight - 10);
@@ -723,22 +768,35 @@ function irAPregunta(){
 const RECO = window.SpeechRecognition || window.webkitSpeechRecognition;
 const VOZ = { escuchando: false, aviso: '', r: null };
 function hablarIA(){
-  if (VOZ.escuchando && VOZ.r) { VOZ.r.stop(); return; }
+  if (VOZ.escuchando) { if (VOZ.listo) VOZ.listo(); return; }        // tocar otra vez = "ya terminé"
   const r = new RECO(); VOZ.r = r;
   r.lang = 'es-DO'; r.interimResults = true; r.maxAlternatives = 1;
-  let texto = '';
-  r.onresult = e => { texto = [...e.results].map(x => x[0].transcript).join(' '); const inp = $('inIA'); if (inp) { inp.value = texto; crecer(inp); } };
-  r.onerror = e => { VOZ.aviso = e.error === 'not-allowed' || e.error === 'service-not-allowed'
+  let texto = '', reloj = null, fin = false;
+  // Apaga el micrófono y busca en el acto, sin esperar a que el teléfono decida que terminaste
+  const listo = () => {
+    if (fin) return; fin = true; clearTimeout(reloj);
+    r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch (e) {}
+    VOZ.escuchando = false; VOZ.r = VOZ.listo = null;
+    const t = texto.trim().replace(/\b(\d)\s+(\d)\b/g, '$1$2');       // "0 5" -> "05"
+    if ($('inIA')) $('inIA').value = '';
+    if (t && tab === 'ia') preguntarIA(t); else render();
+  };
+  VOZ.listo = listo;
+  r.onresult = e => {
+    const nuevo = [...e.results].map(x => x[0].transcript).join(' '), u = e.results[e.results.length - 1];
+    if (nuevo.trim() && u && u.isFinal && u[0].confidence > 0) { texto = nuevo; listo(); return; }
+    if (nuevo === texto) return;
+    texto = nuevo; const inp = $('inIA'); if (inp) { inp.value = texto; crecer(inp); }
+    // 0.9 s de silencio = terminaste; si la frase quedó a medias ("los últimos…") espera más
+    const media = /(?:^|\s)(?:de|del|el|la|los|las|en|con|y|o|a|al|que|qué|por|para|un|una|más|mas|últimos|ultimos|desde|hasta|número|numero|cuál|cuáles|partir|super|súper)$/i.test(texto.trim());
+    clearTimeout(reloj); if (texto.trim()) reloj = setTimeout(listo, media ? 2500 : 900);
+  };
+  r.onerror = e => { if (e.error !== 'aborted' && !texto.trim()) VOZ.aviso = e.error === 'not-allowed' || e.error === 'service-not-allowed'
       ? 'Permite el micrófono: toca el candado o los ⋮ de la app y activa "Micrófono".'
       : e.error === 'no-speech' ? 'No te escuché. Toca 🎤 y habla cerca del teléfono.' : 'No pude escucharte (' + e.error + '). Prueba otra vez.'; };
-  r.onend = () => {
-    VOZ.escuchando = false; VOZ.r = null;
-    const t = texto.trim().replace(/\b(\d)\s+(\d)\b/g, '$1$2');   // "0 5" -> "05"
-    if ($('inIA')) $('inIA').value = '';
-    if (t && tab === 'ia') { VOZ.aviso = ''; preguntarIA(t); } else render();
-  };
+  r.onend = listo;
   VOZ.aviso = ''; VOZ.escuchando = true; render();
-  try { r.start(); } catch (e) { VOZ.escuchando = false; VOZ.aviso = 'No pude abrir el micrófono.'; render(); }
+  try { r.start(); } catch (e) { fin = true; VOZ.escuchando = false; VOZ.r = VOZ.listo = null; VOZ.aviso = 'No pude abrir el micrófono.'; render(); }
 }
 function leerIA(i){
   const m = IA.msgs[i]; if (!m) return;
@@ -747,16 +805,19 @@ function leerIA(i){
   const v = speechSynthesis.getVoices().find(x => /^es/i.test(x.lang)); if (v) u.voice = v;
   u.lang = v ? v.lang : 'es-ES'; u.rate = 0.95; speechSynthesis.speak(u);
 }
+const msgHTML = (m, i) => `<div class="msg ${m.yo ? 'yo' : m.err ? 'err' : 'ia'}${m.pensando ? ' pensando' : ''}" data-i="${i}"${m.yo ? '' : ' role="status"'}><div class="txt">${esc(m.texto).replace(/\n/g, '<br>')}</div>${m.html || ''}${m.yo ? '' : `<div class="nota">${esc(m.nota || '')}</div>`}${!m.yo && !m.pensando && 'speechSynthesis' in window ? `<button class="leer" data-leer="${i}">🔊 Escuchar respuesta</button>` : ''}${m.yo ? `<div style="text-align:right"><button class="leer editar" data-editar="${i}">✏️ Editar</button></div>` : ''}</div>`;
 function renderIA(){
   let h = '<div class="aviso">La IA responde con <b>tus datos</b> y los compara con el azar. No adivina el futuro: cada sorteo es independiente.</div>';
-  if (!IA.msgs.length) h += '<p class="exp">Pregúntale lo que quieras sobre los números. Por ejemplo:</p><div class="ejemplos">' +
+  if (IA.ver < 0) h += '<p class="exp">Pregúntale lo que quieras sobre los números. Por ejemplo:</p><div class="ejemplos">' +
     EJEMPLOS.map(q => `<button data-q="${esc(q)}">${esc(q)}</button>`).join('') + '</div>';
-  h += IA.msgs.map((m, i) => `<div class="msg ${m.yo ? 'yo' : m.err ? 'err' : 'ia'}">${esc(m.texto).replace(/\n/g, '<br>')}${m.html || ''}${m.nota ? `<div class="datos">${esc(m.nota)}</div>` : ''}${!m.yo && 'speechSynthesis' in window ? `<button class="leer" data-leer="${i}">🔊 Escuchar respuesta</button>` : ''}${m.yo ? `<div style="text-align:right"><button class="leer editar" data-editar="${i}">✏️ Editar</button></div>` : ''}</div>`).join('');
-  if (IA.msgs.length && !IA.ocupada) h += '<p class="voz">Sigue preguntando sobre lo mismo, por ejemplo: «los 3 que más salieron y cuáles salieron juntos con ellos», «¿y a partir de 3?», «¿y el 25?», «¿y en octubre?»</p>';
+  const i0 = IA.ver * 2, hayAntes = IA.ver < 0 ? nBusq() > 0 : IA.ver > 0;
+  if (IA.ver >= 0) h += IA.msgs.slice(i0, i0 + 2).map((m, j) => msgHTML(m, i0 + j)).join('');
+  if (IA.ver >= 0 && nBusq() > 1) h += `<div class="paginas"><button data-ir="-1" ${hayAntes ? '' : 'disabled'}>‹ Anterior</button><span>Búsqueda ${IA.ver + 1} de ${nBusq()}</span><button data-ir="1" ${IA.ver < nBusq() - 1 ? '' : 'disabled'}>Siguiente ›</button></div>`;
+  if (IA.ver >= 0) h += '<p class="voz">Sigue preguntando sobre lo mismo, por ejemplo: «los 3 que más salieron y cuáles salieron juntos con ellos», «¿y a partir de 3?», «¿y el 25?», «¿y en octubre?»</p>';
   if (VOZ.aviso) h += `<p class="voz">${esc(VOZ.aviso)}</p>`;
-  h += `<div class="preguntar"><textarea id="inIA" rows="1" placeholder="${VOZ.escuchando ? 'Te escucho… habla ahora' : IA.msgs.length ? 'Sigue preguntando…' : 'Escribe tu pregunta…'}" ${IA.ocupada ? 'disabled' : ''}></textarea>
-    ${RECO ? `<button id="btnMic" class="${VOZ.escuchando ? 'on' : ''}" aria-label="${VOZ.escuchando ? 'Dejar de escuchar' : 'Hablar la pregunta'}" ${IA.ocupada ? 'disabled' : ''}>🎤</button>` : ''}
-    <button class="prim" id="btnEnviar" ${IA.ocupada ? 'disabled' : ''}>Enviar</button></div>`;
+  h += `<div class="preguntar"><div class="caja"><textarea id="inIA" rows="1" placeholder="${VOZ.escuchando ? 'Te escucho…' : 'Pregunta…'}"></textarea>${nBusq() ? `<button id="btnAntes" data-ir="-1" aria-label="Ver la búsqueda anterior" ${hayAntes ? '' : 'disabled'}>‹</button>` : ''}</div>
+    ${RECO ? `<button id="btnMic" class="${VOZ.escuchando ? 'on' : ''}" aria-label="${VOZ.escuchando ? 'Dejar de escuchar' : 'Hablar la pregunta'}">🎤</button>` : ''}
+    <button class="prim" id="btnEnviar">Enviar</button></div>`;
   return h;
 }
 
@@ -764,7 +825,7 @@ function render(){
   $('tabs').innerHTML = TABS.map(([id,n]) => `<button class="${id===tab?'on':''}" data-t="${id}">${n}</button>`).join('');
   if (estadoTxt) $('estado').textContent = estadoTxt;
   $('btnIA').classList.toggle('on', tab === 'ia');
-  const enBusqueda = tab === 'ia' && IA.msgs.length > 0;   // azul = estás en una búsqueda; tócalo para volver
+  const enBusqueda = tab === 'ia' && IA.ver >= 0;   // azul = estás en una búsqueda; tócalo para volver
   $('btnIA').classList.toggle('buscando', enBusqueda);
   $('btnIA').innerHTML = enBusqueda ? '<span class="atras" aria-hidden="true">‹</span> ✨ IA' : '✨ IA';
   $('btnIA').setAttribute('aria-label', enBusqueda ? 'Volver al inicio de la IA' : 'Abrir la IA');
@@ -782,7 +843,8 @@ function render(){
   if (tab === 'ia') {
     const escrito = $('inIA') ? $('inIA').value : '', abiertas = [...M.querySelectorAll('.msg .card')].map(c => c.classList.contains('open'));
     M.innerHTML = renderIA(); $('inIA').value = escrito; if (escrito) crecer($('inIA'));
-    M.querySelectorAll('.msg .card').forEach((c, i) => { if (i < abiertas.length) c.classList.toggle('open', abiertas[i]); });
+    const misma = M.dataset.ver === String(IA.ver); M.dataset.ver = IA.ver;
+    if (misma) M.querySelectorAll('.msg .card').forEach((c, i) => { if (i < abiertas.length) c.classList.toggle('open', abiertas[i]); });
     return;
   }
   if (!dias.size) { M.innerHTML = '<div class="vacio">No hay datos todavía. Ejecuta cargarHistorico() en el script.</div>'; return; }
@@ -887,10 +949,12 @@ document.addEventListener('click', e => {
   if (e.target.id === 'btnRel') { opciones.relNum = ('0' + $('inRel').value.trim()).slice(-2); render(); return; }
   if (e.target.id === 'btnNum') { opciones.num = ('0' + $('inNum').value.trim()).slice(-2); render(); return; }
   if (e.target.closest('#btnIA')) {
+    if (tab === 'ia' && IA.ver >= 0 && e.timeStamp < IA.protege) return;   // toque de más mientras salía el resultado
     // Ya estás en la IA y hiciste una búsqueda: vuelve al inicio de la IA (con los ejemplos)
-    if (tab === 'ia' && IA.msgs.length) { IA.msgs = []; IA.ultimo = null; IA.ultimaPregunta = ''; IA.ocupada = false; IA.vuelta++; if (VOZ.r) { VOZ.r.onend = null; VOZ.r.abort(); VOZ.r = null; VOZ.escuchando = false; } VOZ.aviso = ''; if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+    if (tab === 'ia' && IA.ver >= 0) { IA.ver = -1; IA.ultimo = null; if (VOZ.r) { const r = VOZ.r; VOZ.listo = null; r.onresult = r.onend = r.onerror = null; r.abort(); VOZ.r = null; VOZ.escuchando = false; } VOZ.aviso = ''; if ('speechSynthesis' in window) speechSynthesis.cancel(); }
     tab = 'ia'; render(); window.scrollTo(0,0); return; }
   const q = e.target.closest('[data-q]'); if (q) { preguntarIA(q.dataset.q); return; }
+  const ir = e.target.closest('[data-ir]'); if (ir) { verBusqueda(+ir.dataset.ir); return; }
   if (e.target.closest('#btnMic')) { hablarIA(); return; }
   const ed = e.target.closest('[data-editar]'); if (ed) { const inp = $('inIA'), m = IA.msgs[+ed.dataset.editar];
     if (inp && m) { inp.value = m.texto; crecer(inp); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); inp.scrollIntoView({ block: 'center' }); } return; }
