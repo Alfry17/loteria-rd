@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=25">
+<link rel="manifest" href="manifest.webmanifest?v=26">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -381,7 +381,7 @@ function cajaAzar(real, azar, esperado){
 }
 
 // ===== IA: la app calcula con tus datos, la IA entiende la pregunta y redacta =====
-const IA = { msgs: [], ocupada: false };
+const IA = { msgs: [], ocupada: false, vuelta: 0 };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
 const p2 = n => ('0' + n).slice(-2);
 const EJEMPLOS = [
@@ -511,7 +511,7 @@ async function preguntarIA(texto){
   const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
   const c = calcularIA(entenderLocal(texto, hoy));
   const msg = { texto: textoLocal(c.datos), html: c.html, nota: 'La IA está redactando la explicación…' };
-  IA.msgs.push(msg); IA.ocupada = true; render(); window.scrollTo(0, document.body.scrollHeight);
+  IA.msgs.push(msg); IA.ocupada = true; const vuelta = IA.vuelta; render(); window.scrollTo(0, document.body.scrollHeight);
   try {
     const ctl = new AbortController(), reloj = setTimeout(() => ctl.abort(), 60000);
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctl.signal,
@@ -523,6 +523,7 @@ async function preguntarIA(texto){
   } catch (e) {
     msg.nota = e.name === 'AbortError' ? 'La IA está muy ocupada; te dejo la respuesta con tus datos.' : 'Sin explicación de la IA (' + e.message.slice(0, 80) + '); te dejo la respuesta con tus datos.';
   }
+  if (vuelta !== IA.vuelta) return;            // ya volviste al inicio: no tocar la pantalla
   IA.ocupada = false; render(); window.scrollTo(0, document.body.scrollHeight);
 }
 // ===== Voz: hablarle a la IA y escuchar la respuesta =====
@@ -680,7 +681,7 @@ document.addEventListener('click', e => {
   if (e.target.id === 'btnNum') { opciones.num = ('0' + $('inNum').value.trim()).slice(-2); render(); return; }
   if (e.target.closest('#btnIA')) {
     // Ya estás en la IA y hiciste una búsqueda: vuelve al inicio de la IA (con los ejemplos)
-    if (tab === 'ia' && IA.msgs.length && !IA.ocupada) { IA.msgs = []; VOZ.aviso = ''; if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+    if (tab === 'ia' && IA.msgs.length) { IA.msgs = []; IA.ocupada = false; IA.vuelta++; if (VOZ.r) { VOZ.r.onend = null; VOZ.r.abort(); VOZ.r = null; VOZ.escuchando = false; } VOZ.aviso = ''; if ('speechSynthesis' in window) speechSynthesis.cancel(); }
     tab = 'ia'; render(); window.scrollTo(0,0); return; }
   const q = e.target.closest('[data-q]'); if (q) { preguntarIA(q.dataset.q); return; }
   if (e.target.closest('#btnMic')) { hablarIA(); return; }
