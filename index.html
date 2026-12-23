@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=48">
+<link rel="manifest" href="manifest.webmanifest?v=50">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -93,6 +93,8 @@
   .tj{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:6px} .tj button{display:flex;align-items:center;justify-content:space-between;gap:2px;padding:8px 8px;border-radius:9px;font-size:15px;font-variant-numeric:tabular-nums}
   .tj b{color:var(--txt);min-width:24px} .tj b.salio{color:var(--acc)} .tj i{font-style:normal;color:var(--sub);min-width:22px;text-align:center} .tj i.si{color:var(--ok)} .tj i.no{color:#ff8a70;text-decoration:line-through} .tj u{text-decoration:none;color:var(--ok);width:12px}
   .rep{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 10px;font-size:13px}
+  .pp{display:block;margin:2px 0 8px;font-size:12px} .mini{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#253445;color:var(--txt);font-weight:700;margin:0 3px 0 0} .mini.y{background:var(--acc);color:#1b1300} .pp .mini+.mini,.pp .mini:nth-child(2){margin-left:8px} .am{color:var(--acc)}
+  .fd{display:flex;justify-content:space-between;gap:10px} .fd b{color:var(--acc);font-weight:600;white-space:nowrap}
   .caja{flex:1;min-width:0;position:relative;display:flex} .caja textarea{width:100%;padding-right:48px}
   #btnAntes{position:absolute;right:5px;bottom:5px;width:38px;height:28px;padding:0;border:0;border-radius:9px;background:#2f7cf6;color:#fff;font-size:24px;font-weight:800;line-height:22px}
   #btnAntes:disabled{background:transparent;color:var(--sub);opacity:.45}
@@ -426,11 +428,20 @@ function htmlSocio(a, s, modo){
     </div></div>`;
 }
 
-function lista(items, etiquetaFecha){
+// Fecha y lotería a la izquierda, día de la semana en amarillo a la derecha
+let _res = { d: null, m: null };
+const resultadoDe = x => { if (_res.d !== DATOS) _res = { d: DATOS, m: new Map(DATOS.map(f => [f[0] + '|' + f[1], f.slice(2, 5)])) }; return _res.m.get(x.slice(0, 10) + '|' + x.slice(10).replace(/^ (?:· )?/, '')) || []; };
+// En qué posición salió cada número del palé en ese sorteo: [[número, posición], …]
+const posPale = (x, k) => { const n = resultadoDe(x), usados = []; return k.split('-').map(v => { const p = n.findIndex((y, q) => y === v && !usados.includes(q)); usados.push(p); return [v, p + 1]; }).sort((a, b) => a[1] - b[1]); };
+const conDia = (x, k) => `<span class="fd"><span>${x}</span><b>${NDIA[new Date(x.slice(0, 10) + 'T12:00:00Z').getUTCDay()]}</b></span><span class="pp">${posPale(x, k).map(([n, p]) => `<span class="mini ${p === 1 ? 'y' : ''}">${n}</span>${p ? p + 'ª' : ''}`).join(' ')}</span>`;
+// Cuántas veces fue cada uno el mayor (1ª); arriba va en amarillo el que más veces lo fue
+const mayores = (k, fechas) => { const c = {}; k.split('-').forEach(n => c[n] = 0); let nin = 0; fechas.forEach(x => { const p = posPale(x, k)[0]; if (p[1] === 1) c[p[0]]++; else nin++; }); return { c, nin }; };
+const bolasPale = (k, fechas) => { const { c } = mayores(k, fechas), mx = Math.max(...Object.values(c)); return k.split('-').map(n => ball(n, mx > 0 && c[n] === mx)).join(''); };
+function lista(items, etiquetaFecha, dia){
   if (!items.length) return '<div class="vacio">Sin datos para estos filtros.</div>';
   return items.map(([k,e],i) => `<div class="card"><div class="row"><span class="pos">${i+1}</span>
-    <span class="combo">${comboHTML(k)}</span><span class="cnt">${e.n}<small>${e.n === 1 ? 'vez' : 'veces'}</small></span></div>
-    <div class="fechas">${(etiquetaFecha||'')}${e.fechas.slice().reverse().join('<br>')}</div></div>`).join('');
+    <span class="combo">${dia ? bolasPale(k, e.fechas) : comboHTML(k)}</span><span class="cnt">${e.n}<small>${e.n === 1 ? 'vez' : 'veces'}</small></span></div>
+    <div class="fechas">${(etiquetaFecha||'')}${dia ? e.fechas.slice().reverse().map(z => conDia(z, k)).join('') : e.fechas.slice().reverse().join('<br>')}</div></div>`).join('');
 }
 function cajaAzar(real, azar, esperado){
   const tReal = real.lista[0] ? real.lista[0][1].n : 0, tAzar = azar.lista[0] ? azar.lista[0][1].n : 0;
@@ -476,13 +487,15 @@ function buscarNumeros(tb, a, b, dias){
   }
   return [...m.values()].sort((x, y) => y[1].length - x[1].length || (x[0][1] < y[0][1] ? -1 : 1));
 }
+function dichoMayor(k, fechas){ const { c, nin } = mayores(k, fechas), v = n => n + (n === 1 ? ' vez' : ' veces'), l = Object.entries(c).sort((a, b) => b[1] - a[1]).filter(x => x[1]);
+  return '<br><small>' + (l.length ? 'Salió en mayor (1ª): ' + l.map(([n, x]) => `el <b class="am">${n}</b> ${v(x)}`).join(' y ') + (nin ? `. En ${v(nin)} ninguno de los dos fue el mayor` : '') : 'Ninguno de los dos salió en mayor (1ª)') + '.</small>'; }
 function resultadoBuscar(tb, dias){
   const [a, b] = BUS[tb], l = buscarNumeros(tb, a, b, dias), vz = n => n + (n === 1 ? ' vez' : ' veces'), cual = b ? `${a} - ${b}` : `el ${a}`;
   const que = { mismo: b ? 'La pareja' : 'El número', pale: b ? 'El palé' : 'Un palé con', super: b ? 'El super palé' : 'Un super palé con' }[tb], nom = b ? `${que} <b>${a} - ${b}</b>` : tb === 'mismo' ? `El <b>${a}</b>` : `${que} el <b>${a}</b>`;
   const entre = tb === 'super' && (opciones.spA || opciones.spB) ? ` en ${esc(opciones.spA || 'cualquiera')} × ${esc(opciones.spB || 'cualquiera')}` : '';
-  if (l.length) return `<div class="hallado si">✅ ${b ? `${nom} salió <b>${vz(l[0][1].length)}</b>${entre}.` : tb === 'mismo' ? `${nom} salió el mismo día con <b>${l.length}</b> ${l.length === 1 ? 'número' : 'números'}.` : `El <b>${a}</b> salió en <b>${l.length}</b> ${tb === 'pale' ? 'palés distintos' : 'super palés distintos'}${entre}.`}</div>` +
+  if (l.length) return `<div class="hallado si">✅ ${b ? `${nom} salió <b>${vz(l[0][1].length)}</b>${entre}.${tb === 'pale' ? dichoMayor(l[0][0].join('-'), l[0][1]) : ''}` : tb === 'mismo' ? `${nom} salió el mismo día con <b>${l.length}</b> ${l.length === 1 ? 'número' : 'números'}.` : `El <b>${a}</b> salió en <b>${l.length}</b> ${tb === 'pale' ? 'palés distintos' : 'super palés distintos'}${entre}.`}</div>` +
     (b ? '' : '<p class="exp">Toca uno para ver las fechas y las loterías.</p>') +
-    l.map(([n, d], i) => `<div class="card${b ? ' open' : ''}"><div class="row"><span class="pos">${i + 1}</span><span class="combo">${ball(n[0], 1)}${ball(n[1])}</span><span class="cnt">${d.length}<small>${d.length === 1 ? 'vez' : 'veces'}</small></span></div><div class="fechas">${d.join('<br>')}</div></div>`).join('');
+    l.map(([n, d], i) => `<div class="card${b ? ' open' : ''}"><div class="row"><span class="pos">${i + 1}</span><span class="combo">${tb === 'pale' ? bolasPale(n.join('-'), d) : ball(n[0], 1) + ball(n[1])}</span><span class="cnt">${d.length}<small>${d.length === 1 ? 'vez' : 'veces'}</small></span></div><div class="fechas">${tb === 'pale' ? d.map(z => conDia(z, n.join('-'))).join('') : d.join('<br>')}</div></div>`).join('');
   // No está: lo dice, y avisa si sí está en otro período o en otra posición
   const todo = prepararDias(DATOS, null, activos), prim = tb === 'mismo' && opciones.soloPrimera;
   const veces = dd => buscarNumeros(tb, a, b, dd).reduce((s, x) => s + x[1].length, 0), n1 = +$('periodo').value ? veces(prim ? soloPrimeras(todo) : todo) : 0, n3 = prim ? veces(dias.size ? new Map([...todo].filter(([f]) => dias.has(f))) : todo) : 0;
@@ -596,7 +609,7 @@ function calcularIA(p){
         ...(num ? { con_el_numero: num2 ? num + ' y ' + num2 : num } : {}), ...(p.distintas ? { solo_en_loterias_distintas: true } : {}), azar_primero: a[0] ? a[0][1].n : 0 });
       vis.push(`<h3>${NOM[x][1]}${num ? ' con el ' + num + (num2 ? ' y el ' + num2 : '') : ''}${sel.length ? ' · ' + esc(sel.join(' × ')) : ''}</h3>`,
         top.length ? '<p class="exp">Toca uno para ver las fechas y las loterías.</p>' : `<p class="exp">Ningun${x === 'tripleta' ? 'a tripleta' : 'o'} ${minP < 2 ? 'salió' : `se repitió ${minP} veces o más`} en este período.</p>`,
-        ...top.map(([k, e], i) => `<div class="card"><div class="row"><span class="pos">${i + 1}</span><span class="combo">${comboHTML(k)}</span><span class="cnt">${e.n}<small>${e.n === 1 ? 'vez' : 'veces'}</small></span></div><div class="fechas">${e.fechas.slice().reverse().map(esc).join('<br>')}</div></div>`));
+        ...top.map(([k, e], i) => `<div class="card"><div class="row"><span class="pos">${i + 1}</span><span class="combo">${x === 'pale' ? bolasPale(k, e.fechas) : comboHTML(k)}</span><span class="cnt">${e.n}<small>${e.n === 1 ? 'vez' : 'veces'}</small></span></div><div class="fechas">${x === 'pale' ? e.fechas.slice().reverse().map(z => conDia(esc(z), k)).join('') : e.fechas.slice().reverse().map(esc).join('<br>')}</div></div>`));
     }
   } else if (tipo === 'frecuencia') {
     const fr = mejores(frecuencias(dias), cant || 10), fa = mejores(frecuencias(azar), 1);
@@ -1439,22 +1452,11 @@ function render(soloCabecera){
   let h = posTxt;
 
   if (tab === 'resumen') {
-    const nSorteos = [...dias.values()].reduce((a,s) => a + s.length, 0);
-    const fr = frecuencias(dias), max = Math.max(...[...fr.values()].map(e => e.n));
-    const porSorteo = {}; for (const ss of dias.values()) for (const s of ss) porSorteo[s.sorteo] = (porSorteo[s.sorteo]||0) + 1;
-    h += `<div class="aviso">Cada sorteo es independiente: los números no se "jalan". Cada pestaña compara tus datos con números inventados al azar para que veas qué tanto de lo que aparece es pura casualidad. Juega con responsabilidad.</div>`;
-    h += `<div class="grid"><div class="stat"><div class="v">${dias.size}</div><div class="l">días</div></div>
-      <div class="stat"><div class="v">${nSorteos}</div><div class="l">sorteos</div></div></div>`;
-    h += '<p style="margin:0 0 12px"><button id="btnComp" class="prim" style="width:100%;padding:11px">📤 Compartir la app con otra persona</button></p>';
+    h = '<h3 style="margin-top:4px">Más frecuentes</h3>' + lista(mejores(frecuencias(dias), 10));
     { const A = arrastre(opciones.soloPrimera); if (A.siguen.length) h += `<div class="medida">📌 <b>Jaladera: pendientes que vienen de ${nomMes(A.ym)}</b><br>${A.siguen.slice(0, 12).map(e => ball(e.n)).join(' ')}${A.siguen.length > 12 ? ' y ' + (A.siguen.length - 12) + ' más' : ''}<br><button class="leer" id="btnVerPend">Ver pendientes</button></div>`; }
-    h += '<h3>Sorteos cargados</h3><div class="card">' + Object.entries(porSorteo).map(([s,n]) =>
-      `<div class="row"><span class="combo">${s}</span><span class="cnt">${n}</span></div>`).join('') + '</div>';
-    h += '<h3>Días que salió cada número (00–99)</h3><div class="freq">';
-    for (let i=0;i<100;i++){ const k=('0'+i).slice(-2), n=(fr.get(k)||{n:0}).n, a=max?n/max:0;
-      h += `<div style="background:rgba(245,184,46,${0.12+a*0.8});color:${a>.55?'#1b1300':'#e8edf2'}" title="${n}">${k}</div>`; }
-    h += '</div><p class="exp" style="margin-top:8px">Más intenso = salió más días. Toca "Buscar número" para ver los detalles de uno.</p>';
-    h += '<h3>Más frecuentes</h3>' + lista(mejores(fr, 10));
-    h += '<p style="text-align:center;margin-top:24px"><button id="btnCfg">⚙️ Cambiar conexión de datos</button></p>';
+    h += '<p style="margin:16px 0 0"><button id="btnComp" class="prim" style="width:100%;padding:11px">📤 Compartir la app con otra persona</button></p>';
+    h += '<p class="exp" style="margin-top:14px;text-align:center">Cada sorteo es independiente. Juega con responsabilidad.</p>';
+    h += '<p style="text-align:center;margin-top:10px"><button id="btnCfg">⚙️ Cambiar conexión de datos</button></p>';
   }
 
   if (tab === 'mismo') {
@@ -1471,7 +1473,7 @@ function render(soloCabecera){
   if (tab === 'pale') {
     const r = BUS.pale[0] ? null : pales(dias);
     h += `<p class="exp">Dos números que salieron juntos en el mismo sorteo (cualquier posición).</p>`;
-    h += cajaBuscar(tab) + (BUS[tab][0] ? resultadoBuscar(tab, dias) : lista(r.lista));
+    h += cajaBuscar(tab) + (BUS[tab][0] ? resultadoBuscar(tab, dias) : lista(r.lista, '', true));
   }
   if (tab === 'super') {
     if (!activos.has(opciones.spA)) opciones.spA = ''; if (!activos.has(opciones.spB)) opciones.spB = '';
