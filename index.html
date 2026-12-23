@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=24">
+<link rel="manifest" href="manifest.webmanifest?v=25">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -678,7 +678,10 @@ document.addEventListener('click', e => {
   const rb = e.target.closest('[data-r]'); if (rb) { opciones.relModo = rb.dataset.r; render(); return; }
   if (e.target.id === 'btnRel') { opciones.relNum = ('0' + $('inRel').value.trim()).slice(-2); render(); return; }
   if (e.target.id === 'btnNum') { opciones.num = ('0' + $('inNum').value.trim()).slice(-2); render(); return; }
-  if (e.target.id === 'btnIA') { tab = 'ia'; render(); window.scrollTo(0,0); return; }
+  if (e.target.closest('#btnIA')) {
+    // Ya estás en la IA y hiciste una búsqueda: vuelve al inicio de la IA (con los ejemplos)
+    if (tab === 'ia' && IA.msgs.length && !IA.ocupada) { IA.msgs = []; VOZ.aviso = ''; if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+    tab = 'ia'; render(); window.scrollTo(0,0); return; }
   const q = e.target.closest('[data-q]'); if (q) { preguntarIA(q.dataset.q); return; }
   if (e.target.closest('#btnMic')) { hablarIA(); return; }
   const le = e.target.closest('[data-leer]'); if (le) { leerIA(+le.dataset.leer); return; }
