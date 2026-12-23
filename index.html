@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=32">
+<link rel="manifest" href="manifest.webmanifest?v=34">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -275,8 +275,19 @@ function mostrarConfig(msg){
     <button class="prim" id="btnUrl">Guardar</button></div>`;
 }
 
+// Enlace para compartir: .../loteria-rd/#c=CODIGO deja la app conectada sin pegar nada
+let urlEnlace = null;
+{ const m = location.hash.match(/^#c=([\w-]{20,200})$/);
+  if (m) { urlEnlace = 'https://script.google.com/macros/s/' + m[1] + '/exec'; guardar(CLAVE_URL, urlEnlace); history.replaceState(null, '', location.pathname); } }
+async function compartirApp(b){
+  const m = (leer(CLAVE_URL) || urlEnlace || '').match(/\/s\/([\w-]+)\/exec$/);
+  if (!m) { b.textContent = 'No pude armar el enlace: revisa la conexión de datos'; return; }
+  const url = location.origin + location.pathname.replace(/index\.html$/, '') + '#c=' + m[1];
+  if (navigator.share) { try { await navigator.share({ title: 'Lotería RD', text: 'Lotería RD: ábrela en Chrome', url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); b.textContent = '✅ Enlace copiado: pégalo en WhatsApp'; } catch (e) { prompt('Copia este enlace:', url); }
+}
 function cargar(){
-  const url = leer(CLAVE_URL);
+  const url = leer(CLAVE_URL) || urlEnlace;
   if (!url) { mostrarConfig(); return; }
   $('estado').textContent = 'Cargando…';
   fetch(url + '?formato=json&t=' + Date.now())
@@ -672,6 +683,7 @@ function render(){
     h += `<div class="aviso">Cada sorteo es independiente: los números no se "jalan". Cada pestaña compara tus datos con números inventados al azar para que veas qué tanto de lo que aparece es pura casualidad. Juega con responsabilidad.</div>`;
     h += `<div class="grid"><div class="stat"><div class="v">${dias.size}</div><div class="l">días</div></div>
       <div class="stat"><div class="v">${nSorteos}</div><div class="l">sorteos</div></div></div>`;
+    h += '<p style="margin:0 0 12px"><button id="btnComp" class="prim" style="width:100%;padding:11px">📤 Compartir la app con otra persona</button></p>';
     h += '<h3>Sorteos cargados</h3><div class="card">' + Object.entries(porSorteo).map(([s,n]) =>
       `<div class="row"><span class="combo">${s}</span><span class="cnt">${n}</span></div>`).join('') + '</div>';
     h += '<h3>Días que salió cada número (00–99)</h3><div class="freq">';
@@ -774,6 +786,7 @@ document.addEventListener('click', e => {
   if (e.target.id === 'btnUrl') { let u = $('inUrl').value.trim().split('?')[0].replace(/\/+$/, '');
     if (!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec$/.test(u)) { mostrarConfig('Esa URL no parece correcta: debe empezar con https://script.google.com y terminar en /exec'); return; }
     guardar(CLAVE_URL, u); activos = null; cargar(); return; }
+  if (e.target.id === 'btnComp') { compartirApp(e.target); return; }
   if (e.target.id === 'btnCfg') { mostrarConfig(); return; }
   const card = e.target.closest('.card'); if (card && card.querySelector('.fechas')) card.classList.toggle('open');
 });
