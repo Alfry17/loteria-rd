@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=22">
+<link rel="manifest" href="manifest.webmanifest?v=24">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -66,6 +66,10 @@
   .ejemplos button{text-align:left;white-space:normal;color:var(--sub);font-size:13.5px}
   .preguntar{position:sticky;bottom:0;background:var(--bg);padding:8px 0 12px;display:flex;gap:8px}
   .preguntar input{flex:1;min-width:0}
+  #btnMic{font-size:20px;padding:6px 14px}
+  #btnMic.on{background:#e5484d;color:#fff;border-color:#e5484d}
+  .leer{margin-top:8px;font-size:13px;padding:5px 10px}
+  .voz{color:var(--acc);font-size:13px;margin:-4px 0 8px}
 </style>
 </head>
 <body>
@@ -459,30 +463,104 @@ function calcularIA(p){
   }
   return { datos: Object.assign({ tipo }, base, r), html: `<div class="datos">${esc(base.periodo)} · ${esc(base.posicion)}<br>${vis.join('') || 'Sin coincidencias con ese mínimo.'}</div>` };
 }
+// Entiende la pregunta aquí mismo (rápido, sin internet)
+function entenderLocal(q, hoy){
+  const t = q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const p = { modo: 'sig', minimo: 2, posicion: null, desde: null, hasta: null, numero: null };
+  const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const [Y, M] = hoy.split('-').map(Number);
+  const ultimoDia = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+  let m;
+  if (/este mes/.test(t)) p.desde = hoy.slice(0, 8) + '01';
+  else if (/mes pasado|ultimo mes completo/.test(t)) { const y = M === 1 ? Y - 1 : Y, mm = M === 1 ? 12 : M - 1; p.desde = y + '-' + p2(mm) + '-01'; p.hasta = y + '-' + p2(mm) + '-' + ultimoDia(y, mm); }
+  else if ((m = t.match(/ultim[oa]s?\s+(\d+)\s+mes/))) p.desde = restarMeses(hoy, +m[1]);
+  else if (/ultimo mes|un mes/.test(t)) p.desde = restarMeses(hoy, 1);
+  else if ((m = t.match(/ultim[oa]s?\s+(\d+)\s+semana/))) p.desde = sumarDia(hoy, -7 * m[1]);
+  else if ((m = t.match(/ultim[oa]s?\s+(\d+)\s+dia/))) p.desde = sumarDia(hoy, -m[1]);
+  else if (/este ano/.test(t)) p.desde = Y + '-01-01';
+  else { const i = MESES.findIndex(n => new RegExp('\\b' + n + '\\b').test(t)); if (i >= 0) { const y = i + 1 > M ? Y - 1 : Y; p.desde = y + '-' + p2(i + 1) + '-01'; p.hasta = y + '-' + p2(i + 1) + '-' + ultimoDia(y, i + 1); } }
+  if ((m = t.match(/(?:a partir de|minimo(?: de)?|al menos|desde|mas de)\s+(\d+)\s*(?:coincidencia|vez|veces|repeticion)/))) p.minimo = +m[1] + (/mas de/.test(m[0]) ? 1 : 0);
+  if (/mismo dia|el mismo dia|junt[oa]s|acompan|salen con|salio con|salieron con|sale con/.test(t)) p.modo = 'dia';
+  if (/primera|1ra|1a\b|primer premio/.test(t)) p.posicion = 'primera';
+  if (/las tres|las 3|todas las posiciones|cualquier posicion/.test(t)) p.posicion = 'todas';
+  const limpio = t.replace(/\d+\s*(?:mes|meses|semana|semanas|dia|dias|coincidencia|coincidencias|vez|veces|ano|anos|repeticion)/g, ' ')
+    .replace(/(?:a partir de|minimo(?: de)?|al menos|mas de)\s+\d+/g, ' ');
+  const nums = limpio.match(/\b\d{1,2}\b/g); if (nums) p.numero = p2(nums[0]);
+  if (/ayer|hoy|podria|podrian|saldr|salir hoy/.test(t)) p.tipo = 'ayer_hoy';
+  else if (/mas jalad|jalado por mas|jalados por mas|que mas jala|mas jala|jala mas/.test(t)) p.tipo = 'mas_jalados';
+  else if (p.numero && /jal|con el|despues|acompan|repite con|sale con|salen con|salio con|salieron con/.test(t)) p.tipo = 'jalados_de';
+  else if (/fuerte|resumen|general|todo/.test(t)) p.tipo = 'fuertes';
+  else if (/repet|repit|frecuen|mas sal|salieron mas|salio mas|mas veces|mas salen/.test(t)) p.tipo = 'frecuencia';
+  else p.tipo = p.numero ? 'jalados_de' : 'fuertes';
+  return p;
+}
+// Respuesta en palabras sin IA (por si la IA tarda o falla)
+function textoLocal(d){
+  const L = (a, f) => a.slice(0, 5).map(f).join(', ');
+  const enc = `Del ${d.periodo} (${d.dias} días, ${d.posicion}):\n`;
+  if (d.tipo === 'frecuencia') return enc + 'Los que más salieron: ' + L(d.mas_repetidos, x => `${x.num} (${x.dias} días)`) + `.\nCon números al azar, el primero saldría ${d.azar_primero} días: es lo normal del azar.`;
+  if (d.tipo === 'jalados_de') return enc + (d.companeros.length ? `El ${d.numero} salió ${d.dias_que_salio} días. ${d.modo === 'mismo día' ? 'Salieron con él' : 'Salieron al día siguiente'} ${d.minimo_coincidencias}+ veces: ` + L(d.companeros, x => `${x.num} (${x.veces})`) + '.' : `El ${d.numero} salió ${d.dias_que_salio} días y ningún número se repitió con él ${d.minimo_coincidencias} veces o más.`) + `\nAl azar, el máximo sería ${d.azar_maximo}.`;
+  if (d.tipo === 'ayer_hoy') return enc + `El ${d.ultimo_dia} salieron: ${d.numeros_ese_dia.join(', ')}.\n` + (d.candidatos.length ? 'Los que más salieron después de esos números: ' + L(d.candidatos, x => `${x.num} (${x.coincidencias})`) + '.' : 'Ninguno se repitió lo suficiente después de esos números.') + `\nAl azar, el primero tendría ${d.azar_primero}. No es una predicción: cada sorteo es independiente.`;
+  if (d.tipo === 'mas_jalados') return enc + 'Jalados por más números: ' + L(d.jalados_por_mas_numeros, x => `${x.num} (${x.cuantos})`) + '.\nLos que más jalan: ' + L(d.los_que_mas_jalan, x => `${x.num} (${x.cuantos})`) + `.\nAl azar, el primero tendría ${d.azar.primero_jalado_por}.`;
+  return enc + 'Más repetidos: ' + L(d.mas_repetidos, x => `${x.num} (${x.dias})`) + '.\nMás jalados: ' + L(d.mas_jalados_dia_siguiente, x => `${x.num} (${x.cuantos})`) + '.\nParejas del mismo día: ' + L(d.parejas_mismo_dia, x => `${x.pareja} (${x.veces})`) + '.';
+}
 async function preguntarIA(texto){
   if (IA.ocupada || !texto.trim()) return;
   const url = leer(CLAVE_URL); if (!url) { mostrarConfig(); return; }
-  IA.msgs.push({ yo: true, texto }); IA.ocupada = true; render();
-  const post = obj => fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(obj) })
-    .then(r => r.json()).then(d => { if (d.error) throw new Error(d.error); return d; });
+  IA.msgs.push({ yo: true, texto });
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
+  const c = calcularIA(entenderLocal(texto, hoy));
+  const msg = { texto: textoLocal(c.datos), html: c.html, nota: 'La IA está redactando la explicación…' };
+  IA.msgs.push(msg); IA.ocupada = true; render(); window.scrollTo(0, document.body.scrollHeight);
   try {
-    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
-    const a = await post({ paso: 'entender', pregunta: texto, hoy, ultimaFecha: ultimaFechaDatos() });
-    const c = calcularIA(a.params || {});
-    const b = await post({ paso: 'responder', pregunta: texto, datos: c.datos });
-    IA.msgs.push({ texto: b.respuesta, html: c.html });
+    const ctl = new AbortController(), reloj = setTimeout(() => ctl.abort(), 60000);
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctl.signal,
+      body: JSON.stringify({ paso: 'responder', pregunta: texto, datos: c.datos }) });
+    clearTimeout(reloj);
+    const d = await r.json(); if (d.error) throw new Error(d.error);
+    if (d.respuesta) msg.texto = d.respuesta;
+    msg.nota = '';
   } catch (e) {
-    IA.msgs.push({ err: true, texto: 'No pude responder: ' + e.message + (/Failed to fetch|JSON/.test(e.message) ? ' (¿actualizaste la implementación del script con una versión nueva?)' : '') });
+    msg.nota = e.name === 'AbortError' ? 'La IA está muy ocupada; te dejo la respuesta con tus datos.' : 'Sin explicación de la IA (' + e.message.slice(0, 80) + '); te dejo la respuesta con tus datos.';
   }
   IA.ocupada = false; render(); window.scrollTo(0, document.body.scrollHeight);
+}
+// ===== Voz: hablarle a la IA y escuchar la respuesta =====
+const RECO = window.SpeechRecognition || window.webkitSpeechRecognition;
+const VOZ = { escuchando: false, aviso: '', r: null };
+function hablarIA(){
+  if (VOZ.escuchando && VOZ.r) { VOZ.r.stop(); return; }
+  const r = new RECO(); VOZ.r = r;
+  r.lang = 'es-DO'; r.interimResults = true; r.maxAlternatives = 1;
+  let texto = '';
+  r.onresult = e => { texto = [...e.results].map(x => x[0].transcript).join(' '); const inp = $('inIA'); if (inp) inp.value = texto; };
+  r.onerror = e => { VOZ.aviso = e.error === 'not-allowed' || e.error === 'service-not-allowed'
+      ? 'Permite el micrófono: toca el candado o los ⋮ de la app y activa "Micrófono".'
+      : e.error === 'no-speech' ? 'No te escuché. Toca 🎤 y habla cerca del teléfono.' : 'No pude escucharte (' + e.error + '). Prueba otra vez.'; };
+  r.onend = () => {
+    VOZ.escuchando = false; VOZ.r = null;
+    const t = texto.trim().replace(/\b(\d)\s+(\d)\b/g, '$1$2');   // "0 5" -> "05"
+    if (t) { VOZ.aviso = ''; preguntarIA(t); } else render();
+  };
+  VOZ.aviso = ''; VOZ.escuchando = true; render();
+  try { r.start(); } catch (e) { VOZ.escuchando = false; VOZ.aviso = 'No pude abrir el micrófono.'; render(); }
+}
+function leerIA(i){
+  const m = IA.msgs[i]; if (!m) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(m.texto.replace(/\(([^)]*)\)/g, ', $1,'));
+  const v = speechSynthesis.getVoices().find(x => /^es/i.test(x.lang)); if (v) u.voice = v;
+  u.lang = v ? v.lang : 'es-ES'; u.rate = 0.95; speechSynthesis.speak(u);
 }
 function renderIA(){
   let h = '<div class="aviso">La IA responde con <b>tus datos</b> y los compara con el azar. No adivina el futuro: cada sorteo es independiente.</div>';
   if (!IA.msgs.length) h += '<p class="exp">Pregúntale lo que quieras sobre los números. Por ejemplo:</p><div class="ejemplos">' +
     EJEMPLOS.map(q => `<button data-q="${esc(q)}">${esc(q)}</button>`).join('') + '</div>';
-  h += IA.msgs.map(m => `<div class="msg ${m.yo ? 'yo' : m.err ? 'err' : 'ia'}">${esc(m.texto).replace(/\n/g, '<br>')}${m.html || ''}</div>`).join('');
-  if (IA.ocupada) h += '<div class="msg ia">Pensando…</div>';
-  h += `<div class="preguntar"><input id="inIA" placeholder="Escribe tu pregunta…" ${IA.ocupada ? 'disabled' : ''}><button class="prim" id="btnEnviar" ${IA.ocupada ? 'disabled' : ''}>Enviar</button></div>`;
+  h += IA.msgs.map((m, i) => `<div class="msg ${m.yo ? 'yo' : m.err ? 'err' : 'ia'}">${esc(m.texto).replace(/\n/g, '<br>')}${m.html || ''}${m.nota ? `<div class="datos">${esc(m.nota)}</div>` : ''}${!m.yo && 'speechSynthesis' in window ? `<button class="leer" data-leer="${i}">🔊 Escuchar respuesta</button>` : ''}</div>`).join('');
+  if (VOZ.aviso) h += `<p class="voz">${esc(VOZ.aviso)}</p>`;
+  h += `<div class="preguntar"><input id="inIA" placeholder="${VOZ.escuchando ? 'Te escucho… habla ahora' : 'Escribe tu pregunta…'}" ${IA.ocupada ? 'disabled' : ''}>
+    ${RECO ? `<button id="btnMic" class="${VOZ.escuchando ? 'on' : ''}" aria-label="${VOZ.escuchando ? 'Dejar de escuchar' : 'Hablar la pregunta'}" ${IA.ocupada ? 'disabled' : ''}>🎤</button>` : ''}
+    <button class="prim" id="btnEnviar" ${IA.ocupada ? 'disabled' : ''}>Enviar</button></div>`;
   return h;
 }
 
@@ -602,6 +680,8 @@ document.addEventListener('click', e => {
   if (e.target.id === 'btnNum') { opciones.num = ('0' + $('inNum').value.trim()).slice(-2); render(); return; }
   if (e.target.id === 'btnIA') { tab = 'ia'; render(); window.scrollTo(0,0); return; }
   const q = e.target.closest('[data-q]'); if (q) { preguntarIA(q.dataset.q); return; }
+  if (e.target.closest('#btnMic')) { hablarIA(); return; }
+  const le = e.target.closest('[data-leer]'); if (le) { leerIA(+le.dataset.leer); return; }
   if (e.target.id === 'btnEnviar') { const v = $('inIA').value; $('inIA').value = ''; preguntarIA(v); return; }
   if (e.target.id === 'btnAct') { cargar(); return; }
   if (e.target.id === 'btnUrl') { let u = $('inUrl').value.trim().split('?')[0].replace(/\/+$/, '');
