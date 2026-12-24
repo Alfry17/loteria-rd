@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=60">
+<link rel="manifest" href="manifest.webmanifest?v=62">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -118,6 +118,15 @@
   .pensando .txt::before{content:'';display:inline-block;width:16px;height:16px;margin-right:10px;vertical-align:-3px;border:3px solid rgba(47,124,246,.3);border-top-color:#2f7cf6;border-radius:50%;animation:gira .7s linear infinite}
   @keyframes gira{to{transform:rotate(360deg)}}
   .prim:active,#btnMic:active,.ejemplos button:active{transform:scale(.96);filter:brightness(1.25)}
+  nav button{position:relative} .bdot{position:absolute;top:3px;right:0;width:11px;height:11px;border-radius:50%;background:#35e02b;box-shadow:0 0 0 2px var(--bg),0 0 8px 2px #35e02b88}
+  .bdia{display:flex;align-items:center;gap:8px;text-align:center;margin:0 0 10px} .bdia div{flex:1;min-width:0} .bdia b{display:block;font-size:16.5px} .bdia span{color:var(--sub);font-size:13.5px} .bdia button{width:46px;height:44px;font-size:24px;line-height:1;padding:0} .bdia button:disabled{opacity:.3}
+  .bfecha{position:relative;display:block;text-align:center;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px;margin:0 0 10px;font-size:14px;color:var(--sub);overflow:hidden} .bfecha input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0} .bfecha input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}
+  .bcr{margin:12px 4px 0;border-top:1px solid var(--line);padding-top:6px} .bcr div,.brs div{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:14px} .bcr span{color:var(--sub);flex:none;width:62px} .bcr b{font-weight:600} .brs{padding-bottom:8px} .brs span{flex:1}
+  .bpanel{background:#010b14;border:1px solid var(--line);border-radius:16px;padding:14px 10px 12px} .bsvg{display:block;width:min(100%,330px);margin:0 auto} .bsvg text{font-weight:800;text-anchor:middle;dominant-baseline:central}
+  .blee{text-align:center;margin:10px 0 0;font-size:17px} .blee b{font-size:22px} .blee small{display:block;color:var(--sub);font-size:13px;margin-top:2px}
+  .bhit{display:flex;width:100%;align-items:center;gap:12px;text-align:left;padding:8px 12px;margin:0 0 8px;white-space:normal} .bhit[aria-pressed=true]{border:2px solid #f00} .bhit b{font-size:23px;width:34px} .bhit span{flex:1;min-width:0} .bhit small{display:block;color:var(--sub);font-size:12.5px} .bhit svg{flex:none}
+  .bzo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 0} .bzo div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;font-size:14px} .bzo b{display:block;font-size:25px;line-height:1.2} .bzo small{color:var(--sub);font-size:12.5px}
+  .bcaja{padding:4px 12px 14px} .bb{margin-top:10px} .bb>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:14px} .bt{position:relative;height:10px;border-radius:5px;background:#0c131b;margin-top:4px} .bt i{display:block;height:100%;border-radius:5px;background:#2fae27} .bb.top i{background:var(--acc)} .bb.top>div:first-child{color:var(--acc);font-weight:700} .bt u{position:absolute;top:-3px;height:16px;width:3px;margin-left:-1px;background:#fff;border-radius:2px}
   .voz{color:var(--acc);font-size:13px;margin:-4px 0 8px}
 </style>
 </head>
@@ -311,7 +320,7 @@ function analizarNumero(dias, num) {
 
 
 const TABS = [
-  ['resumen','INICIO'],['mismo','Mismo día'],['sig','Día siguiente'],['pale','Palé'],
+  ['resumen','INICIO'],['bola','BOLA'],['mismo','Mismo día'],['sig','Día siguiente'],['pale','Palé'],
   ['super','Super palé'],['trip','Tripletas'],['rel','Relaciones'],['num','Buscar número']
 ];
 let estadoTxt = '', conocidos = new Set(), DATOS = [], ACT = null, tab = 'resumen', activos = null, opciones = { tripModo:'dia', diferentes:true, spA:'', spB:'', num:'', soloPrimera:true, relModo:'sig', relNum:'' };
@@ -350,9 +359,9 @@ function cargar(){
   $('estado').textContent = DATOS.length ? estadoTxt : 'Cargando…';
   fetch(url + '?formato=json&t=' + Date.now())
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    .then(d => { if (!d || !d.filas) throw new Error('respuesta sin datos'); guardar(CLAVE_DATOS, JSON.stringify(d)); recibir(d, previo === JSON.stringify(d.filas) && DATOS.length > 0 && !$('inUrl')); })
+    .then(d => { if (!d || !d.filas) throw new Error('respuesta sin datos'); guardar(CLAVE_DATOS, JSON.stringify(d)); BOLA.fresco = true; recibir(d, previo === JSON.stringify(d.filas) && DATOS.length > 0 && !$('inUrl')); })
     .catch(e => {
-      const c = leer(CLAVE_DATOS);
+      const c = leer(CLAVE_DATOS); BOLA.fresco = BOLA.fresco || 'sin';
       if (c) { recibir(JSON.parse(c), DATOS.length > 0 && !$('inUrl')); estadoTxt += ' · sin conexión (datos guardados)'; $('estado').textContent = estadoTxt; }
       else mostrarConfig('No se pudieron leer los datos (' + e.message + '). Revisa la URL y que el acceso sea "Cualquier persona".');
     });
@@ -367,6 +376,7 @@ function recibir(r, igual){
   $('chips').innerHTML = sorteos.map(s => `<span class="chip ${activos.has(s)?'on':''}" data-s="${s}">${s}</span>`).join('');
   estadoTxt = DATOS.length + ' resultados' +
     (ACT ? ' · act. ' + new Date(ACT).toLocaleString('es-DO',{dateStyle:'short',timeStyle:'short'}) : '');
+  if (BOLA.fresco === true) fijarBolas(); if (tab === 'bola' && BOLA.fresco) igual = false;
   // Si no hay nada nuevo, o estás en la IA, solo cambia el encabezado: no te cierra tarjetas ni el teclado
   if (tab === 'ia' && VOZ.aviso) { VOZ.aviso = ''; igual = false; }
   render(igual || (tab === 'ia' && !!$('inIA')));
@@ -465,6 +475,104 @@ function resultadosHTML(){
     <div class="fechas">${x.length > 1 ? 'Resultados anteriores:' + x.slice(1, 8).map(y => `<span class="ra"><span>${NDIA[new Date(y[0][0] + 'T12:00:00Z').getUTCDay()].slice(0, 3)} ${corta(y[0][0])}</span><b>${y[0].slice(2, 5).map(esc).join(' - ')}</b></span>`).join('') : 'Todavía no hay resultados anteriores guardados.'}</div></div>`; };
   const H = l.filter(x => x[0][0][0] === hoy); if (!H.length) return '';   // solo lo que ya salió hoy
   return `<h3 style="margin-top:4px">Resultados de hoy · ${NDIA[new Date(hoy + 'T12:00:00Z').getUTCDay()]} ${corta(hoy)}</h3>` + H.map(carta).join('');
+}
+// ===== BOLA: cuatro cifras al día, sacadas solo de los resultados guardados =====
+// Fecha que se enseña = día de los sorteos + 1 (la bola del 24 corre para los sorteos del 23), como pidió el usuario.
+// Por dentro K = día de los sorteos - 1 y solo usa datos anteriores a K: nunca mira los sorteos con los que se compara.
+// Una vez sacada se guarda y ya no cambia.
+const BPOS = ['Arriba', 'Izquierda', 'Derecha', 'Abajo'], BXY = [[170, 54], [54, 170], [286, 170], [170, 286]];
+const BOLA = { k: null, sel: null, fresco: false, d: null, pre: null, tmp: null, fijas: null, vistos: null };
+const bJson = (k, d) => { try { return JSON.parse(leer(k)) || d; } catch (e) { return d; } };
+const diaSem = f => new Date(f + 'T12:00:00Z').getUTCDay();
+function bPrep(){
+  if (BOLA.d === DATOS) return BOLA.pre;
+  const m = new Map();
+  for (const f of DATOS) { if (!/^\d\d$/.test(f[2])) continue; if (!m.has(f[0])) m.set(f[0], Array(10).fill(0)); const c = m.get(f[0]); c[+f[2][0]]++; c[+f[2][1]]++; }
+  BOLA.d = DATOS; BOLA.tmp = {}; BOLA.pre = { m, fechas: [...m.keys()].sort() }; return BOLA.pre;
+}
+function bolaDe(K){
+  if (!BOLA.fijas) BOLA.fijas = bJson('loteriaBolas', {});
+  if (/^\d{4}$/.test(BOLA.fijas[K])) return [...BOLA.fijas[K]].map(Number);
+  const { m, fechas } = bPrep(); if (K in BOLA.tmp) return BOLA.tmp[K];
+  const antes = fechas.filter(f => f < K); let b = null;
+  if (antes.length >= 10) {
+    const suma = l => { const t = Array(10).fill(0); l.forEach(f => m.get(f).forEach((n, i) => t[i] += n)); return t; }, desde = n => { const x = sumarDia(K, -n); return antes.filter(f => f >= x); };
+    const mes = suma(desde(30)), ds = diaSem(sumarDia(K, 1)); b = [];
+    const elige = p => b.push([0,1,2,3,4,5,6,7,8,9].filter(i => !b.includes(i)).sort((x, y) => p[y] - p[x] || mes[y] - mes[x] || x - y)[0]);
+    elige(mes); elige(suma(antes.filter(f => diaSem(f) === ds).slice(-8))); elige(suma(antes.slice(-3))); elige(suma(desde(7)).map(n => -n));
+  }
+  return BOLA.tmp[K] = b;
+}
+// Con los datos ya al día, deja fijas las bolas hasta hoy para que no cambien nunca
+function fijarBolas(){
+  const { fechas } = bPrep(), hoy = hoyRD(); if (!fechas.length) return; let nuevo = false;
+  bolaDe(hoy); for (let K = fechas[0]; K <= hoy; K = sumarDia(K, 1)) if (!BOLA.fijas[K]) { const b = bolaDe(K); if (b) { BOLA.fijas[K] = b.join(''); nuevo = true; } }
+  if (nuevo) guardar('loteriaBolas', JSON.stringify(BOLA.fijas));
+}
+const parBola = (b, n) => { const i = b.indexOf(+n[0]), j = b.indexOf(+n[1]); return i >= 0 && j >= 0 && i !== j ? [i, j] : null; };
+// Aciertos de los sorteos del día X contra la bola del día anterior; el más reciente primero
+function pegadasBola(X, filas, tres){
+  const b = bolaDe(sumarDia(X, -1)); if (!b) return []; const o = [];
+  filas.forEach(f => f.slice(2, tres ? 5 : 3).forEach((n, q) => { if (!/^\d\d$/.test(n)) return; const x = parBola(b, n); if (x) o.push({ s: f[1], q, n, x, id: X + '|' + f[1] + '|' + q }); }));
+  return o.sort((a, c) => horaDe(c.s) - horaDe(a.s) || a.q - c.q);
+}
+// Puntito verde: solo si HOY acertó en 1ª y todavía no lo has visto; al otro día empieza limpio
+function sinVerBola(){
+  if (!DATOS.length || (!BOLA.fresco && !bJson('loteriaBolas', null))) return [];
+  if (!BOLA.vistos) BOLA.vistos = bJson('loteriaBolaVistos', []);
+  const hoy = hoyRD(); return pegadasBola(hoy, DATOS.filter(f => f[0] === hoy), false).map(h => h.id).filter(id => !BOLA.vistos.includes(id));
+}
+function abrirBola(){ BOLA.sel = null; BOLA.dia = hoyRD(); BOLA.k = sumarDia(BOLA.dia, -1); }   // siempre abre en lo de hoy
+const bUn = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; };
+function flechaBola([i, j]){   // nace fina en la 1ª cifra y termina con punta en la 2ª
+  const a = BXY[i], b = BXY[j], m = [(a[0]+b[0])/2, (a[1]+b[1])/2], op = i + j === 3, o = op ? [a[0] === 170 ? 1 : 0, a[0] === 170 ? 0 : -1] : bUn([170,170], m), t = op ? 74 : 45, k = [m[0]+o[0]*t, m[1]+o[1]*t], ua = bUn(a, k), ub = bUn(b, k), p0 = [a[0]+ua[0]*38, a[1]+ua[1]*38], p2 = [b[0]+ub[0]*49, b[1]+ub[1]*49], e = [p2[0]+ub[0]*13, p2[1]+ub[1]*13], I = [], D = [];
+  for (let n = 0; n <= 20; n++) { const v = n/20, w = 1-v, x = w*w*p0[0]+2*w*v*k[0]+v*v*e[0], y = w*w*p0[1]+2*w*v*k[1]+v*v*e[1], d = bUn([0,0], [w*(k[0]-p0[0])+v*(e[0]-k[0]), w*(k[1]-p0[1])+v*(e[1]-k[1])]), g = v*3.6; I.push([x-d[1]*g, y+d[0]*g]); D.unshift([x+d[1]*g, y-d[0]*g]); }
+  const h = [e[0]+ub[0]*5, e[1]+ub[1]*5], A = [h[0]+ub[1]*10, h[1]-ub[0]*10], B = [h[0]-ub[1]*10, h[1]+ub[0]*10], f = q => Math.hypot(q[0]-I[20][0], q[1]-I[20][1]), [c, z] = f(A) < f(B) ? [A, B] : [B, A];
+  return `<path d="M${[...I, c, p2, z, ...D].map(q => q.map(n => n.toFixed(1)).join(' ')).join('L')}Z" fill="#ff1010" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>`;
+}
+function svgBola(id, tx, x, sz){
+  const G = (n, a, b, c) => `<radialGradient id="${id+n}" cx=".36" cy=".2" r=".85"><stop offset="0" stop-color="${a}"/><stop offset=".45" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
+  let s = '<defs>' + G('v','#3dff3d','#08f508','#00b400') + G('r','#ff6a6a','#ff0000','#c00000') + G('o','#957078','#8f4a4f','#75434a') + `<filter id="${id}b" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter></defs><path d="M170 54V286M54 170H286" stroke="#38567a" stroke-width="7"/><path d="M170 149l21 21-21 21-21-21z" fill="#38567a"/>`;
+  tx.forEach((n, i) => { const [a, b] = BXY[i], o = x ? x.indexOf(i) : -1; if (o === 0) s += `<circle cx="${a}" cy="${b}" r="47" fill="#ff0000" opacity=".6" filter="url(#${id}b)"/>`; s += `<circle cx="${a}" cy="${b}" r="46" fill="url(#${id + (o === 0 ? 'r' : o === 1 ? 'o' : 'v')})"/><text x="${a}" y="${b+2}" font-size="${sz}" fill="${o === 1 ? '#cbc6c8' : '#fff'}">${n}</text>`; });
+  return `<svg class="bsvg" id="${id}" viewBox="0 0 340 340" role="img" aria-label="${BPOS.map((l, i) => l + ' ' + tx[i]).join(', ')}${x ? `. Va de ${BPOS[x[0]]} a ${BPOS[x[1]]}` : ''}">${s}${x ? flechaBola(x) : ''}</svg>`;
+}
+const miniBola = x => `<svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">${[[19,6],[6,19],[32,19],[19,32]].map((c, i) => `<circle cx="${c[0]}" cy="${c[1]}" r="5.5" fill="${i === x[0] ? '#ff0000' : i === x[1] ? '#8f4a4f' : '#0fd40f'}"/>`).join('')}</svg>`;
+function barrasBola(t, o){
+  const r = Object.entries(o).map(([l, c]) => ({ l, v: c[0] / c[1] * 100, c })).sort((a, b) => b.v - a.v), m = Math.max(12, ...r.map(x => x.v)) * 1.1;
+  return `<h3>${t}</h3><div class="card bcaja">` + r.map((x, i) => `<div class="bb${i ? '' : ' top'}"><div><span>${esc(x.l)}</span><span>${x.c[0]} de ${x.c[1]} · ${Math.round(x.v)}%</span></div><div class="bt"><i style="width:${x.v / m * 100}%"></i><u style="left:${12 / m * 100}%"></u></div></div>`).join('') + '</div>';
+}
+function renderBola(dias){
+  const hoy = hoyRD(), tres = !opciones.soloPrimera; if (!BOLA.k || BOLA.dia !== hoy) abrirBola();
+  const K = BOLA.k, X = sumarDia(K, 1), fe = f => NDIA[diaSem(f)] + ' ' + corta(f);
+  if (!BOLA.fijas) BOLA.fijas = bJson('loteriaBolas', {});
+  if (!BOLA.fresco && !BOLA.fijas[K]) return '<div class="vacio">Buscando los resultados más nuevos para sacar la bola…</div>';
+  const b = bolaDe(K); if (!b) return '<div class="vacio">Todavía faltan datos: la bola necesita al menos 10 días de resultados guardados.</div>';
+  const deDia = X => DATOS.filter(f => f[0] === X && activos.has(f[1])), filasX = deDia(X), H = pegadasBola(X, filasX, tres), h = H.find(y => y.id === BOLA.sel) || H[0] || null;
+  if (X === hoy) { const v = sinVerBola(); if (v.length) { BOLA.vistos = BOLA.vistos.filter(id => id >= sumarDia(hoy, -3)).concat(v); guardar('loteriaBolaVistos', JSON.stringify(BOLA.vistos)); } }
+  const txt = h ? `Pegó <b>${h.n}</b>, del ${h.n[0]} para el ${h.n[1]}` : K === hoy ? 'Esta corre mañana.' : X === hoy ? 'Todavía no ha pegado.' : filasX.length ? 'Ese día no pegó.' : 'Ese día no hay resultados guardados.';
+  let s = `<div class="bdia"><button data-bk="-1" aria-label="Día anterior" ${bolaDe(sumarDia(K, -1)) ? '' : 'disabled'}>‹</button><div><b>Bola del ${fe(sumarDia(X, 1))}</b><span>Corre para ${K === hoy ? 'mañana, ' : X === hoy ? 'hoy, ' : 'el '}${fe(X)}</span></div><button data-bk="1" aria-label="Día siguiente" ${K < hoy ? '' : 'disabled'}>›</button></div>
+    <label class="bfecha">📅 Buscar otro día<input type="date" id="bFecha" aria-label="Día de los sorteos" value="${X}" max="${sumarDia(hoy, 1)}"></label>
+    <div class="bpanel">${svgBola('bfig', b, h && h.x, 54)}<p class="blee">${txt}</p></div>`;
+  if (H.length) s += `<h3>Pegó ${H.length} ${H.length > 1 ? 'veces' : 'vez'}${tres ? '' : ' en 1ª'} · ${X === hoy ? 'hoy' : fe(X)}</h3>` + H.map(y => `<button class="bhit" data-bh="${esc(y.id)}" aria-pressed="${y === h}"><b>${y.n}</b><span>${esc(y.s)}<small>${y.q + 1}ª · ${esNoche(y.s) ? 'Noche' : 'Día'}</small></span>${miniBola(y.x)}</button>`).join('');
+  // Estadística del período elegido arriba
+  const pr = {}, cr = {}, ta = {}, se = {}, lo = {}; let T = 0, nd = 0; const ad = (o, k, a, t) => { const c = o[k] = o[k] || [0, 0]; c[0] += a; c[1] += t; };
+  const porDia = new Map(); DATOS.forEach(f => { if (dias.has(f[0]) && activos.has(f[1])) { if (!porDia.has(f[0])) porDia.set(f[0], []); porDia.get(f[0]).push(f); } });
+  for (const [f, fl] of porDia) { if (!bolaDe(sumarDia(f, -1))) continue; nd++; const P = pegadasBola(f, fl, tres), c = {}; P.forEach(y => { T++; const k = y.x.join(''); pr[k] = (pr[k] || 0) + 1; const q = cr[k] = cr[k] || [{}, {}, {}]; [y.s, NDIA[diaSem(f)], esNoche(y.s) ? 'la noche' : 'el día'].forEach((v, i) => q[i][v] = (q[i][v] || 0) + 1); c[y.s] = (c[y.s] || 0) + 1; });
+    fl.forEach(r => { const n = c[r[1]] || 0, t = r.slice(2, tres ? 5 : 3).filter(v => /^\d\d$/.test(v)).length; if (!t) return; ad(ta, esNoche(r[1]) ? 'Noche' : 'Día', n, t); ad(se, NDIA[diaSem(f)], n, t); ad(lo, r[1], n, t); }); }
+  const orden = Object.entries(pr).sort((x, y) => y[1] - x[1]), top = orden[0], x = top ? [+top[0][0], +top[0][1]] : null, z = [0, 0, pr['12'] || 0, pr['21'] || 0, pr['03'] || 0, pr['30'] || 0];
+  orden.forEach(([k, v]) => { const A = k.includes('0'), B = k.includes('3'); if (A !== B) z[A ? 0 : 1] += v; });
+  const mayor = o => { const l = Object.entries(o).sort((a, b) => b[1] - a[1]); return l.filter(e => e[1] === l[0][1]).length > 2 ? 'repartido' : l.filter(e => e[1] === l[0][1]).map(e => e[0]).join(' y ') + ' (' + l[0][1] + ')'; };
+  s += '<div class="corte"></div><h3 class="azul">Lo que más pega</h3>';
+  if (!top) s += '<div class="vacio">Todavía no hay aciertos en este período.</div>';
+  else {
+    s += `<div class="bpanel">${svgBola('bmas', BPOS, x, 17)}<p class="blee"><b>${top[1]} ${top[1] > 1 ? 'veces' : 'vez'}</b> de ${BPOS[x[0]].toLowerCase()} para ${BPOS[x[1]].toLowerCase()}<small>En ${nd} días. Por suerte serían unas ${Math.round(T / 12)}</small></p>
+    <div class="bcr">${['Lotería', 'Día', 'Tanda'].map((t, i) => `<div><span>${t}</span><b>${esc(mayor(cr[top[0]][i]))}</b></div>`).join('')}</div></div>
+    <div class="bzo">${[['Parte de arriba', 4], ['Parte de abajo', 4], ['De izquierda a derecha', 1], ['De derecha a izquierda', 1], ['De arriba a abajo', 1], ['De abajo a arriba', 1]].map((q, i) => `<div>${q[0]}<b>${z[i]}</b><small>por suerte: ${Math.round(T * q[1] / 12)}</small></div>`).join('')}</div>`;
+    s += `<details class="info" style="margin-top:10px"><summary>Ver las 12 rutas guardadas</summary><div class="brs">${[0,1,2,3].flatMap(i => [0,1,2,3].filter(j => j !== i).map(j => [i, j])).map(q => [q, pr[q.join('')] || 0]).sort((a, b) => b[1] - a[1]).map(([q, n]) => `<div>${miniBola(q)}<span>${BPOS[q[0]]} → ${BPOS[q[1]].toLowerCase()}</span><b>${n}</b></div>`).join('')}</div></details>`;
+    s += barrasBola('Tanda', ta) + barrasBola('Día de la semana', se) + barrasBola('Lotería', lo);
+  }
+  return s + `<details class="info" style="margin-top:14px"><summary>ℹ️ Cómo saca la app las cuatro cifras</summary><p class="exp txt">La bola lleva la fecha de un día después: la del 24 corre para los sorteos del 23.<br>Usa solo la 1ª de tus resultados guardados. La app la saca el día antes de los sorteos, sin mirar los números con los que se compara.<br><b>Arriba:</b> la cifra que más salió en los últimos 30 días.<br><b>Izquierda:</b> la que más sale el día de la semana de esos sorteos.<br><b>Derecha:</b> la que más salió en los últimos 3 días.<br><b>Abajo:</b> la que menos salió en los últimos 7 días.<br>Si una cifra ya está puesta, entra la siguiente.</p></details>
+    <details class="info"><summary>ℹ️ Qué significa la rayita blanca</summary><p class="exp txt">Es lo que pegaría por pura suerte: 12 de cada 100, porque con cuatro cifras se arman 12 números. Cada sorteo es independiente; una barra que pasa la rayita con pocos días no asegura nada.</p></details>`;
 }
 function lista(items, etiquetaFecha, dia){
   if (!items.length) return '<div class="vacio">Sin datos para estos filtros.</div>';
@@ -1567,7 +1675,8 @@ function plegarTextos(M){
 }
 document.addEventListener('toggle', e => { const t = e.target; if (!t.classList) return; if (t.classList.contains('gen')) infoAbierta = t.open; if (t.dataset && t.dataset.exp && IA.msgs[+t.dataset.exp]) IA.msgs[+t.dataset.exp].abierto = t.open; }, true);
 function render(soloCabecera){
-  $('tabs').innerHTML = TABS.map(([id,n]) => `<button class="${id===tab?'on':''}" data-t="${id}">${n}</button>`).join('');
+  const pintaTabs = () => { const pt = tab !== 'bola' && sinVerBola().length, sx = $('tabs').scrollLeft; $('tabs').innerHTML = TABS.map(([id,n]) => `<button class="${id===tab?'on':''}" data-t="${id}">${n}${id==='bola'&&pt?'<i class="bdot" role="img" aria-label="Hay un acierto nuevo"></i>':''}</button>`).join(''); $('tabs').scrollLeft = sx; };
+  pintaTabs();
   if (estadoTxt) $('estado').textContent = estadoTxt;
   $('btnTabla').classList.toggle('on', tab === 'tabla');
   $('btnIA').classList.toggle('on', tab === 'ia');
@@ -1580,7 +1689,7 @@ function render(soloCabecera){
   const diasTodos = prepararDias(DATOS, desde, activos);
   const diasPrimera = new Map([...diasTodos].map(([f, ss]) => [f, ss.map(s => ({ sorteo:s.sorteo, nums:[s.nums[0]] }))]));
   // Pestañas que respetan "Solo 1ª"; palé, super palé y tripletas del mismo sorteo usan sus propias posiciones
-  const usaPos = ['resumen','mismo','sig','num','rel'].includes(tab) || (tab === 'trip' && opciones.tripModo === 'dia');
+  const usaPos = ['resumen','bola','mismo','sig','num','rel'].includes(tab) || (tab === 'trip' && opciones.tripModo === 'dia');
   const dias = (opciones.soloPrimera && usaPos) ? diasPrimera : diasTodos;
   const posTxt = usaPos ? (opciones.soloPrimera ? '<p class="exp">Contando solo el número de <b>1ª posición</b> (primer premio) de cada sorteo.</p>' : '<p class="exp">Contando las <b>3 posiciones</b> de cada sorteo.</p>') : '';
   const fs = [...dias.keys()];
@@ -1596,6 +1705,7 @@ function render(soloCabecera){
   }
   if (tab === 'tabla') {
     const act = document.activeElement, enJal = act && act.id === 'inJal'; M.innerHTML = renderTabla(); plegarTextos(M); if (enJal && $('inJal')) $('inJal').focus(); return; }
+  if (tab === 'bola') { const ab = [...M.querySelectorAll('details.info')].map(d => d.open); M.innerHTML = renderBola(diasTodos); M.querySelectorAll('details.info').forEach((d, i) => { if (ab[i]) d.open = true; }); return; }
   if (!dias.size) { M.innerHTML = '<div class="vacio">No hay datos todavía. Ejecuta cargarHistorico() en el script.</div>'; return; }
   const azar = simular(dias);
   let h = posTxt;
@@ -1679,7 +1789,7 @@ function render(soloCabecera){
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; render(); window.scrollTo(0,0); return; }
+  const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; if (tab === 'bola') abrirBola(); render(); window.scrollTo(0,0); return; }
   const c = e.target.closest('.chip'); if (c) { const s = c.dataset.s; activos.has(s) ? activos.delete(s) : activos.add(s);
     if (!activos.size) activos.add(s); c.classList.toggle('on', activos.has(s)); render(); return; }
   const pb = e.target.closest('[data-p]'); if (pb) { opciones.soloPrimera = pb.dataset.p === '1'; render(); return; }
@@ -1688,6 +1798,8 @@ document.addEventListener('click', e => {
   if (e.target.id === 'btnRel') { opciones.relNum = ('0' + $('inRel').value.trim()).slice(-2); render(); return; }
   if (e.target.id === 'btnTabla') { tab = 'tabla'; render(); window.scrollTo(0, 0); return; }
   if (e.target.id === 'btnVerPend') { tab = 'tabla'; JAL.vista = 'pend'; JAL.per = 'mes'; render(); window.scrollTo(0, 0); return; }
+  const bk = e.target.closest('[data-bk]'); if (bk) { BOLA.k = sumarDia(BOLA.k, +bk.dataset.bk); BOLA.sel = null; render(); return; }
+  const bh = e.target.closest('[data-bh]'); if (bh) { BOLA.sel = bh.dataset.bh; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   const jv = e.target.closest('[data-jv]'); if (jv) { JAL.vista = jv.dataset.jv; render(); window.scrollTo(0, 0); return; }
   const pa = e.target.closest('[data-padre]'); if (pa) { verPadre(pa.dataset.padre); return; }
   if (e.target.id === 'btnJal') { buscarPadre(); return; }
@@ -1718,6 +1830,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'periodo') render();
+  if (e.target.id === 'bFecha' && e.target.value) { const X = e.target.value, hoy = hoyRD(), K = sumarDia(X, -1); if (K <= hoy && bolaDe(K)) { BOLA.k = K; BOLA.sel = null; } render(); }
   if (e.target.id === 'jalPer') { JAL.per = e.target.value; render(); }
   if (e.target.id === 'chkDif') { opciones.diferentes = e.target.checked; render(); }
   if (e.target.id === 'spA') { opciones.spA = e.target.value; render(); }
