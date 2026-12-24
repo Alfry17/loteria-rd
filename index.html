@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=57">
+<link rel="manifest" href="manifest.webmanifest?v=59">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -454,9 +454,12 @@ const conDia = (x, k) => `<span class="fd"><span>${x}</span><b>${NDIA[new Date(x
 const mayores = (k, fechas) => { const c = {}; k.split('-').forEach(n => c[n] = 0); let nin = 0; fechas.forEach(x => { const p = posPale(x, k)[0]; if (p[1] === 1) c[p[0]]++; else nin++; }); return { c, nin }; };
 const bolasPale = (k, fechas) => { const { c } = mayores(k, fechas), mx = Math.max(...Object.values(c)); return k.split('-').map(n => ball(n, mx > 0 && c[n] === mx)).join(''); };
 // Resultados arriba en INICIO: el último de cada lotería; los de hoy primero, con punto verde
+// Hora aproximada de cada sorteo, solo para poner arriba el más reciente
+const HORA = { 'La Primera Día': 12, 'La Real': 12.9, 'Florida Día': 13.5, 'Loteka Día': 14, 'Gana Más': 14.5, 'NY Tarde': 14.6, 'La Primera Noche': 19, 'Loteka Noche': 19.9, 'Real Noche': 20, 'Leidsa': 20.9, 'Nacional': 21, 'Florida Noche': 21.8, 'NY Noche': 22.5 };
+const horaDe = s => HORA[s] || (esNoche(s) ? 20 : 13);
 function resultadosHTML(){
   const m = new Map(), hoy = hoyRD(); DATOS.forEach((f, i) => { if (activos && !activos.has(f[1])) return; if (!m.has(f[1])) m.set(f[1], []); m.get(f[1]).push([f, i]); });
-  const l = [...m.values()].map(x => x.sort((a, b) => a[0][0] < b[0][0] ? 1 : a[0][0] > b[0][0] ? -1 : b[1] - a[1])).sort((a, b) => a[0][0][0] < b[0][0][0] ? 1 : a[0][0][0] > b[0][0][0] ? -1 : b[0][1] - a[0][1]);
+  const l = [...m.values()].map(x => x.sort((a, b) => a[0][0] < b[0][0] ? 1 : a[0][0] > b[0][0] ? -1 : b[1] - a[1])).sort((a, b) => a[0][0][0] < b[0][0][0] ? 1 : a[0][0][0] > b[0][0][0] ? -1 : horaDe(b[0][0][1]) - horaDe(a[0][0][1]) || b[0][1] - a[0][1]);
   const fe = f => corta(f) + ' ' + f.slice(0, 4), bolas = f => f.slice(2, 5).map(n => `<span class="bv">${esc(n)}</span>`).join('');
   const carta = x => { const u = x[0][0], es = u[0] === hoy; return `<div class="card res"><div class="rh"><span>${esc(u[1])}</span><span class="rp"><i class="${es ? 'vivo' : ''}"></i><em>›</em></span></div><div class="rb"><span>${bolas(u)}</span><span class="rf">${fe(u[0])}${es ? '<br><b>Hoy</b>' : ''}</span></div>
     <div class="fechas">${x.length > 1 ? 'Resultados anteriores:' + x.slice(1, 8).map(y => `<span class="ra"><span>${NDIA[new Date(y[0][0] + 'T12:00:00Z').getUTCDay()].slice(0, 3)} ${corta(y[0][0])}</span><b>${y[0].slice(2, 5).map(esc).join(' - ')}</b></span>`).join('') : 'Todavía no hay resultados anteriores guardados.'}</div></div>`; };
@@ -481,8 +484,8 @@ const BUS = { mismo: ['', ''], sig: ['', ''], pale: ['', ''], super: ['', ''] },
 const TXT_BUS = {
   mismo: { t: 'Buscar un número', a: 'Número', b: 'Con (opcional)', ayuda: 'Pon un número para ver con cuáles salió el mismo día. Si pones dos, busca esa pareja.' },
   sig: { t: 'Buscar un número', a: 'Número', b: 'Trajo al', ayuda: 'Pon un número para ver cuáles salieron al día siguiente. Si pones dos, busca si el primero trajo al segundo.' },
-  pale: { t: 'Buscar un palé', a: '1er número', b: '2do número', ayuda: 'Pon los dos números y te digo si ese palé salió, qué día y en qué sorteo.' },
-  super: { t: 'Buscar un super palé', a: '1er número', b: '2do número', ayuda: 'Pon los dos números y te digo si salieron en primera en dos sorteos el mismo día.' }
+  pale: { t: 'Buscar un palé', a: 'Número', b: 'Con (opcional)', ayuda: 'Pon un número para ver con cuáles hizo palé. Si pones los dos, te digo si ese palé salió, qué día y en qué sorteo.' },
+  super: { t: 'Buscar un super palé', a: 'Número', b: 'Con (opcional)', ayuda: 'Pon un número para ver con cuáles hizo super palé. Si pones los dos, te digo si salieron en primera en dos sorteos el mismo día.' }
 };
 function cajaBuscar(tb){
   const x = TXT_BUS[tb], v = BORR[tb], hay = BUS[tb][0];
@@ -538,7 +541,6 @@ function hacerBusqueda(){
   const v = [0, 1].map(i => $('bus' + i).value.replace(/\D/g, '')).map(x => x ? p2(x) : ''); BUS.error = null;
   if (!v[0] && v[1]) v.reverse();
   if (!v[0]) BUS.error = [tab, 'Escribe un número del 00 al 99.'];
-  else if (!v[1] && tab !== 'mismo' && tab !== 'sig') BUS.error = [tab, 'Faltó el otro número: escribe los dos.'];
   BORR[tab] = v; BUS[tab] = BUS.error ? ['', ''] : v; if (document.activeElement) document.activeElement.blur(); render();
 }
 
