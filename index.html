@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=74">
+<link rel="manifest" href="manifest.webmanifest?v=75">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -605,6 +605,7 @@ function redes(dias, modo, minimo){
 // Pidió uno solo: ese va de primero; los empatados, aparte; y los que siguen, recogidos
 const UNO = ['frecuencia', 'jalados_de', 'parejas', 'pale', 'super', 'tripleta', 'libre', 'menos', 'atrasados', 'jalones'];
 function calcularIA(p){
+  if (p.tipo === 'varias') return calcularVarias(p);
   if (p.cantidad !== 1 || !UNO.includes(p.tipo) || p.tipo === 'libre' && (p.q || {}).por) return calcularTodo(p);
   const c = calcularTodo({ ...p, cantidad: 12, minimo: p.f && p.f.minimo ? p.minimo : 1 }), t = document.createElement('template'); t.innerHTML = c.html; const cs = [...t.content.querySelectorAll('.card')]; if (!cs.length) return c;
   const val = x => x.querySelector('.cnt').firstChild.data.trim(), v = val(cs[0]), emp = cs.slice(1).filter(x => val(x) === v), sig = cs.slice(1).filter(x => val(x) !== v).slice(0, 5), caja = cs[0].parentNode, nums = x => [...x.querySelectorAll('.row .ball')].map(b => b.textContent).join('-') || x.querySelector('.combo').textContent.trim();
@@ -969,7 +970,7 @@ function textoJalones(p){ const j = p.jl; if (!j) return ''; const dia = p.modo 
   return v + (j.dist ? `${dia ? '' : j.inv ? 'a ' : 'por '}${j.dist} números distintos${o} (cada uno ${j.veces} ${j.veces === 1 ? 'vez' : 'veces'} o más)` : dia ? `un mismo número ${j.veces} veces${o}` : `${j.veces} veces${o} ${j.inv ? 'al' : 'por un'} mismo número`); }
 function describirP(p){
   const T = { frecuencia: p.cantidad === 1 ? 'el número que más salió' : 'los números que más salieron', jalados_de: (p.cantidad === 1 ? 'el que más salió ' : 'números que salieron ') + (p.inverso && p.modo !== 'dia' ? 'el día antes del ' : p.modo === 'dia' ? 'el mismo día que el ' : 'al día siguiente del ') + p.numero + (p.inverso && p.modo !== 'dia' ? ' (los que lo jalaron)' : ''), mas_jalados: 'los números más jalados', ayer_hoy: 'los resultados de un día y qué números salieron después', parejas: 'parejas de números ' + (p.modo === 'dia' ? 'el mismo día' : 'de un día para otro'),
-    ...(p.sigue ? { ayer_hoy: 'los números que salieron ' + (/^\d/.test(p.dia) ? (p.dia === hoyRD() ? 'hoy' : 'el ' + corta(p.dia)) : 'ayer') + ' y cuáles han venido al día siguiente' + (p.combo ? ', en ' + { super: 'súper palé', pale: 'palé', tripleta: 'tripleta' }[p.combo] : '') } : {}), ...(p.ambos ? { jalados_de: p.inverso ? 'quién atrae al ' + p.numero + ': el mismo día, el día antes y en la tabla de Jaladera' : 'qué atrae el ' + p.numero + ': el mismo día, al día siguiente y en la tabla de Jaladera' } : {}), jalones: textoJalones(p), top_con: 'los que más salieron y con quién', fuertes: 'resumen de los números más fuertes', pale: p.cantidad === 1 ? 'el palé más repetido' : 'palés repetidos', super: p.cantidad === 1 ? 'el super palé más repetido' : 'super palés repetidos', pale_super: 'palés y super palés repetidos', tripleta: 'tripletas repetidas', numero: 'cuándo salió el ' + p.numero, menos: p.cantidad === 1 ? 'el que menos salió' : 'los que menos salieron', atrasados: 'los que llevan más tiempo sin salir', probable: (p.combo ? (p.cantidad > 1 ? p.cantidad + ' ' : '') + ({ super: ['súper palé', 'súper palés'], pale: ['palé', 'palés'], tripleta: ['tripleta', 'tripletas'] }[p.combo][p.cantidad > 1 ? 1 : 0]) + ' con los números más fuertes' + (p.numero ? ' y el ' + p.numero : '') : p.numero ? 'qué señales tiene el ' + p.numero : p.cantidad === 1 ? 'el número con más señales en tus datos' : p.cantidad ? 'los ' + p.cantidad + ' números con más señales en tus datos' : 'los números con más señales en tus datos') + ' para el ' + (p.para ? NDIA[new Date(p.para + 'T12:00:00Z').getUTCDay()] + ' ' + corta(p.para) : ''), semanal: 'números repetidos el mismo día de la semana', lista: (p.numero ? 'cuándo salió el ' + p.numero : 'todos los números que salieron') + (p.diasSem && p.diasSem.length ? ' ' + p.diasSem.map(x => LOS(NDIA[x])).join(' y ') : ''), doble: 'números que salieron dos veces en una misma fecha' };
+    ...(p.sigue ? { ayer_hoy: 'los números que salieron ' + (/^\d/.test(p.dia) ? (p.dia === hoyRD() ? 'hoy' : 'el ' + corta(p.dia)) : 'ayer') + ' y cuáles han venido al día siguiente' + (p.combo ? ', en ' + { super: 'súper palé', pale: 'palé', tripleta: 'tripleta' }[p.combo] : '') } : {}), ...(p.ambos ? { jalados_de: p.inverso ? 'quién atrae al ' + p.numero + ': el mismo día, el día antes y en la tabla de Jaladera' : 'qué atrae el ' + p.numero + ': el mismo día, al día siguiente y en la tabla de Jaladera' } : {}), varias: p.partes ? 'el ' + p.numero + ': ' + p.partes.map(k => PARTES[k][0].toLowerCase()).join(' · ') : '', jalones: textoJalones(p), top_con: 'los que más salieron y con quién', fuertes: 'resumen de los números más fuertes', pale: p.cantidad === 1 ? 'el palé más repetido' : 'palés repetidos', super: p.cantidad === 1 ? 'el super palé más repetido' : 'super palés repetidos', pale_super: 'palés y super palés repetidos', tripleta: 'tripletas repetidas', numero: 'cuándo salió el ' + p.numero, menos: p.cantidad === 1 ? 'el que menos salió' : 'los que menos salieron', atrasados: 'los que llevan más tiempo sin salir', probable: (p.combo ? (p.cantidad > 1 ? p.cantidad + ' ' : '') + ({ super: ['súper palé', 'súper palés'], pale: ['palé', 'palés'], tripleta: ['tripleta', 'tripletas'] }[p.combo][p.cantidad > 1 ? 1 : 0]) + ' con los números más fuertes' + (p.numero ? ' y el ' + p.numero : '') : p.numero ? 'qué señales tiene el ' + p.numero : p.cantidad === 1 ? 'el número con más señales en tus datos' : p.cantidad ? 'los ' + p.cantidad + ' números con más señales en tus datos' : 'los números con más señales en tus datos') + ' para el ' + (p.para ? NDIA[new Date(p.para + 'T12:00:00Z').getUTCDay()] + ' ' + corta(p.para) : ''), semanal: 'números repetidos el mismo día de la semana', lista: (p.numero ? 'cuándo salió el ' + p.numero : 'todos los números que salieron') + (p.diasSem && p.diasSem.length ? ' ' + p.diasSem.map(x => LOS(NDIA[x])).join(' y ') : ''), doble: 'números que salieron dos veces en una misma fecha' };
   if (p.tipo === 'jaladera') return p.jal === 'temporal' ? 'jaladera temporal' + (p.numero ? ' del ' + p.numero : '') : p.jal === 'hijos' ? 'los hijos del ' + p.numero + ' en la tabla jaladera y cómo va su ciclo' : 'números pendientes de la tabla jaladera';
   if (p.tipo !== 'libre') return (T[p.tipo] || '') + (p.tipo === 'semanal' && p.diaSemana != null ? ', solo ' + LOS(NDIA[p.diaSemana]) : '') + enSorteos(p);
   const q = p.q, f = [], M = { veces: 'cuántas veces salió', dias: 'en cuántas fechas salió', promedio: 'cada cuántos días sale', sin_salir: 'cuántos días lleva sin salir', racha: 'racha más larga de días seguidos', repetidos: 'cuántos números repetidos hubo', loterias: 'en cuántas loterías distintas salió', distintos: 'cuántos números distintos salieron', max_sin_salir: 'lo más que duró sin salir' };
@@ -1542,7 +1543,30 @@ function entenderLocal(q, hoy){
     if (fijo || uno) { p.cantidad = 1; f.cantidad = true; }
   }
   p.cuenta = /\bcuant[ao]s (?:veces|dias)\b/.test(completo); p.f = f; p.txt = completo; p.ds = hayDS ? DS.findIndex(x => hayDS[0].replace(/s$/, '') === x.replace(/s$/, '')) : null;
+  // Varias preguntas en una: «¿con qué otro número sale el 23 el mismo día y en qué lotería ha salido más?»
+  if (p.numero && !p.numero2 && !prob && !JL && !jal && !doble && !esPale && !esSuper && !esTrip && !['lista', 'ayer_hoy'].includes(p.tipo)) {
+    const x = completo, P = [];
+    if (/\bcon (?:que|cual|cuales|quien|quienes)\b(?! (?:loteria|sorteo|dia|frecuencia))|\bmismo dia\b(?! de la semana)|\bjunt[oa]s?\b|\bacompan|\bcompaner|\bparejas?\b/.test(x)) P.push('dia');
+    if (/\b(?:otro dia|dia siguiente|dia despues)\b|\bque (?:numeros? )?(?:jala|trae|viene despues|sale despues)/.test(x) && !p.inverso) P.push('sig');
+    if (p.tipo === 'jalados_de' && p.inverso || p.tipo === 'libre' && quienJalo(x, '0?' + (+p.numero))) P.push('antes');
+    if (/\b(?:que|cual|cuales) (?:es la |fue la |son las )?(?:loterias?|sorteos?)\b/.test(x)) P.push('lot');
+    if (/\b(?:que|cual|cuales) dias? de la semana\b|\b(?:que|cual) dia (?:es que )?(?:mas )?(?:sale|ha salido|salio|cae) mas\b/.test(x)) P.push('sem');
+    if (/\bsin salir\b/.test(x) && /cuant|tiempo|\blleva\b/.test(x)) P.push('sin');
+    const cu = p.cuenta && !/cuant[ao]s dias (?:lleva|tiene)/.test(x) || /\bcuando (?:fue|salio|ha salido)\b/.test(x), solo = P.join();
+    if (P.length > 1 && !(p.ambos && ['dia,sig', 'dia,antes'].includes(solo)) || P.length === 1 && cu && /\by\b|,|\?/.test(x) && ['dia', 'lot', 'sem', 'sin'].includes(solo)) { p.tipo = 'varias'; p.partes = P; p.cuenta = cu; p.q = null; p.cantidad = null; p.ambos = null; f.tipo = f.segura = true; }
+  }
   return p;
+}
+const PARTES = { dia: ['Con qué números sale el mismo día', n => `qué números salieron el mismo día que el ${n}`], sig: ['Qué sale al día siguiente', n => `qué números salieron al otro día del ${n}`], antes: ['Quién lo jala (el día antes)', n => `qué números salieron el día antes del ${n}`], lot: ['En qué lotería ha salido más', n => `en qué lotería ha salido más el ${n}`], sem: ['Qué día de la semana sale más', n => `qué día de la semana sale más el ${n}`], sin: ['Cuánto lleva sin salir', n => `cuántos días lleva el ${n} sin salir`] };
+// Contesta cada parte por separado y las pone juntas, cada una con su título
+function calcularVarias(p){
+  const n = p2(p.numero), sub = k => { const z = entenderLocal(PARTES[k][1](n), hoyRD()); Object.assign(z, { desde: p.desde, hasta: p.hasta, posicion: p.posicion, sorteos: k === 'lot' ? [] : p.sorteos, tanda: k === 'lot' ? null : p.tanda, partes: null, ambos: null }); if (z.tipo === 'jalados_de') { z.cantidad = null; z.minimo = p.f && p.f.minimo ? p.minimo : 3; z.f.minimo = true; } return z; };
+  const l = p.partes.map(k => [k, calcularIA(sub(k))]), num = calcularIA({ ...sub(p.partes[0]), tipo: 'numero', numero: n, cantidad: null }), d0 = num.datos, dom = h => { const t = document.createElement('template'); t.innerHTML = h; return t.content; };
+  if (d0.tipo === 'vacio') return num;
+  const dentro = h => { const e = dom(h).querySelector('.tarjetas'); if (!e) return h; e.querySelectorAll('.card').forEach((x, i) => { if (i) x.classList.remove('open'); }); const cs = [...e.children].filter(x => x.classList.contains('card')); if (cs.length > 7) { const d = document.createElement('details'); d.className = 'info'; d.innerHTML = `<summary>Ver ${cs.length - 5} más</summary>`; cs[4].after(d); cs.slice(5).forEach(x => d.append(x)); } return e.innerHTML; }, cab = dom(num.html), en = cab.querySelector('.entendi'); if (en) en.innerHTML = '🔎 <b>Busqué:</b> ' + esc(describirP(p));
+  const caja = cab.querySelector('.tarjetas'), F = [...caja.querySelectorAll('.card .cnt')][0], dias = d0.dias_que_salio; caja.innerHTML = (dias ? `<div class="hallado si">✅ El <b>${n}</b> salió <b>${dias} ${dias === 1 ? 'día' : 'días'}</b>${d0.ultima_vez ? `. La última vez fue el ${esc(corta(d0.ultima_vez.slice(0, 10)))}` : ''}.</div>` : `<p class="hallado no nada">🔎 El ${n} no salió en este período.</p>`) + (dias ? l.map(([k, c], i) => `<h3 class="azul">${i + 1}. ${PARTES[k][0]}</h3>` + dentro(c.html)).join('') : '');
+  const t = document.createElement('div'); t.append(cab);
+  return { datos: { tipo: 'varias', numero: n, periodo: d0.periodo, dias: d0.dias, posicion: d0.posicion, dias_que_salio: dias, partes: l.map(([k, c]) => ({ pregunta: PARTES[k][0], ...c.datos })), nota: 'Hizo varias preguntas en una: contesta cada una, en orden, en una o dos líneas.' }, html: t.innerHTML };
 }
 // Pregunta de seguimiento: lo que no dijo se toma de la pregunta anterior
 const FAM_PALE = ['pale', 'super', 'pale_super', 'tripleta'];
@@ -1559,6 +1583,7 @@ function heredar(p, prev){
   if (prev.tipo === 'probable' && (p.tipo === 'semanal' || !f.tipo) && (p.ds != null || /\bmanana\b|\bhoy\b/.test(p.txt || ''))) { p.tipo = 'probable'; const h = hoyRD(); p.para = p.ds != null ? sumarDia(h, (p.ds - new Date(h + 'T12:00:00Z').getUTCDay() + 7) % 7) : /manana/.test(p.txt) ? sumarDia(h, 1) : h; }
   if (p.tipo === 'probable' && !p.para) p.para = prev.para;
   if (p.tipo === 'probable' && prev.tipo === 'probable' && !p.combo && prev.combo && !/\bnumeros?\b/.test(p.txt || '')) { p.combo = prev.combo; if (!f.cantidad) p.cantidad = prev.cantidad; }
+  if (prev.partes && !f.tipo) { p.tipo = 'varias'; p.partes = prev.partes; }
   if (p.tipo === 'jalados_de' && prev.ambos && !f.modo && !f.tipo) p.ambos = prev.ambos;
   if (p.tipo === 'jaladera' && !p.jal) p.jal = f.numero && prev.jal !== 'temporal' ? 'hijos' : prev.jal;
   if (p.tipo === 'jaladera' && f.tipo && prev.tipo !== 'jaladera') return Object.assign(p, { sorteos: [] });
@@ -1582,6 +1607,7 @@ function heredar(p, prev){
 }
 // Respuesta en palabras sin IA (por si la IA tarda o falla)
 function textoLocal(d){
+  if (d.tipo === 'varias') return `El ${d.numero} salió ${d.dias_que_salio} ${d.dias_que_salio === 1 ? 'día' : 'días'} del ${d.periodo} (${d.posicion}).` + (d.dias_que_salio ? '\n' + d.partes.map(x => x.pregunta + ': ' + textoLocal(x).replace(/^Del [^\n]*:\n/, '')).join('\n') : '');
   if (d.tipo === 'jalones') { const l = d.resultados, dia = d.modo === 'mismo día', enc = `Del ${d.periodo} (${d.posicion}${d.sorteos_pedidos ? ', ' + d.sorteos_pedidos : ''}):\n`; if (!l.length) return enc + 'No hay ningún caso así.';
     const q = x => x.numero_jalado || x.numero_que_jalo || x.num, v = n => n + (n === 1 ? ' vez' : ' veces'), x1 = x => x.cuantos_numeros_distintos ? `El ${q(x)} ${dia ? 'salió con' : x.numero_que_jalo ? 'jaló a' : 'fue jalado por'} ${x.cuantos_numeros_distintos} números distintos: ${(x.por_estos || x.a_estos || x.salio_con).slice(0, 6).map(y => `${y.num} (${v(y.veces)})`).join(', ')}` : `El ${q(x)} ${dia ? 'salió ' + v(x.veces) + ' con el ' + x.salio_con : x.numero_que_jalo ? 'jaló ' + v(x.veces) + ' al ' + x.al_numero : 'fue jalado ' + v(x.veces) + ' por el ' + x.por_el_numero}`;
     return enc + (d.aviso ? d.aviso + '\n' : '') + l.slice(0, d.pidio_solo_uno ? 1 : 5).map(x => x1(x) + '.').join('\n') + (d.total_de_casos > 1 ? `\nEn total hay ${d.total_de_casos} casos así.` : ''); }
