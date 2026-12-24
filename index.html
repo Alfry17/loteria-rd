@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=56">
+<link rel="manifest" href="manifest.webmanifest?v=57">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -460,8 +460,8 @@ function resultadosHTML(){
   const fe = f => corta(f) + ' ' + f.slice(0, 4), bolas = f => f.slice(2, 5).map(n => `<span class="bv">${esc(n)}</span>`).join('');
   const carta = x => { const u = x[0][0], es = u[0] === hoy; return `<div class="card res"><div class="rh"><span>${esc(u[1])}</span><span class="rp"><i class="${es ? 'vivo' : ''}"></i><em>›</em></span></div><div class="rb"><span>${bolas(u)}</span><span class="rf">${fe(u[0])}${es ? '<br><b>Hoy</b>' : ''}</span></div>
     <div class="fechas">${x.length > 1 ? 'Resultados anteriores:' + x.slice(1, 8).map(y => `<span class="ra"><span>${NDIA[new Date(y[0][0] + 'T12:00:00Z').getUTCDay()].slice(0, 3)} ${corta(y[0][0])}</span><b>${y[0].slice(2, 5).map(esc).join(' - ')}</b></span>`).join('') : 'Todavía no hay resultados anteriores guardados.'}</div></div>`; };
-  const H = l.filter(x => x[0][0][0] === hoy), O = l.filter(x => x[0][0][0] !== hoy);
-  return `<h3 style="margin-top:4px">Resultados de hoy · ${NDIA[new Date(hoy + 'T12:00:00Z').getUTCDay()]} ${corta(hoy)}</h3>` + (H.length ? H.map(carta).join('') : '<p class="exp">Todavía no ha salido ningún sorteo de hoy.</p>') + (O.length ? `<h3>${H.length ? 'Aún sin resultado de hoy · el último' : 'Últimos resultados'}</h3>` + O.map(carta).join('') : '');
+  const H = l.filter(x => x[0][0][0] === hoy); if (!H.length) return '';   // solo lo que ya salió hoy
+  return `<h3 style="margin-top:4px">Resultados de hoy · ${NDIA[new Date(hoy + 'T12:00:00Z').getUTCDay()]} ${corta(hoy)}</h3>` + H.map(carta).join('');
 }
 function lista(items, etiquetaFecha, dia){
   if (!items.length) return '<div class="vacio">Sin datos para estos filtros.</div>';
@@ -1580,7 +1580,7 @@ function render(soloCabecera){
   let h = posTxt;
 
   if (tab === 'resumen') {
-    h = resultadosHTML() + '<div class="tit" style="margin-top:22px"><h3>Más frecuentes</h3><h3 class="azul">Resumen</h3></div>' + lista(mejores(frecuencias(dias), 10));
+    const res = resultadosHTML(); h = res + '<div class="tit"' + (res ? ' style="margin-top:22px"' : '') + '><h3>Más frecuentes</h3><h3 class="azul">Resumen</h3></div>' + lista(mejores(frecuencias(dias), 10));
     h += '<p style="margin:16px 0 0"><button id="btnComp" class="prim" style="width:100%;padding:11px">📤 Compartir la app con otra persona</button></p>';
     h += '<p class="exp" style="margin-top:14px;text-align:center">Cada sorteo es independiente. Juega con responsabilidad.</p>';
     h += '<p style="text-align:center;margin-top:10px"><button id="btnCfg">⚙️ Cambiar conexión de datos</button></p>';
