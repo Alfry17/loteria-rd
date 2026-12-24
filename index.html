@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=70">
+<link rel="manifest" href="manifest.webmanifest?v=72">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -644,6 +644,30 @@ function calcularJalones(p, dias, modo, cant, tarjeta){
   return { r: { que_se_busco: describirP(p), ...(aviso ? { aviso } : {}), cada_uno_minimo_veces: v, total_de_casos: total, resultados: res.map(x => ({ [dia ? 'num' : j.inv ? 'numero_que_jalo' : 'numero_jalado']: x.q, cuantos_numeros_distintos: x.n, [dia ? 'salio_con' : j.inv ? 'a_estos' : 'por_estos']: x.g.slice(0, 12).map(y => ({ num: y.c, veces: y.l.length })) })), nota: 'Jalar = salir un día y que el otro salga al día siguiente.' }, aviso, total,
     vis: res.map((x, i) => tarjeta(i, ball(x.q, 1) + fl(V1.replace(/ al$/, ' a')) + x.g.slice(0, 3).map(y => ball(y.c)).join('') + (x.n > 3 ? fl('+' + (x.n - 3)) : ''), x.n, 'números', dia ? 'Con quién salió:' : j.inv ? 'A quiénes jaló:' : 'Quiénes lo jalaron:', x.g.slice(0, 12).map(y => `<br><b class="am">${y.c}</b> · ${y.l.length} ${vz(y.l.length)}<br>` + lin(y.a, y.b, y.l).join('<br>')))) };
 }
+// «Qué número atrae el 24»: mismo día + día siguiente (jaladera temporal) + coincidencia con la tabla jaladera
+function extraAtrae(num, inv, dias, dx, min, tarjeta, vivo){
+  const dia = new Map(), sig = new Map(), fd = new Map(), fsg = new Map(), pon = (m, F, n, f) => { m.set(n, (m.get(n) || 0) + 1); if (!F.has(n)) F.set(n, []); F.get(n).push(f); }; let nDias = 0, conM = 0, tot = 0;
+  for (const [f, ss] of dias) { const h = numerosDelDia(ss), yo = h.get(num); if (!yo) continue; nDias++; tot += yo.size;
+    for (const n of h.keys()) if (n !== num) pon(dia, fd, n, f);
+    const o = dx.get(sumarDia(f, inv ? -1 : 1)); if (o) { conM++; for (const n of numerosDelDia(o).keys()) pon(sig, fsg, n, f); } }
+  const vz = n => n === 1 ? 'vez' : 'veces', z = (d, n) => `<b>${n}</b> ${[...numerosDelDia(dx.get(d) || dias.get(d)).get(n)].map(esc).join(', ')}`, orden = m => [...m].filter(x => x[1] >= min).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  const otro = inv ? 'el día antes' : 'al día siguiente', tabla = inv ? JALADERA.map((_, i) => p2(i)).filter(n => hijosDe(n).includes(num)) : [...new Set(hijosDe(num))], est = n => tabla.includes(n) ? ' ⭐' : '';
+  const lD = orden(dia).slice(0, 12), lS = orden(sig).slice(0, 12), fl = x => `<span class="arrow">${x}</span>`, cie = (h, i) => i ? h.replace('card open', 'card') : h;
+  const visDia = lD.map(([n, v], i) => cie(tarjeta(i, ball(num, 1) + fl('mismo día') + ball(n) + est(n), v, vz(v), 'Fechas en que salieron juntos:', fd.get(n).slice().reverse().map(f => `${corta(f)} · ${z(f, num)} × ${z(f, n)}`)), i));
+  const visSig = inv ? [] : lS.map(([n, v], i) => cie(tarjeta(i, ball(num, 1) + fl('hoy → mañana') + ball(n) + est(n), v, vz(v), 'Fechas en que salió el ' + num + ':', fsg.get(n).slice().reverse().map(f => `${corta(f)} · ${z(f, num)}<br><span class="tras">→ ${corta(sumarDia(f, 1))} · ${z(sumarDia(f, 1), n)}</span>`)), i));
+  // Tabla jaladera contra lo que de verdad ha pasado
+  const cr = tabla.map(n => ({ n, d: dia.get(n) || 0, s: sig.get(n) || 0 })).sort((a, b) => Math.max(b.d, b.s) - Math.max(a.d, a.s) || b.d + b.s - a.d - a.s), si = cr.filter(x => x.d >= min || x.s >= min), dos = orden(dia).map(x => x[0]).filter(n => (sig.get(n) || 0) >= min), dice = x => `el mismo día ${x.d} · ${otro} ${x.s}`;
+  const cruce = `<h3>Con la tabla de Jaladera</h3>` + (si.length ? `<div class="hallado si">⭐ <b>Coinciden la tabla y la jaladera temporal:</b>${si.map(x => `<span class="al"><span class="mini y">${x.n}</span>${dice(x)}</span>`).join('')}</div>` : `<p class="hallado no nada">🔎 ${tabla.length ? 'Ninguno de la tabla coincidió más de ' + (min - 1) + (min === 2 ? ' vez' : ' veces') + ' en este período.' : 'La tabla no tiene ningún padre que jale al ' + num + '.'}</p>`)
+    + (tabla.length ? `<details class="info"><summary>📋 ${inv ? `En la tabla, al ${num} lo jalan` : `En la tabla, el ${num} jala`}: ${tabla.join(', ')}</summary><div class="medida">${cr.map(x => `<b>${x.n}</b>: ${dice(x)}`).join('<br>')}</div></details>` : '') + (dos.length ? `<div class="medida">🔁 Coinciden el mismo día <b>y</b> ${otro}: <b>${dos.slice(0, 12).join(', ')}</b></div>` : '');
+  // ¿El número ya salió ayer u hoy? Entonces dice a quiénes les tocaría
+  let alerta = '', av = [];
+  if (vivo && !inv) { const H = hoyRD(), sale = f => { const ss = dias.get(f); return ss && numerosDelDia(ss); }, a = sale(sumarDia(H, -1)), h = sale(H), prom = Math.round([...dias.values()].reduce((x, ss) => x + numerosDelDia(ss).size, 0) / (dias.size || 1)), g = (l, de, no) => l.filter(x => !(no && no.has(x[0]))).slice(0, 5).map(([n, v]) => ({ n, v, de }));
+    if (a && a.has(num)) av.push({ t: `El ${num} salió ayer`, so: [...a.get(num)], y: 'hoy', l: g(lS, conM, h) }); if (h && h.has(num)) { av.push({ t: `El ${num} ya salió hoy`, so: [...h.get(num)], y: 'hoy mismo', l: g(lD, nDias, h) }); av.push({ t: `El ${num} ya salió hoy`, so: [...h.get(num)], y: 'mañana', l: g(lS, conM) }); }
+    av = av.filter(x => x.l.length); alerta = av.map(x => `<div class="hallado si">🔔 <b>${x.t}</b> (${x.so.map(esc).join(', ')}). Si coincide otra vez, <b>${x.y}</b> saldría:${x.l.map(w => `<span class="al"><span class="mini y">${w.n}</span>${w.v} de ${w.de} veces (${Math.round(w.v / w.de * 100)}%)</span>`).join('')}<small>Un número cualquiera sale el ${prom}% de los días. Escogí los que más coincidieron; no es seguro.</small></div>`).join(''); }
+  const caja = tot ? `<div class="hallado si">✅ El <b>${num}</b> salió <b>${tot} ${vz(tot)}</b>${tot !== nDias ? ` en ${nDias} ${nDias === 1 ? 'día' : 'días'}` : ''}.</div>` : `<p class="hallado no nada">🔎 El ${num} no salió en este período.</p>`;
+  const cerca = m => { const mx = Math.max(0, ...m.values()); return mx > 1 && mx < min ? ` Lo más que hubo fue ${mx} veces: ${[...m].filter(x => x[1] === mx).map(x => x[0]).sort().slice(0, 8).join(', ')}.` : ''; }, o = l => l.map(([n, v]) => ({ num: n, veces: v }));
+  return { dia, sig, tot, visDia, visSig, cruce, alerta, caja, cerca, r: { atrae: true, veces_minimas: min, mismo_dia: o(lD), [inv ? 'dia_antes' : 'dia_siguiente']: o(lS), tabla_jaladera: tabla, coinciden_tabla_y_temporal: si.map(x => ({ num: x.n, mismo_dia: x.d, [inv ? 'dia_antes' : 'dia_siguiente']: x.s })), en_los_dos: dos.slice(0, 12), ...(av.length ? { aviso: av.map(x => ({ que: x.t, cuando: x.y, tocaria: x.l.map(w => w.n) })) } : {}) } };
+}
 function calcularTodo(p){
   if (p.tipo === 'jaladera') return calcularJal(p);
   if (p.tipo === 'probable') return calcularProbable(p);
@@ -714,7 +738,8 @@ function calcularTodo(p){
     const cuenta = dd => { const m = new Map(); for (const [k, n] of contarParejas(dd, modo)) { const [a, b] = k.split('|'); if ((inv ? b : a) === num) m.set(inv ? a : b, n); } return m; };
     const c = cuenta(dx), ca = cuenta(azar), veces = [...dias.values()].filter(ss => numerosDelDia(ss).has(num)).length;
     // si nadie llegó a 2 veces y no pidió un mínimo, muestra los que salieron 1 vez en lugar de nada
-    const quien3 = inv && !n2 && !(cant === 1 || cant === 12) && !(p.f && p.f.minimo);   // quién lo jaló: solo los que coincidieron más de 2 veces
+    const ambos = p.ambos && !n2 && !cant;
+    const quien3 = (inv || ambos) && !n2 && !(cant === 1 || cant === 12) && !(p.f && p.f.minimo);   // quién lo jaló: solo los que coincidieron más de 2 veces
     const min2 = quien3 ? 3 : !(p.f && p.f.minimo) && ![...c.values()].some(n => n >= min0) ? 1 : min0;
     const lst = [...c.entries()].filter(([b, n]) => n >= min2 && (!n2 || b === n2)).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)).slice(0, cant || 15);
     base.minimo_coincidencias = min2;
@@ -755,6 +780,10 @@ function calcularTodo(p){
         vis = [caja, alerta, ...(!tot ? [] : vis.length ? [`<h3>Coincidieron ${txtMin}</h3>`, ...vis.map((x, i) => i ? x.replace('card open', 'card') : x)] : [`<p class="hallado no nada">🔎 Ninguno coincidió ${txtMin} antes del ${num} en este período.${cerca(c)}</p>`]), ...(otros.length ? ['<h3>En 1, 2 y 3 meses</h3>', ...otros] : [])];
       }
     }
+    if (ambos) { const X = extraAtrae(num, inv, dias, dx, min2, tarjeta, hasta === ultima && (!p.hasta || p.hasta >= ultima)); Object.assign(r, X.r);
+      const T = min2 === 3 ? 'más de 2 veces' : min2 + ' veces o más', nada = d => `<p class="hallado no nada">🔎 Ninguno coincidió ${T} ${d} en este período.${X.cerca(d === 'el mismo día' ? X.dia : X.sig)}</p>`, D = [`<h3>El mismo día · ${T}</h3>`, ...(X.visDia.length ? X.visDia : [nada('el mismo día')])];
+      if (inv) vis = [...vis.slice(0, 2), X.cruce, ...vis.slice(2), ...D];
+      else { const S = [`<h3>Al día siguiente · ${T}</h3>`, ...(X.visSig.length ? X.visSig : [nada('al día siguiente')])]; vis = X.tot ? [X.caja, X.alerta, X.cruce, ...(p.ambos === 'dia' ? [...D, ...S] : [...S, ...D])] : [X.caja, X.cruce]; } }
   } else if (tipo === 'numero' && p.numero) {
     const num = p2(p.numero), e = frecuencias(dias).get(num) || { n: 0, fechas: [] }, prom = [...frecuencias(dias).values()].reduce((x, y) => x + y.n, 0) / 100;
     r = { numero: num, dias_que_salio: e.n, ultima_vez: e.fechas[e.fechas.length - 1] || null, promedio_por_numero: +prom.toFixed(1) };
@@ -910,7 +939,7 @@ function textoJalones(p){ const j = p.jl; if (!j) return ''; const dia = p.modo 
   return v + (j.dist ? `${dia ? '' : j.inv ? 'a ' : 'por '}${j.dist} números distintos${o} (cada uno ${j.veces} ${j.veces === 1 ? 'vez' : 'veces'} o más)` : dia ? `un mismo número ${j.veces} veces${o}` : `${j.veces} veces${o} ${j.inv ? 'al' : 'por un'} mismo número`); }
 function describirP(p){
   const T = { frecuencia: p.cantidad === 1 ? 'el número que más salió' : 'los números que más salieron', jalados_de: (p.cantidad === 1 ? 'el que más salió ' : 'números que salieron ') + (p.inverso && p.modo !== 'dia' ? 'el día antes del ' : p.modo === 'dia' ? 'el mismo día que el ' : 'al día siguiente del ') + p.numero + (p.inverso && p.modo !== 'dia' ? ' (los que lo jalaron)' : ''), mas_jalados: 'los números más jalados', ayer_hoy: 'los resultados de un día y qué números salieron después', parejas: 'parejas de números ' + (p.modo === 'dia' ? 'el mismo día' : 'de un día para otro'),
-    jalones: textoJalones(p), top_con: 'los que más salieron y con quién', fuertes: 'resumen de los números más fuertes', pale: p.cantidad === 1 ? 'el palé más repetido' : 'palés repetidos', super: p.cantidad === 1 ? 'el super palé más repetido' : 'super palés repetidos', pale_super: 'palés y super palés repetidos', tripleta: 'tripletas repetidas', numero: 'cuándo salió el ' + p.numero, menos: p.cantidad === 1 ? 'el que menos salió' : 'los que menos salieron', atrasados: 'los que llevan más tiempo sin salir', probable: (p.numero ? 'qué señales tiene el ' + p.numero : p.cantidad === 1 ? 'el número con más señales en tus datos' : p.cantidad ? 'los ' + p.cantidad + ' números con más señales en tus datos' : 'los números con más señales en tus datos') + ' para el ' + (p.para ? NDIA[new Date(p.para + 'T12:00:00Z').getUTCDay()] + ' ' + corta(p.para) : ''), semanal: 'números repetidos el mismo día de la semana', lista: (p.numero ? 'cuándo salió el ' + p.numero : 'todos los números que salieron') + (p.diasSem && p.diasSem.length ? ' ' + p.diasSem.map(x => LOS(NDIA[x])).join(' y ') : ''), doble: 'números que salieron dos veces en una misma fecha' };
+    ...(p.ambos ? { jalados_de: p.inverso ? 'quién atrae al ' + p.numero + ': el mismo día, el día antes y en la tabla de Jaladera' : 'qué atrae el ' + p.numero + ': el mismo día, al día siguiente y en la tabla de Jaladera' } : {}), jalones: textoJalones(p), top_con: 'los que más salieron y con quién', fuertes: 'resumen de los números más fuertes', pale: p.cantidad === 1 ? 'el palé más repetido' : 'palés repetidos', super: p.cantidad === 1 ? 'el super palé más repetido' : 'super palés repetidos', pale_super: 'palés y super palés repetidos', tripleta: 'tripletas repetidas', numero: 'cuándo salió el ' + p.numero, menos: p.cantidad === 1 ? 'el que menos salió' : 'los que menos salieron', atrasados: 'los que llevan más tiempo sin salir', probable: (p.combo ? (p.cantidad > 1 ? p.cantidad + ' ' : '') + ({ super: ['súper palé', 'súper palés'], pale: ['palé', 'palés'], tripleta: ['tripleta', 'tripletas'] }[p.combo][p.cantidad > 1 ? 1 : 0]) + ' con los números más fuertes' + (p.numero ? ' y el ' + p.numero : '') : p.numero ? 'qué señales tiene el ' + p.numero : p.cantidad === 1 ? 'el número con más señales en tus datos' : p.cantidad ? 'los ' + p.cantidad + ' números con más señales en tus datos' : 'los números con más señales en tus datos') + ' para el ' + (p.para ? NDIA[new Date(p.para + 'T12:00:00Z').getUTCDay()] + ' ' + corta(p.para) : ''), semanal: 'números repetidos el mismo día de la semana', lista: (p.numero ? 'cuándo salió el ' + p.numero : 'todos los números que salieron') + (p.diasSem && p.diasSem.length ? ' ' + p.diasSem.map(x => LOS(NDIA[x])).join(' y ') : ''), doble: 'números que salieron dos veces en una misma fecha' };
   if (p.tipo === 'jaladera') return p.jal === 'temporal' ? 'jaladera temporal' + (p.numero ? ' del ' + p.numero : '') : p.jal === 'hijos' ? 'los hijos del ' + p.numero + ' en la tabla jaladera y cómo va su ciclo' : 'números pendientes de la tabla jaladera';
   if (p.tipo !== 'libre') return (T[p.tipo] || '') + (p.tipo === 'semanal' && p.diaSemana != null ? ', solo ' + LOS(NDIA[p.diaSemana]) : '') + enSorteos(p);
   const q = p.q, f = [], M = { veces: 'cuántas veces salió', dias: 'en cuántas fechas salió', promedio: 'cada cuántos días sale', sin_salir: 'cuántos días lleva sin salir', racha: 'racha más larga de días seguidos', repetidos: 'cuántos números repetidos hubo', loterias: 'en cuántas loterías distintas salió', distintos: 'cuántos números distintos salieron', max_sin_salir: 'lo más que duró sin salir' };
@@ -943,7 +972,7 @@ function calcularLibre(p, dias3, pos, cant, tarjeta, sel){
 // Palabras que la app maneja. Si la pregunta trae otra importante, se le pide a la IA que la traduzca.
 const VOCAB = new RegExp('^(?:' + `a al algun\\w* alguna ahi ahora ante antes aunque asi ayer hoy antier anteayer aqui cada casi como con contra cual\\w* cuand\\w* cuant\\w* dame dar\\w* dan de del dentro desde despues dia\\w* dice\\w* dime dos donde durante el ella? ellos ellas en entonces entre era es esa? esas ese esos eso esta\\w* este estos esto fue fueron ha han hace haya\\w* hacia hasta hay la las le les lista lo los luego mas menos me mi mis mism\\w* mucho\\w* muy nada ni ningun\\w* no nos o otr\\w* para pero podri\\w* por porque pues que quien\\w* quier\\w* se sea sean segun ser si sin sobre solo\\w* solamente son su sus supongamos tambien tan tanto\\w* te tengo tien\\w* tuvo tod\\w* tres tu un\\w* uno vamos van va ver vez veces y ya yo
   acab\\w* actual acompan\\w* alto\\w* bajo\\w* ano\\w* anterior\\w* arriba abajo atrasad\\w* azar base bola\\w* busca\\w* cae\\w* cai\\w* cay\\w* cambio cantidad capicua\\w* ciclo\\w* cifra\\w* coincid\\w* combinacion\\w* combinad\\w* comienz\\w* consecutiv\\w* consulta corrid\\w* cumpl\\w* dato\\w* decena\\w* diferent\\w* digito\\w* distint\\w* doble\\w* dur\\w* ejemplo empiez\\w* empat\\w* enero especific\\w* estadistic\\w* exactamente falt\\w* fecha\\w* fin\\w* frecuen\\w* fuerte\\w* general gemel\\w* gust\\w* hij\\w* historial impar\\w* igual inicio\\w* invertid\\w* jal\\w* jug\\w* junt\\w* laborable\\w* larg\\w* llev\\w* loteria\\w* manana mayor\\w* maxim\\w* mediados medio mejor\\w* menor\\w* mes\\w* minim\\w* mitad noche\\w* numero\\w* padre\\w* pale\\w* par pares pareja\\w* partir pasad\\w* pendiente\\w* period\\w* posicion\\w* premi\\w* primer\\w* principio\\w* promedio proxim\\w* quincena\\w* racha\\w* repet\\w* repit\\w* resultad\\w* resumen reves sac\\w* sal\\w* segund\\w* seguid\\w* semana\\w* siguiente\\w* sorteo\\w* sum\\w* super superpale\\w* tabla tanda\\w* tarde\\w* temporal\\w* tercer\\w* termin\\w* tiempo tir\\w* tra\\w* tripleta\\w* ultim\\w* uno vari\\w* volv\\w* vuel\\w* voltead\\w* mediodia unicamente nunca siempre record ausen\\w* moment\\w* favor gracias necesit\\w* sab\\w* conoc\\w* busc\\w* muestr\\w* ensen\\w* quier\\w* analiz\\w* compar\\w* bien ha clave\\w* opcion\\w* tirame buscame ponme unico\\w* pued\\w* jueg\\w* pongo meto dec\\w* klk saludos hola oye mira porfa\\w* detras combin\\w* par quien\\w* pareja\\w* compan\\w* probab\\w* pronostic\\w* predic\\w* candidat\\w* recom\\w* apost\\w* segur\\w* viene data registro\\w* posib\\w* hist\\w* nac\\w* leidsa loteka gana real florida york nueva new ny mesmo palet\\w* espejo
-  lunes martes miercoles jueves viernes sabado\\w* domingo\\w* febrero marzo abril mayo junio julio agosto septiembre setiembre octubre noviembre diciembre cero uno cuatro cinco seis siete ocho nueve diez once doce trece catorce quince halad\\w* halo halan halaron traido\\w* trajo\\w* ocasion\\w* sido tener acert\\w* saber\\w* tenga\\w* dieci\\w* veint\\w* treinta cuarenta cincuenta sesenta setenta ochenta noventa`.trim().split(/\s+/).join('|') + ')$');
+  lunes martes miercoles jueves viernes sabado\\w* domingo\\w* febrero marzo abril mayo junio julio agosto septiembre setiembre octubre noviembre diciembre cero uno cuatro cinco seis siete ocho nueve diez once doce trece catorce quince halad\\w* halo halan halaron traido\\w* trajo\\w* ocasion\\w* sido lleg\\w* aparec\\w* pareja\\w* unid\\w* amarr\\w* invit\\w* entre si\\w* mano siempre explic\\w* muestr\\w* mostr\\w* ven\\w* vendr\\w* peg\\w* anda\\w* relacion\\w* sig\\w* senal\\w* buen\\w* atra\\w* arrastr\\w* hal\\w* tira tiran tirar tiro llam\\w* especific\\w* espesific\\w* tener acert\\w* saber\\w* tenga\\w* dieci\\w* veint\\w* treinta cuarenta cincuenta sesenta setenta ochenta noventa`.trim().split(/\s+/).join('|') + ')$');
 const desconocidas = q => q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(w => w.length > 3 && !/\d/.test(w) && !VOCAB.test(w));
 function entenderLibre(t, p, f, o){
   const q = { grupo: [] }, g = x => { if (!q.grupo.includes(x)) q.grupo.push(x); }; let m, hay = false;
@@ -1167,11 +1196,21 @@ function senales(e, T, yaHoy){
     const s = Z.map(x => x >= 1).concat(tem[n].length > 0, pend[n].length > 0, Math.pow(1 - q, sin) <= 0.15, ...(yaHoy ? [zj >= 1] : []));
     return { n: p2(n), s, cu: s.filter(Boolean).length, pt: Z[0] + Z[1] + Z[2] + zj + 0.5 * Math.min(3, pend[n].length) + 0.5 * tem[n].length + (s[5] ? 0.5 : 0), tem: tem[n], sin, jh, nj, enDia: e.wf[w][n], total: e.fr[n], nd, des, pend: pend[n] }; }).sort((a, b) => b.cu - a.cu || b.pt - a.pt || (a.n < b.n ? -1 : 1));
 }
+// ¿Salió esa combinación ese día? Súper palé: 1ª de dos loterías. Palé y tripleta: en el mismo sorteo
+function comboSalio(c, ns, ss){
+  if (c !== 'super') { const z = ss.filter(s => ns.every(n => s.nums.map(p2).includes(n))).map(s => s.sorteo); return z.length ? z : null; }
+  for (const a of ss) if (p2(a.nums[0]) === ns[0]) for (const b of ss) if (b !== a && b.sorteo !== a.sorteo && p2(b.nums[0]) === ns[1]) return [a.sorteo, b.sorteo]; return null;
+}
+function comboTodos(c, ss){ const o = new Set(), k = l => { const u = [...new Set(l)]; return u.length === l.length ? o.add(u.sort().join('-')) : 0; };
+  if (c === 'super') { const v = ss.map(s => p2(s.nums[0])); for (let i = 0; i < v.length; i++) for (let j = i + 1; j < v.length; j++) k([v[i], v[j]]); }
+  else for (const s of ss) { const v = s.nums.filter(x => x != null).map(p2); if (c === 'tripleta') { if (v.length === 3) k(v); } else for (let i = 0; i < v.length; i++) for (let j = i + 1; j < v.length; j++) k([v[i], v[j]]); }
+  return o; }
 function calcularProbable(p){
-  const T = p.para, w = new Date(T + 'T12:00:00Z').getUTCDay(), solo1 = p.posicion ? p.posicion === 'primera' : opciones.soloPrimera, d3 = prepararDias(DATOS.filter(f => f[0] < T && (!p.hasta || f[0] <= p.hasta)), p.desde, p.sorteos.length ? new Set(p.sorteos) : activos), num = p.numero ? p2(p.numero) : null, pide = num ? 0 : p.cantidad || 0, TOP = pide || 10, cant = TOP;
-  const nums = (ss, una) => new Set(ss.flatMap(s => una ? [s.nums[0]] : s.nums).filter(x => x != null).map(Number)), e = estadoNuevo(); let casos = 0, bien = 0, azar = 0, dias = 0;
+  const T = p.para, w = new Date(T + 'T12:00:00Z').getUTCDay(), solo1 = p.combo === 'super' ? true : p.posicion ? p.posicion === 'primera' : opciones.soloPrimera, d3 = prepararDias(DATOS.filter(f => f[0] < T && (!p.hasta || f[0] <= p.hasta)), p.desde, p.sorteos.length ? new Set(p.sorteos) : activos), num = p.numero ? p2(p.numero) : null, pide = num || p.combo ? 0 : p.cantidad || 0, TOP = pide || 10, cant = TOP;
+  const nums = (ss, una) => new Set(ss.flatMap(s => una ? [s.nums[0]] : s.nums).filter(x => x != null).map(Number)), e = estadoNuevo(); let casos = 0, bien = 0, azar = 0, dias = 0; const K = p.combo === 'tripleta' ? 3 : 2, C = { n: 0, si: 0, az: 0 };
   for (const [f, ss] of d3) { const S = nums(ss, solo1);
-    if (e.N >= 60) { senales(e, f).slice(0, TOP).forEach(x => { casos++; if (S.has(+x.n)) bien++; }); azar += TOP * S.size / 100; dias++; }
+    if (p.combo && e.N >= 60) { C.n++; if (comboSalio(p.combo, senales(e, f).slice(0, K).map(x => x.n), ss)) C.si++; const u = comboTodos(p.combo, ss).size; C.az += u / (K === 3 ? 161700 : 4950); }
+    else if (e.N >= 60) { senales(e, f).slice(0, TOP).forEach(x => { casos++; if (S.has(+x.n)) bien++; }); azar += TOP * S.size / 100; dias++; }
     avanzar(e, f, S, nums(ss, true)); }
   const fs = [...d3.keys()], dn = NDIA[w] + ' ' + corta(T), base = { periodo: fs.length ? fs[0] + ' a ' + fs[fs.length - 1] : '…', dias: fs.length, posicion: solo1 ? 'solo 1ª posición' : 'las 3 posiciones' }, cab = `<div class="datos"><p class="entendi">🔎 <b>Busqué:</b> ${esc(describirP(p))}</p>${esc(base.periodo)} · ${esc(base.posicion)}<div class="tarjetas">`;
   if (!e.N) return { datos: { tipo: 'vacio', ...base }, html: cab + '<p class="hallado no nada">🔎 No hay resultados guardados para eso.</p></div></div>' };
@@ -1184,6 +1223,17 @@ function calcularProbable(p){
       ${x.s[3] ? '✅ Jaladera temporal: ' + x.tem.map(y => `el ${y[0]} lo trajo ${y[1]} veces`).join(', ') : '• Sin jaladera temporal'}<br>
       ${x.s[4] ? '✅ Pendiente en la tabla jaladera: ' + (x.pend.length === 1 ? 'lo jala el ' : 'lo jalan ') + x.pend.join(', ') : '• No está pendiente en la tabla jaladera'}<br>
       ${x.s[5] ? '✅' : '•'} Lleva <b>${x.sin}</b> ${x.sin === 1 ? 'día' : 'días'} con sorteos sin salir${yaHoy ? `<br>${x.s[6] ? '✅' : '•'} Con los que ya salieron hoy: <b>${x.nj}</b> ${x.nj === 1 ? 'vez' : 'veces'} el mismo día${x.jh.length ? ' (' + x.jh.slice(0, 4).map(y => `con el ${y[0]}: ${y[1]}`).join(', ') + ')' : ''}${hoyY.has(+x.n) ? '<br>⚠️ Ya salió hoy' : ''}` : ''}${fechasDia(x.n).length ? `<br><i>${dsm[0].toUpperCase() + dsm.slice(1)} que salió:</i><br>` + fechasDia(x.n).slice(0, 5).join('<br>') + (fechasDia(x.n).length > 5 ? '<br>… y ' + (fechasDia(x.n).length - 5) + ' más' : '') : ''}</div></div>`;
+  if (p.combo) {
+    const NC = { super: ['súper palé', 'súper palés'], pale: ['palé', 'palés'], tripleta: ['tripleta', 'tripletas'] }[p.combo], fem = p.combo === 'tripleta', n = p.cantidad || 1, B = L.filter(x => !hoyY.has(+x.n)), base10 = (num ? [L.find(x => x.n === num), ...B.filter(x => x.n !== num)] : B).slice(0, 12), js = [];
+    for (let i = 0; i < base10.length; i++) for (let j = i + 1; j < base10.length; j++) { if (K === 2) js.push([i, j]); else for (let k = j + 1; k < base10.length; k++) js.push([i, j, k]); }
+    const suma = x => x.reduce((a, b) => a + b, 0), J = js.filter(x => !num || x[0] === 0).sort((a, b) => suma(a) - suma(b) || a[a.length - 1] - b[b.length - 1]).slice(0, n + 4).map(ix => { const x = ix.map(i => base10[i]), ns = x.map(y => y.n), h = []; for (const [f, ss] of d3) { const q = comboSalio(p.combo, ns, ss); if (q) h.push(corta(f) + ' ' + f.slice(0, 4) + ' · ' + q.map(esc).join(' × ')); } return { x, ns, h: h.reverse() }; });
+    const cj = (y, i) => `<div class="card${i ? '' : ' open'}"><div class="row"><span class="pos">${i + 1}</span><span class="combo">${y.ns.map(v => ball(v, 1)).join(' ')}</span><span class="cnt">${y.x.reduce((a, b) => a + b.cu, 0)}<small>señales</small></span></div><div class="fechas">${y.x.map(v => `<b class="am">${v.n}</b>: ${SENAL.filter((_, j) => v.s[j]).join(', ') || 'ninguna señal'}`).join('<br>')}<br>${y.h.length ? `Ya ha salido junto ${y.h.length} ${y.h.length === 1 ? 'vez' : 'veces'}:<br>` + y.h.slice(0, 5).join('<br>') : `Ese ${NC[0]} no ha salido en tus datos.`.replace(/^Ese/, fem ? 'Esa' : 'Ese')}</div></div>`;
+    const pr = v => v < 10 ? v.toFixed(1).replace('.', ',') : Math.round(v), a1 = C.n ? C.si / C.n * 100 : 0, a2 = C.n ? C.az / C.n * 100 : 0, unicos = [...new Map(J.slice(0, 1).flatMap(y => y.x).map(x => [x.n, x])).values()];
+    const mC = `<details class="info"><summary>📏 ${C.n < 5 ? 'Cuánto acierta: faltan datos' : `Acierta ${pr(a1)}% · uno cualquiera ${pr(a2)}%`}</summary><div class="medida">📏 Hice esto mismo para ${C.n} días que ya pasaron: ${fem ? 'la primera' : 'el primero'} de cada día salió <b>${C.si}</b> ${C.si === 1 ? 'vez' : 'veces'}. ${fem ? 'Una' : 'Uno'} cualquiera habría salido unas ${pr(C.az)}.</div></details>`;
+    const deC = p.combo === 'super' ? 'Los dos números más fuertes para ese día, en 1ª y en dos loterías distintas.' : p.combo === 'pale' ? 'Los dos números más fuertes para ese día.' : 'Los tres números más fuertes para ese día.';
+    return { datos: { tipo: 'probable', combo: NC[0], ...base, para: dn, dia_de_la_semana: NDIA[w], ...(num ? { con_el_numero: num } : {}), cuantos_pidio: n, jugadas: J.slice(0, n).map(y => ({ numeros: y.ns, senales: y.x.map(v => v.n + ': ' + (SENAL.filter((_, j) => v.s[j]).join(', ') || 'ninguna')), veces_que_ya_salio: y.h.length })), sugerencias_aparte: J.slice(n).map(y => y.ns.join('-')), prueba_con_dias_pasados: { dias: C.n, acierto_pct: +a1.toFixed(1), uno_cualquiera_pct: +a2.toFixed(1) }, nota: `Di ${n === 1 ? 'la jugada' : 'las jugadas'} de "jugadas" y por qué (son los números más fuertes según los datos). Después, aparte, las sugerencias. Di el acierto medido contra uno cualquiera y que no es seguro.` },
+      html: cab + `<h3 class="pide">⭐ ${n === 1 ? (fem ? 'Tu ' : 'Tu ') + NC[0] : 'Tus ' + n + ' ' + NC[1]} para el ${esc(dn)}</h3><p class="exp">${num ? `Con el ${num} y ${K === 2 ? 'el más fuerte' : 'los más fuertes'} para ese día.` : deC}${yaHoy ? ' Dejé fuera los que ya salieron hoy.' : ''}</p>` + J.slice(0, n).map(cj).join('') + (n === 1 ? `<h3>Por qué ${K === 2 ? 'estos dos' : 'estos tres'}</h3>` + unicos.map((x, i) => carta(x, i).replace('card open', 'card').replace(/<span class="pos">\d+/, `<span class="pos">${L.indexOf(x) + 1}`)).join('') : '') + mC + (J.length > n ? `<div class="corte"></div><h3>💡 Sugerencias: ${fem ? 'las' : 'los'} que siguen</h3>` + J.slice(n).map((y, i) => cj(y, i + n)).join('') : '') + '</div></div>' };
+  }
   const vista = cab + (pide ? '' : med$) + (pide ? `<h3 class="pide">⭐ ${pide === 1 ? 'Tu número' : 'Tus ' + pide + ' números'} para el ${esc(dn)}</h3><p class="exp">${pide === 1 ? 'El que más señales junta. Abajo ves por qué.' : 'Los que más señales juntan. Toca uno para ver por qué.'}</p>` : `<h3>Para el ${esc(dn)}</h3><p class="exp">Ordenados por cuántas señales juntan. Toca uno para ver por qué.</p>`) + l.map(carta).join('') + (pide ? med$ : '') +
     (otros.length ? `<div class="corte"></div><h3>💡 Sugerencias: los que siguen</h3>` + otros.map((x, i) => carta(x, i + cant)).join('') : '') + '</div></div>';
   return { datos: { tipo: 'probable', ...base, para: dn, dia_de_la_semana: NDIA[w], ...(num ? { numero: num, puesto: L.findIndex(x => x.n === num) + 1 } : {}), cuantos_de_ese_dia_hay: e.wd[w], ...(pide ? { cuantos_pidio: pide, sugerencias_aparte: otros.map(x => x.n) } : {}), candidatos: l.slice(0, 12).map(x => ({ num: x.n, senales: SENAL.filter((_, j) => x.s[j]), veces_ese_dia_de_la_semana: x.enDia, dias_en_total: x.total, veces_despues_de_los_de_ayer: x.nd, jaladera_temporal: x.tem.map(y => y[0] + ' (' + y[1] + ' veces)'), padres_que_lo_jalan: x.pend, dias_sin_salir: x.sin, ...(yaHoy ? { veces_con_los_de_hoy: x.nj } : {}) })),
@@ -1193,9 +1243,9 @@ function calcularProbable(p){
 // Preguntan quién jaló a ese número (salió un día ANTES): "que lo jaló", "salió y al otro día jaló el 58", "un día antes"
 function quienJalo(t, nn){
   const J = '(?:h?a |h?an |haya |hayan )?(?:jal|hal)(?:a|an|o|aron|ado|e|en)\\b', V = '(?:h?a |h?an |haya |hayan )?(?:sal\\w+|cay\\w*|cae\\w*|vino|viene|trajo|trajeron|trae|traen|jugo)', NN = '(?:al |a el |el |del |numero |al numero |el numero )?' + nn + '\\b', h = x => new RegExp(x).test(t);
-  if (/\ba (?:quien|cual|cuales|quienes)\b/.test(t)) return false;
+  if (/\b(?:a|con) (?:quien|cual|cuales|quienes)\b/.test(t)) return false;
   if (h('\\b(?:luego|despues|detras) (?:de |del )(?:que )?(?:sal\\w+ )?' + NN)) return h('\\b(?:lo|la) ' + J);   // «luego de salir el 24…» pide lo que vino después
-  return h('\\b(?:lo|la) ' + J) || h('\\b(?:lo|la) (?:h?an? |hayan? )?(?:trajo|trajeron|trae|traen|traido)\\b')
+  return h('\\btraer(?:ia|ian|a|an)? (?:al|a el) (?:numero )?' + nn) || h('(?<!con )\\bquien(?:es)? (?:\\w+ ){0,3}jal\\w* (?:al|a el) (?:numero )?' + nn) || h('\\b(?:lo|la) ' + J) || h('\\b(?:lo|la) (?:h?an? |hayan? )?(?:trajo|trajeron|trae|traen|traido)\\b')
     || /\banteriormente\b|\bdias? (?:de )?antes\b|\bdia anterior\b|\bprevio\b/.test(t)
     || h('\\bsal\\w+ (?:un dia |primero )?(?:y |que |y que )(?:al (?:otro dia|dia siguiente|dia despues) |a el otro dia |el (?:otro dia|dia siguiente) |despues |luego |un dia despues )?(?:que )?(?:' + J + '|(?:trajo|trajeron|trae|traen)\\b) ' + NN)
     || h('\\bsal\\w+ (?:un dia |primero )?(?:y |que |y que )(?:al (?:otro dia|dia siguiente|dia despues) |a el otro dia |el (?:otro dia|dia siguiente) |despues |luego |un dia despues )(?:que )?' + V + ' ' + NN)
@@ -1224,15 +1274,39 @@ function leerJalones(t0){
   const cant = !/\bnumeros\b|\bcuales\b|\blos (?:que|jalad)/.test(t) && /\bnumero\b|\bcual\b|\bel que\b/.test(t) ? 1 : null;
   return { t: t.replace(/\s+/g, ' '), cant, jl: { dist: dist ? dist.k : 0, veces: veces ? veces.k : 2, dicho: !!veces, min: dist ? dist.min : veces ? veces.min : true, inv, dia: esDia } };
 }
+// Todas las maneras de decir que un número atrae a otro se vuelven "jalar"; y las de andar juntos, "salen juntos"
+const PNUM = '(?:\\d{1,2}|(?:doble |cero )?(?:cero|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci\\w+|veint\\w+|(?:treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa)(?: y \\w+)?))\\b';
+function sinonimos(t){
+  const FIN = '(aria|arian|ara|aran|aba|aban|ado|ados|ada|adas|ando|aron|an|ar|en|a|e|o)', con = x => x;
+  t = t.replace(/\b(?:desde )?(?:hace |de )(un|una|dos|tres|cuatro|cinco|seis|\d{1,2}) (mes|meses|semanas?|dias) (?:para|pa|hasta|a) (?:aca|la fecha|hoy|ahora)\b/g, 'en los ultimos $1 $2');
+  // siempre significan atraer
+  t = t.replace(/\batra(yendo|eran|era|erian|eria|er|en|e|iga|igan|jera|jeran|jeron|jo|ian|ia|idos|idas|ido|ida)\b/g, (x, e) => 'jal' + ({ yendo: 'ando', eran: 'aran', era: 'ara', erian: 'arian', eria: 'aria', er: 'ar', en: 'an', e: 'a', iga: 'e', igan: 'en', jera: 'ara', jeran: 'aran', jeron: 'aron', jo: 'o', ian: 'aban', ia: 'aba', idos: 'ados', idas: 'adas', ido: 'ado', ida: 'ada' })[e])
+    .replace(new RegExp('\\b(?:hal|arrastr|enganch|magnetiz|iman)' + FIN + '\\b', 'g'), 'jal$1');
+  // solo cuando la pregunta relaciona un número con otro: "¿qué número llama el 24?", "el 24 ¿a quién tira?"
+  const DUD = '(?:tir|llam|invit|amarr|empuj|provoc|busc|sac|bot|acerc|chup|carg|mand|apunt|anunci|gener|convoc|conect|suelt|solt|despert|activ|dispar|marc|pescan?|pesc|agarr|enlaz|encaden|recog|contagi|lanz)', IRR = '(pide|piden|pedir|pidio|pidieron|pediria|pedira|producir|produjeron|producira|produce|producen|produjo|produciria|da|dan|dar|daria|darian|dara|daran|dio|dieron|saca|sacan|suelta|sueltan|propone|ofrece|ofrecen|recibe|reciben|escoge|quiere|desea)', INT = '(?:que|cual|cuales|quien|quienes|numeros?)', AL = '(?:a el |al |a |el |numero |el numero |al numero )?';
+  const rel = V => new RegExp('\\b' + INT + ' (?:\\w+ ){0,3}?' + V + ' ' + AL + PNUM).test(t) || new RegExp('(?:^|\\b(?:el|al|numero|y|ese) )' + PNUM + ' (?:\\w+ ){0,2}?' + INT + ' (?:\\w+ ){0,3}?' + V + '\\b').test(t);
+  if (!/sin salir|\bse dan?\b|cuant[ao]s? veces|cuando|\bpal(?:e|es|et|ets)\b/.test(t)) {
+    if (rel(DUD + FIN)) t = t.replace(new RegExp('\\b' + DUD + FIN + '\\b', 'g'), 'jal$1');
+    if (rel(IRR)) t = t.replace(new RegExp('\\b' + IRR + '\\b(?= |$|\\?)', 'g'), (x, v) => /^(?:piden|producen|dan|sacan|sueltan|ofrecen|reciben)$/.test(v) ? 'jalan' : /^(?:pidio|produjo|dio)$/.test(v) ? 'jalo' : /(?:ieron|jeron)$/.test(v) ? 'jalaron' : /r$/.test(v) ? 'jalar' : /ria|rian|ra|ran/.test(v) ? 'jalaria' : 'jala');
+  }
+  // "cuáles andan juntos", "cuáles llegan en pareja", "cuáles se atraen entre ellos"
+  if (!new RegExp('\\b(?:el|al|del|numero|con|y) ' + PNUM).test(t)) {
+    t = t.replace(/\bse (?:h?an? )?(?:jal|llam|busc|junt|combin|acompan|emparej|empat|un|amarr|enlaz|conect|relacion|persig|persiguen|siguen|quier|pertenec|entiend|llev)\w*(?: (?:entre (?:ellos|si)|el uno al otro|uno con otro|uno al otro|mutuamente|bien))?(?: junt[oa]s)?\b/g, 'salen juntos')
+      .replace(/\b(?:andan|andaban|andaron|llegan|llegaron|llegado|vienen|vinieron|venido|viven|estan|caminan|van|fueron|caen|cayeron|caido|corren|juegan|pegan|pegaron|aparecen|aparecieron|entran|entraron|bajan|bajaron|tocan|tocaron|suenan|viajan|son|quedan|quedaron|marchan|pasan|dan|dieron|ganan|ganaron|salen|salieron|salido) (?:siempre |mas |casi siempre |muchas veces |mucho )?(?:junt[oa]s|pegad[oa]s|pegaditos|juntitos|unid[oa]s|amarrad[oa]s|emparejad[oa]s|acompanad[oa]s|combinad[oa]s|enlazad[oa]s|relacionad[oa]s|casad[oa]s|abrazad[oa]s|de la mano|en pareja|en parejas|a la par|en combo|en dupla|en duo|companeros|inseparables|pareja|parejas|hermanos)\b/g, 'salen juntos')
+      .replace(/\bhacen (?:buena |mas )?(?:pareja|combinacion|juego|liga|dupla)s?\b|\btienen (?:mas )?(?:relacion|union|conexion|afinidad)\b/g, 'salen juntos');
+  }
+  return t.replace(/\s+/g, ' ');
+}
 function entenderLocal(q, hoy){
   const llano = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   let t = llano(q), m;
   const p = { tipo: null, modo: 'sig', minimo: 2, posicion: null, desde: null, hasta: null, numero: null, numero2: null, cantidad: null, diaSemana: null, diasSem: [], tanda: null, sorteos: [], dia: null, inverso: false, distintas: false };
   const f = { tipo: true, periodo: true };   // qué dijo la pregunta (lo demás se puede heredar de la anterior)
   const seguimiento = /^[^a-z0-9]*(?:y|pero|ahora|entonces|de es[oa]s|de est[oa]s)\b/.test(t);
+  t = sinonimos(t);
   // 0) Maneras de decir lo mismo: "es que más ha salido", "ha caído más", "se da más"… = "más sale"
-  t = t.replace(/\b(es|fue) que\b/g, ' ').replace(/\bmas (?:se )?(?:h?an? )(?:salido|caido|dado|repetido|coincidido|jugado|tirado)\b|\b(?:se )?(?:h?an? )(?:salido|caido|dado|coincidido|jugado) mas\b(?! de)|\b(?:mas )?se dan? mas\b(?! de)|\bmas se dan?\b|\bmas (?:coinciden?|caen?|cayo|cayeron)\b|\b(?:coinciden?|caen?|cayo|cayeron) mas\b(?! de)/g, ' mas sale ').replace(/\bse h?an? repetido mas\b(?! de)/g, ' se repite mas ');
-  if (/junt|coincid|mismo dia|mas sale/.test(t) && /\b(?:dos|2) numeros\b/.test(t) && !/para (?:hoy|manana)|\bdame\b/.test(t)) t = t.replace(/\b(?:los |cuales |que )?(?:dos|2) numeros\b/g, ' pareja de numeros juntos ');
+  t = t.replace(/\b(es|fue) que\b/g, ' ').replace(/\bmas (?:se )?(?:h?an? )(?:salido|caido|dado|repetido|coincidido|jugado|tirado)\b|\b(?:se )?(?:h?an? )(?:salido|caido|dado|coincidido|jugado) mas\b(?! de)|\b(?:mas )?se dan? mas\b(?! de)|\bmas se dan?\b|\bmas (?:coinciden?|caen?|cayo|cayeron)\b|\b(?:coinciden?|caen?|cayo|cayeron) mas\b(?! de)/g, ' mas sale ').replace(/\b(?:h?an? )(?:caido|dado|coincidido|jugado) mas\b(?= (?:en|desde|durante|segun)\b)/g, ' mas sale ').replace(/\bse h?an? repetido mas\b(?! de)/g, ' se repite mas ');
+  if (/junt|coincid|mismo dia|mas sale/.test(t) && /\b(?:dos|2) numeros\b/.test(t) && !/para (?:hoy|manana)|\bdame\b|\ba salir\b/.test(t) && !(/\blos (?:dos|2) numeros\b/.test(t) && !/junt|coincid|mismo dia/.test(t))) t = t.replace(/\b(?:los |cuales |que )?(?:dos|2) numeros\b/g, ' pareja de numeros juntos ');
   t = t.replace(/\s+/g, ' ');
   // 1) Loterías que nombró
   t = t.replace(/\b(?:new york|nueva york|nueva yol)\b/g, 'ny').replace(/\bny (?:de )?(?:la )?(?:dia|medio dia|mediodia)\b/g, 'ny tarde').replace(/\bflorida (?:de )?(?:la )?tarde\b/g, 'florida dia')
@@ -1253,14 +1327,15 @@ function entenderLocal(q, hoy){
   const D = { treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90 }, uni = U.slice(1, 10).join('|');
   const valor = w => { let x; if ((x = w.match(/^cero (\w+)$/))) return p2(U.indexOf(x[1])); if ((x = w.match(/^(\w+) y (\w+)$/))) return String(D[x[1]] + U.indexOf(x[2])); return w in D ? String(D[w]) : String(U.indexOf(w)); };
   const PALABRA = `(?:cero (?:${uni})|(?:${Object.keys(D).join('|')})(?: y (?:${uni}))?|${U.slice().reverse().join('|')})`;
-  t = t.replace(new RegExp(`\\b(el|del|al|numero|con el)\\s+(${PALABRA})\\b`, 'g'), (x, a, w) => a + ' ' + p2(valor(w)))
+  t = t.replace(new RegExp(`\\b(el|del|al|numero|con el)\\s+(${PALABRA})\\b(?! (?:veces|ocasiones|numeros|distint|diferent))`, 'g'), (x, a, w) => a + ' ' + p2(valor(w)))
     .replace(new RegExp(`\\b(${PALABRA})(?=\\s+(?:lunes|martes|miercoles|jueves|viernes|sabados?|domingos?|mes|meses|dias|semanas|veces|coincidencias|posiciones|que mas|numeros)\\b)`, 'g'), (x, w) => +valor(w))
     .replace(new RegExp(`\\b(los|las|a partir de|al menos|minimo|mas de)\\s+(${PALABRA})\\b`, 'g'), (x, a, w) => a + ' ' + (+valor(w)));
   const JL = leerJalones(t); if (JL) t = JL.t;
   // 2b) Mismo día de la semana, semana por semana: "qué número repitió el mismo día cada semana", "los miércoles"
   const DS = ['domingo','lunes','martes','miercoles','jueves','viernes','sabado'], ds = '(?:' + DS.map(x => x + (/s$/.test(x) ? '' : 's?')).join('|') + ')';
   const quitaEjemplo = () => { const k = t.search(/\b(?:por )?ejemplo\b/); if (k > 20) t = t.slice(0, k); };   // lo que va después de "ejemplo" solo aclara
-  t = t.replace(/\bmismos dias\b/g, 'mismo dia'); const completo = t; quitaEjemplo();
+  t = t.replace(/\bmismos dias\b/g, 'mismo dia');
+  const completo = t; quitaEjemplo();
   // "2 martes de los 4": el primero es cuántas veces quiere; "los 4 martes" es solo cuántos trae el mes
   let nVeces = 0, totalDS = false; { const r = new RegExp('\\b(los |las |todos los |estos |esos |tiene |tuvo |trae |trajo |hay |son |fueron |mas de )?([1-5]) (' + ds + ')\\b', 'g');
     t = t.replace(r, (x, art, n, d) => { if (art === 'mas de ') { nVeces = nVeces || +n + 1; return d; } if (art) { totalDS = true; return 'los ' + d; } if (!nVeces) nVeces = +n; return d; });
@@ -1322,7 +1397,9 @@ function entenderLocal(q, hoy){
     else f.periodo = !!f.todo; }
   // 5) Mínimo, mismo día / día siguiente, posición
   if ((m = t.match(/(?:a partir de|minimo(?: de)?|al menos|mas de)\s+(\d+)(?:\s*(?:coincidencias?|vez|veces|repeticion(?:es)?))?|\b(\d+)\s*(?:coincidencias?|veces|repeticiones)(?:\s+o mas)?/))) { p.minimo = Math.max(1, +(m[1] || m[2]) + (/mas de/.test(m[0]) ? 1 : 0)); f.minimo = true; quitar(); }
-  if (/dia siguiente|otro dia|un dia despues|de un dia (?:para|a|al) otro|\bdespues\b|\bjal/.test(t)) { p.modo = 'sig'; f.modo = true; }
+  const los2dias = /mismo dia/.test(t) && /dia siguiente|otro dia|dia despues/.test(t);
+  if (/mismo dia/.test(t) && !los2dias && /\bjal/.test(t)) { p.modo = 'dia'; f.modo = true; }
+  else if (/dia siguiente|otro dia|un dia despues|de un dia (?:para|a|al) otro|\bdespues\b|\bjal/.test(t)) { p.modo = 'sig'; f.modo = true; }
   else if (/mismo dia|\bjunt[oa]s?\b|acompan|\bsal\w+ con\b|con otro|pareja/.test(t)) { p.modo = 'dia'; f.modo = true; }
   if (/\b(?:3|tres) (?:posiciones|premios)|\blas (?:3|tres)\b(?!\s*(?:que|mas))|todas las posiciones|cualquier posicion/.test(t)) { p.posicion = 'todas'; f.posicion = true; }
   else if (/\bprimera\b|\b1ra\b|\b1a\b|primer premio/.test(t)) { p.posicion = 'primera'; f.posicion = true; }
@@ -1335,7 +1412,7 @@ function entenderLocal(q, hoy){
   const esSuper = /super\s*-?\s*pal/.test(t), esPale = /\bpal(?:es?|ets?|lets?)\b/.test(t.replace(/super\s*-?\s*pal\w*/g, ' ')), esTrip = /triplet/.test(t);
   p.distintas = /(?:distint|diferent)\w*\s+(?:loteri|sorteo)|varias loterias/.test(t);
   f.conEl = /\bcon (?:el|ese|este)\b/.test(t) && !p.numero; f.jala = /\bjal/.test(t);
-  const conEllos = /\by (?:con )?(?:cuales?|quienes|que) (?:numeros? )?(?:mas )?sal\w+(?: (?:con|junt)|\s*$|\s*[?.])|con (?:ell[oa]s|es[oa]s|est[oa]s|cada uno)|(?:cuales?|que numeros?|quienes) (?:mas )?(?:sal\w+|se repi\w+|cay\w+|vin\w+) (?:junt|con)|cuales? jal/.test(t);
+  const conEllos = /\by (?:con )?(?:cuales?|quien(?:es)?|que) (?:numeros? )?(?:mas )?sal\w+(?: (?:con|junt)|\s*$|\s*[?.])|con (?:ell[oa]s|es[oa]s|est[oa]s|cada uno)|(?:cuales?|que numeros?|quienes) (?:mas )?(?:sal\w+|se repi\w+|cay\w+|vin\w+) (?:junt|con)|cuales? jal/.test(t);
   const masSale = /mas (?:se (?:ha |han )?)?(?:sal|repet|repit|cae|cay|frecuen|veces)|(?:sal\w+|repit\w+|repet\w+) mas\b|frecuen|repetid/.test(t);
   if (/\b(?:antier|anteayer|antes de ayer)\b/.test(t)) p.dia = sumarDia(hoy, -2); else if (/\bayer\b/.test(t)) p.dia = 'ayer'; else if (/(?:salio|salieron|salido|cayo|cayeron|resultados?|jugaron)[^?]*\bhoy\b/.test(t)) p.dia = 'hoy';
   if (doble) p.tipo = 'doble'; else if (semanal) p.tipo = 'semanal';
@@ -1343,7 +1420,7 @@ function entenderLocal(q, hoy){
   else if (p.dia || /podri|saldr|va a salir|van a salir|para hoy|salir hoy|para manana/.test(t)) { p.tipo = 'ayer_hoy'; p.dia = p.dia || 'ayer'; }
   else if (/atrasad|mas tiempo|sin salir|no (?:ha|han) salido|no sale/.test(t)) p.tipo = 'atrasados';
   else if (/\bmenos\b/.test(t) && /sal|repet|repit|frecuen/.test(t)) p.tipo = 'menos';
-  else if (!p.numero && conEllos && (p.cantidad || /con (?:ell[oa]s|es[oa]s|est[oa]s|cada uno)|mas fuerte/.test(t) || masSale)) p.tipo = 'top_con';
+  else if (!p.numero && conEllos && (p.cantidad || /con (?:ell[oa]s|es[oa]s|est[oa]s|cada uno)|mas fuerte/.test(t) || masSale && /\by\b/.test(t))) p.tipo = 'top_con';
   else if (!p.numero && /mas jalad|jalados? por mas|mas jala|jala\w* mas/.test(t)) p.tipo = 'mas_jalados';
   else if (p.numero && /\bjal|con el|despues|dia siguiente|otro dia|acompan|\bsal\w+ con|repit\w+ con|junt/.test(t)) { p.tipo = 'jalados_de'; p.inverso = /\bjal\w*\s+(?:mas )?al\s+(?:numero )?\d|quien(?:es)? (?:mas )?jal|\d+\s+(?:es|fue|ha sido|sale|salio)\s+jalado|quien(?:es)? lo jal/.test(t); }
   else if (p.numero && /cuant[ao]s? veces|cuando|ultima vez|fechas?|cuant[oa]s dias|ha salido|\bsalio\b|donde/.test(t)) p.tipo = 'numero';
@@ -1353,29 +1430,45 @@ function entenderLocal(q, hoy){
   else { f.tipo = false; p.tipo = p.numero ? 'jalados_de' : 'fuertes'; }
   // Probabilidad para un día: "el más probable para este jueves"
   // «qué número jala al 58 para saberlo antes de que salga»: pide quién lo jala, no las señales del 58
-  const pideJalador = p.numero && new RegExp('\\b(?:lo|la) (?:h?an? )?jal|\\bjal\\w* (?:al|a el|a) (?:numero )?0?' + (+p.numero) + '\\b|\\bjal(?:an|aron) (?:el )?0?' + (+p.numero) + '\\b').test(t);
-  const prob = !pideJalador && !esPale && !esSuper && !esTrip && !/\bayer\b|antier|anteayer/.test(completo) && /probab|pronostic|predic|candidat|recomiend|recomend|que (?:numero )?(?:juego|tiro|apuesto|le pongo|le meto|jugamos)|podri|saldr|\bva(?:n)? a (?:salir|caer|tirar)|pued[ea]n? (?:salir|caer)|posib\w* (?:de |a |que )?(?:sal|ca)|(?:para|pa) (?:jugar|hoy|manana|este|el (?:lunes|martes|mier|juev|vier|sab|dom))/.test(completo);
+  // «¿qué podría venir con el 86?», «si sale el 86 qué puede salir»: pide los compañeros, no las señales del 86
+  const nR = '(?:el |al |del |numero |el numero |al numero )?0?' + (+p.numero) + '\\b', tR = x => new RegExp(x.replace(/N/g, nR)).test(completo), otroR = /\b(?:que|cual|cuales|quien|quienes|numeros?|dame|dime)\b/.test(completo);
+  const pideOtro = !!p.numero && !esPale && !esSuper && !esTrip && (tR('\\b(?:con|tras|junto(?: a| con)?|al lado de|pegado a?|para) N') && !tR('\\bpara N (?:hoy|manana|este|el)') && !tR('\\b(?:terminad|empie|comien)\\w* (?:en|con|por) N') || /\bcon (?:que|cual|cuales|quien|quienes)\b/.test(completo)
+    || tR('\\b(?:despues|detras|atras|luego|seguido) (?:de que |de |del )?(?:sal\\w+ |cae\\w* |cay\\w+ )?N') || (/\b(?:que|cual|cuales|quien|quienes)\b/.test(completo.replace(/\b(?:cada vez|siempre|ya|para|el|los) que\b/g, '')) || otroR && !/\bcuando\b/.test(completo)) && tR('\\b(?:si|cuando|cada vez que|al|siempre que|como|ya que) (?:\\w+ ){0,3}?(?:sal\\w+|cae|cay\\w+|caiga|viene|vino|venga|da|dio|toca|toco) (?:hoy |ayer |ya )?N')
+    || otroR && tR('(?:^|\\b(?:hoy|ayer|ya|anoche|que) )(?:sal(?:io|ido)|cayo|vino|dio|toco|jugo) (?:hoy |ayer |ya |anoche )?N (?:\\w+ ){0,3}?(?:que|cual|cuales|quien)\\b') || otroR && tR('N (?:salio|cayo|vino|dio) (?:hoy |ayer |ya |anoche )?(?:\\w+ ){0,2}?(?:que|cual|cuales|quien)\\b')
+    || otroR && /\b(?:pongo|poner|pega\w*|trae\w*|traig\w*|acompan\w*|combin\w*|juntar\w*|parejas?|relacion\w*|compan\w*|sigue|siguen|amarr\w*|busca) /.test(completo + ' ')  && !tR('\\bpega N (?:hoy|manana)'));
+  const pideJalador = p.numero && /\bjal(?!adera)/.test(t) && !esPale && !esSuper && !esTrip;
+  const futuro = !/\bayer\b|antier|anteayer/.test(completo) && (/probab|pronostic|predic|(?<!\bv[ou]\w+ )\ba salir\b|candidat|recomiend|recomend|que (?:numero )?(?:juego|tiro|apuesto|le pongo|le meto|jugamos)|podri|saldr|vendr|caer[ia]|\bva(?:n)? a (?:salir|caer|tirar|venir|dar|tocar|jugar)|pued[ea]n? (?:salir|caer|venir|dar|tocar)|\bvienen? (?:hoy|manana|esta noche)|\btocan? (?:hoy|manana)|posib\w* (?:de |a |que )?(?:sal|ca)|(?:para|pa) (?:jugar|hoy|manana|este|el (?:lunes|martes|mier|juev|vier|sab|dom))/.test(completo)
+    || !p.numero && /\b(?:hoy|manana)\b/.test(completo) && !/\b(?:salio|salieron|salido|cayo|cayeron|jalo|jalaron)\b|resultado/.test(completo) && /pued[eo]n?\b[^?]*\b(?:salir|caer|jalar|jugar|ser jalad)|\bjal(?:a|an|ar)\b|\bjugar\b/.test(completo));
+  // «¿cuál súper palé puede salir hoy?» = los números más fuertes para hoy, puestos en súper palé (o palé, o tripleta)
+  const combo = (esPale || esSuper || esTrip) && (futuro || (/\b(?:hoy|manana)\b/.test(completo) || /\b(?:juego|jugar|jugamos|meto|tiro|apuesto)\b/.test(completo)) && !/\b(?:salio|salieron|salido|sali[oa]|cayo|cayeron|jugo|jugaron)\b|resultado|\bayer\b/.test(completo)) ? (esSuper ? 'super' : esPale ? 'pale' : 'tripleta') : null;
+  const prob = !!combo || futuro && !pideJalador && !pideOtro && !esPale && !esSuper && !esTrip;
   // Preguntas sobre un número: con quién sale, qué trae, quién lo trae, cuánto lleva sin salir
   let fijo = false;
   if (p.numero && !prob && !esPale && !esSuper && !esTrip && !doble && !compara && !nVeces && !/empiez|empez|comienz|termin|acab|jaladera|\bpadres?\b|\bhijos?\b|\bciclos?\b|\btabla\b|pendiente|mism[oa]s? (?:sorteo|loteria|tanda)|(?:sorteo|loteria|dias?) (?:de la semana )?(?:mas )?(?:sale|es)|dia de (?:la )?semana|en (?:que|cual) (?:sorteo|loteria|mes|posicion)|que mes|cada cuant|racha/.test(t) && !distancia && !hayDS) {
     const nn = '0?' + String(+p.numero), N = '(?:el |al |del |numero )?' + nn + '\\b', tiene = r => new RegExp(r.replace(/N/g, N)).test(t), otra = /\b(?:que|cual|cuales|quien|quienes|a quien|numeros?)\b/.test(t);
     const pon = (modo, inv) => { p.tipo = 'jalados_de'; p.modo = modo; p.inverso = inv; f.modo = true; f.tipo = true; fijo = true; p.dia = null; };
     if (/sin salir|\bno (?:ha |a )?(?:sale|salido|salio|cae)/.test(t) && /cuant|desde|tiempo|dias|\blleva\b|\btiene\b/.test(t)) { p.tipo = 'libre'; p.q = limpiarQ({ grupo: ['numero'], contar: 'sin_salir' }); p.dia = null; f.tipo = true; fijo = true; }
-    else if (tiene('\\b(?:quien(?:es)?|cual(?:es)?|que|numeros?|que numeros?) (?:es |son )?(?:mas |lo |los que |el que )?(?:jal|tra)\\w* (?:mas )?al ' + nn) || tiene('(?:antes|dia anterior|dia antes) (?:de |del |a |al |de que )?(?:sal\\w+ |salga )?N') || quienJalo(t, nn) || p.inverso && !/\ba (?:quien|cual)/.test(t)) pon('sig', true);
+    else if (tiene('\\b(?:quien(?:es)?|cual(?:es)?|que|numeros?|que numeros?) (?:es |son )?(?:mas |lo |los que |el que )?(?:jal|tra)\\w* (?:mas )?al ' + nn) || tiene('(?:antes|dia anterior|dia antes) (?:de |del |a |al |de que )?(?:sal\\w+ |salga )?N') || quienJalo(t, nn) || p.inverso && !/\b(?:a|con) (?:quien|cual)/.test(t)) pon('sig', true);
     else if (otra && /(?:otro dia|dia siguiente|dia despues|despues|detras|luego|\bjal|\btra(?:e|en|jo|jeron|er)\b|\bviene\b)/.test(t) && !(f.modo && p.modo === 'dia')) pon('sig', false);
     else if (/\bcon (?:el |los |las )?(?:cual|cuales|que|quien|quienes|otros?|algun\w*)\b|\bacompan|\bcompan|\bpareja|\bcombin|\bjunt/.test(t) || otra && tiene('(?:\\bcon|coincid\\w*(?: con)?|mismo dia (?:que|con|de)|junto (?:al|a|con)) N')) pon('dia', false);
+    else if (pideOtro && !(seguimiento && completo.trim().split(/\s+/).length < 5)) { pon(/\bcon (?:el |numero )?0?\d/.test(t) ? 'dia' : 'sig', false); f.segura = true; }
     else if (/^\W*(?:busca\w*|dime|dame|ver|muestra\w*) (?:el |numero |el numero )?\d{1,2}(?: (?:en|de|este|los|las|del)\b[^?]*)?\W*$/.test(completo)) { p.tipo = 'numero'; f.tipo = true; fijo = true; }
   }
   // Tabla jaladera
   const temporal = /temporal/.test(t), jal = temporal || /jaladera|\bpadres?\b|\bhijos?\b|\bciclos?\b|\btabla\b/.test(t) || /pendiente/.test(t);
   if (jal) { p.tipo = 'jaladera'; p.dia = null; f.tipo = true; p.jal = temporal ? 'temporal' : p.numero ? 'hijos' : 'pendientes'; }
-  if (prob && !jal) {
+  if (prob && (!jal || combo)) {
+    p.combo = combo;
     p.tipo = 'probable'; p.dia = null; f.tipo = true; const h = new Date(hoy + 'T12:00:00Z').getUTCDay();
     if (hayDS) { const n = DS.findIndex(x => hayDS[0].replace(/s$/, '') === x.replace(/s$/, '')); let r = (n - h + 7) % 7; if (!r && /proxim|que viene/.test(completo)) r = 7; p.para = sumarDia(hoy, r); }
     else p.para = /\bmanana\b/.test(completo) ? sumarDia(hoy, 1) : hoy;
     // "dame 2 números", "un par", "el número más probable" (en singular = uno)
     const mc = completo.match(/\b(\d{1,2})\s+(?:sol[oa]s?\s+)?(?:numeros?|mas probables?|opciones|candidatos|probables)\b/);
-    if (mc && +mc[1] >= 1 && +mc[1] <= 50) { p.cantidad = +mc[1]; if (p.numero === p2(mc[1])) { p.numero = p.numero2; p.numero2 = null; f.numero = !!p.numero; } }
+    if (combo) {
+      const PN = ['', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'], mp = completo.match(/\b(\d{1,2}|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez) (?:super ?-?)? ?(?:pal\w*|triplet\w*)/), k = mp ? (/^\d/.test(mp[1]) ? +mp[1] : mp[1] === 'una' ? 1 : PN.indexOf(mp[1])) : 0;
+      if (k && /^\d/.test(mp[1]) && p.numero === p2(k)) { p.numero = p.numero2; p.numero2 = null; } if (/^\d+$/.test(p.numero || '') && !/\b(?:con|el|al|numero|y) (?:el |numero )?0?\d{1,2}\b/.test(completo)) p.numero = null;
+      p.cantidad = k ? Math.min(k, 20) : /\b(?:pales|palets|tripletas)\b|\bcuales\b/.test(completo) ? 5 : 1; p.numero2 = null; f.cantidad = true; f.numero = true; p.minimo = 2;
+    } else if (mc && +mc[1] >= 1 && +mc[1] <= 50) { p.cantidad = +mc[1]; if (p.numero === p2(mc[1])) { p.numero = p.numero2; p.numero2 = null; f.numero = !!p.numero; } }
     else if (/\bun par de numeros\b/.test(completo)) p.cantidad = 2;
     else if (!p.cantidad && !p.numero && !/\bnumeros\b|\bcuales\b|\blos\b/.test(completo) && /\bnumero\b|\bcual\b/.test(completo)) p.cantidad = 1;
   } else if (!jal && !doble && !fijo && p.numero && p.tipo === 'frecuencia' && /\bcon (?:cual|que|quien)/.test(t)) { p.tipo = 'jalados_de'; if (!f.modo) p.modo = 'dia'; }
@@ -1397,6 +1490,9 @@ function entenderLocal(q, hoy){
     p.tipo = 'jalones'; p.jl = JL.jl; p.modo = JL.jl.dia ? 'dia' : 'sig'; p.inverso = !JL.jl.inv; p.minimo = JL.jl.veces; p.numero = p.numero2 = p.dia = p.diaSemana = null; p.q = null; f.tipo = f.modo = f.minimo = f.numero = true;
     if (!p.cantidad && JL.cant) { p.cantidad = 1; f.cantidad = true; }
   }
+  if (p.tipo === 'jalados_de' && p.numero && (pideOtro || /\bjal(?!adera)/.test(completo))) f.segura = true;   // ya se sabe qué pide: una palabra rara no cambia nada
+  // «¿qué número atrae el 24?» sin decir el día: mismo día, día siguiente y la tabla jaladera
+  if (p.tipo === 'jalados_de' && p.numero && !p.numero2 && !p.cantidad && (/\bjal(?!adera)/.test(completo) || pideOtro && (futuro || /\btra(?:e|en|er|eria|erian|era|eran|ig|jo|jeron)|\bllega|\banda|\bcae|\bvino|\baparec|\batrap/.test(completo) || /\bviene|\bvenir|\bvendr|\bpong|\bponer|\bpega|\bjuego|\bjugar|recom|\bsigue|relacion|amarr|\b(?:si|cuando|cada vez que|siempre que) (?:\w+ ){0,3}(?:sal|cae|cay|caiga|vien|veng)/.test(completo))) && (los2dias || !/dia siguiente|otro dia|\bdespues\b|mismo dia|\bantes\b|anterior|\bluego\b|\bjunt|un dia/.test(completo))) { f.segura = true; p.ambos = (/\bjal/.test(llano(q)) || pideOtro && !tR('\\bcon N') && !/\bcon (?:que|cual|quien)/.test(completo)) && !los2dias ? 'sig' : 'dia'; p.modo = 'sig'; }
   f.nueva = f.tipo && (f.periodo || p.tipo === 'probable' || completo.trim().split(/\s+/).length > 7) && !seguimiento && !conEllos && !f.conEl;   // pregunta completa: no hereda nada
   // "solamente la mayor", "el de más salida", "el que más salió": quiere uno
   if (!p.cantidad && !/\bnumeros\b[^?]*\by (?:cual|con)/.test(completo)) {
@@ -1421,6 +1517,8 @@ function heredar(p, prev){
   if (p.tipo === 'semanal' && f.tipo && prev.tipo !== 'semanal' && !f.numero) { f.numero = true; if (!f.minimo) { p.minimo = 2; f.minimo = true; } }
   if (prev.tipo === 'probable' && (p.tipo === 'semanal' || !f.tipo) && (p.ds != null || /\bmanana\b|\bhoy\b/.test(p.txt || ''))) { p.tipo = 'probable'; const h = hoyRD(); p.para = p.ds != null ? sumarDia(h, (p.ds - new Date(h + 'T12:00:00Z').getUTCDay() + 7) % 7) : /manana/.test(p.txt) ? sumarDia(h, 1) : h; }
   if (p.tipo === 'probable' && !p.para) p.para = prev.para;
+  if (p.tipo === 'probable' && prev.tipo === 'probable' && !p.combo && prev.combo && !/\bnumeros?\b/.test(p.txt || '')) { p.combo = prev.combo; if (!f.cantidad) p.cantidad = prev.cantidad; }
+  if (p.tipo === 'jalados_de' && prev.ambos && !f.modo && !f.tipo) p.ambos = prev.ambos;
   if (p.tipo === 'jaladera' && !p.jal) p.jal = f.numero && prev.jal !== 'temporal' ? 'hijos' : prev.jal;
   if (p.tipo === 'jaladera' && f.tipo && prev.tipo !== 'jaladera') return Object.assign(p, { sorteos: [] });
   if (p.tipo === 'jaladera' && p.jal === 'pendientes') { p.numero = null; f.numero = true; }
@@ -1448,6 +1546,8 @@ function textoLocal(d){
     return enc + (d.aviso ? d.aviso + '\n' : '') + l.slice(0, d.pidio_solo_uno ? 1 : 5).map(x => x1(x) + '.').join('\n') + (d.total_de_casos > 1 ? `\nEn total hay ${d.total_de_casos} casos así.` : ''); }
   if (d.pidio_solo_uno) return `Del ${d.periodo} (${d.posicion}${d.sorteos_pedidos ? ', ' + d.sorteos_pedidos : ''}): ${d.tipo === 'jalados_de' ? `el que más salió ${d.inverso ? 'el día antes del' : d.modo === 'mismo día' ? 'el mismo día que el' : 'al día siguiente del'} ${d.numero} fue el ${d.respuesta.cual}` : `la respuesta es ${d.respuesta.cual}`}, con ${d.respuesta.cantidad} ${d.respuesta.unidad}.` + (d.empatados.length ? `\nEmpatados con la misma cantidad: ${d.empatados.join(', ')}.` : '');
   if (d.tipo === 'jaladera') return textoJal(d);
+  if (d.combo) { const m = d.prueba_con_dias_pasados; return `Para el ${d.para}, según tus datos: ${d.jugadas.map(j => j.numeros.join(' - ')).join('; ')}.\n${d.jugadas.length === 1 ? 'Señales: ' + d.jugadas[0].senales.join('. ') + '.\n' : ''}Le siguen: ${d.sugerencias_aparte.join(', ')}.` + (m.dias >= 5 ? `\nProbado con ${m.dias} días pasados: acertó el ${m.acierto_pct}%; uno cualquiera, el ${m.uno_cualquiera_pct}%. No es seguro.` : ''); }
+  if (d.atrae) { const l = a => a.length ? a.slice(0, 5).map(x => `${x.num} (${x.veces})`).join(', ') : 'ninguno', c = d.coinciden_tabla_y_temporal; return `Del ${d.periodo} (${d.posicion}). El ${d.numero} salió ${d.dias_que_salio} ${d.dias_que_salio === 1 ? 'día' : 'días'}.\nEl mismo día, ${d.veces_minimas} veces o más: ${l(d.mismo_dia)}.\n${d.dia_antes ? 'El día antes (los que lo jalan)' : 'Al día siguiente'}: ${l(d.dia_antes || d.dia_siguiente)}.\n${c.length ? 'Coinciden con la tabla de Jaladera: ' + c.map(x => x.num).join(', ') + '.' : 'Ninguno coincide con la tabla de Jaladera.'}`; }
   if (d.tipo === 'probable') { const m = d.prueba_con_dias_pasados, c = d.candidatos;
     return (d.numero ? `Para el ${d.para}, el ${d.numero} va en el puesto ${d.puesto} de 100. ${c[0].senales.length ? 'Señales: ' + c[0].senales.join(', ') + '.' : 'No junta ninguna señal.'}` : d.cuantos_pidio ? `Para el ${d.para}, ${d.cuantos_pidio === 1 ? 'el que más señales junta en tus datos es el' : 'los ' + d.cuantos_pidio + ' que más señales juntan en tus datos son:'} ${c.map(x => x.num).join(', ')}.` + (d.cuantos_pidio === 1 && c[0].senales.length ? `\nSeñales: ${c[0].senales.join(', ')}.` : '') + (d.sugerencias_aparte.length ? `\nLe siguen: ${d.sugerencias_aparte.join(', ')}.` : '')
       : `Para el ${d.para}, los que más señales juntan en tus datos son: ${c.slice(0, 10).map(x => x.num).join(', ')}.\nEl primero es el ${c[0].num}: salió ${c[0].veces_ese_dia_de_la_semana} de ${d.cuantos_de_ese_dia_hay} ${LOS(d.dia_de_la_semana).slice(4)} y ${c[0].dias_en_total} días en total.`)
@@ -1532,7 +1632,7 @@ async function preguntarIA(texto){
   let c;
   try {
     const crudo = entenderLocal(texto, hoyRD()), nw = texto.split(/\s+/).length, sigueY = previo && /^[^a-zá-ú0-9]*(?:y|pero|ahora|entonces)\s/i.test(texto);
-    const perdida = !crudo.f.tipo && nw > (previo ? 5 : crudo.numero ? 4 : 2) && !sigueY, rara = perdida || crudo.tipo !== 'jalones' && desconocidas(texto).length > 0 && nw > 4;
+    const perdida = !crudo.f.tipo && nw > (previo ? 5 : crudo.numero ? 4 : 2) && !sigueY, rara = perdida || crudo.tipo !== 'jalones' && desconocidas(texto).length > (crudo.f.segura || crudo.tipo === 'parejas' ? 2 : 0) && nw > 4;
     let params = heredar(crudo, previo || null);
     if (rara) {   // pregunta que la app no reconoce: la traduce la IA
       msg.texto = 'Pregunta nueva para mí. Pensando cómo buscarla…'; await pintado(); pintarMsg(msg, true); IA.protege = 0;
