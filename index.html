@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=55">
+<link rel="manifest" href="manifest.webmanifest?v=56">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -107,6 +107,9 @@
   .rb{align-items:flex-start} .rf{color:#3c4146;font-size:15px;text-align:right;line-height:1.4;white-space:nowrap} .rf b{color:#168a16} .res .fechas{padding:8px 14px 12px;color:#5a6168;border-top:1px solid #eceef0} .ra{display:flex;justify-content:space-between;padding:4px 0} .ra b{color:#2b2f33;font-variant-numeric:tabular-nums}
   .tras{display:inline-block;padding-left:12px;margin-bottom:6px}
   #periodo{width:116px;text-overflow:ellipsis}
+  details.info{margin:0 0 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02)} details.info>summary{list-style:none;cursor:pointer;padding:9px 12px;font-size:13.5px;color:var(--sub);display:flex;justify-content:space-between;align-items:center;gap:8px}
+  details.info>summary::-webkit-details-marker{display:none} details.info>summary::after{content:'›';font-size:20px;line-height:14px;transition:transform .15s} details.info[open]>summary::after{transform:rotate(90deg)}
+  details.info>*:not(summary){margin-left:12px;margin-right:12px} details.info>.card,details.info>.medida,details.info>.azar,details.info>.aviso{margin:0 8px 8px} details.info>.txt{padding-bottom:10px}
   .caja{flex:1;min-width:0;position:relative;display:flex} .caja textarea{width:100%;padding-right:48px}
   #btnAntes{position:absolute;right:5px;bottom:5px;width:38px;height:28px;padding:0;border:0;border-radius:9px;background:#2f7cf6;color:#fff;font-size:24px;font-weight:800;line-height:22px}
   #btnAntes:disabled{background:transparent;color:var(--sub);opacity:.45}
@@ -468,9 +471,9 @@ function lista(items, etiquetaFecha, dia){
 }
 function cajaAzar(real, azar, esperado){
   const tReal = real.lista[0] ? real.lista[0][1].n : 0, tAzar = azar.lista[0] ? azar.lista[0][1].n : 0;
-  return `<div class="azar">Por puro azar, una combinación cualquiera saldría ≈ <b>${esperado.toFixed(esperado<1?2:1)}</b> veces en este período.
+  return `<details class="info"><summary>🎲 Comparado con el azar</summary><div class="azar">Por puro azar, una combinación cualquiera saldría ≈ <b>${esperado.toFixed(esperado<1?2:1)}</b> veces en este período.
     El primer lugar con <b>tus datos reales</b>: <b>${tReal}</b> · con <b>números inventados al azar</b>: <b>${tAzar}</b>.
-    ${tReal <= tAzar * 1.25 ? 'Lo que ves aquí es lo mismo que produce el azar.' : 'Hay una diferencia; vuelve a abrir la pestaña para repetir la prueba.'}</div>`;
+    ${tReal <= tAzar * 1.25 ? 'Lo que ves aquí es lo mismo que produce el azar.' : 'Hay una diferencia; vuelve a abrir la pestaña para repetir la prueba.'}</div></details>`;
 }
 
 // ===== Buscador de Mismo día, Palé y Super palé =====
@@ -584,7 +587,20 @@ function redes(dias, modo, minimo){
     .sort((u, v) => v.cuantos - u.cuantos || v.total - u.total);
   return { jalados: orden(jalado), jaladores: orden(jala) };
 }
+// Pidió uno solo: ese va de primero; los empatados, aparte; y los que siguen, recogidos
+const UNO = ['frecuencia', 'jalados_de', 'parejas', 'pale', 'super', 'tripleta', 'libre', 'menos', 'atrasados'];
 function calcularIA(p){
+  if (p.cantidad !== 1 || !UNO.includes(p.tipo) || p.tipo === 'libre' && (p.q || {}).por) return calcularTodo(p);
+  const c = calcularTodo({ ...p, cantidad: 12, minimo: p.f && p.f.minimo ? p.minimo : 1 }), t = document.createElement('template'); t.innerHTML = c.html; const cs = [...t.content.querySelectorAll('.card')]; if (!cs.length) return c;
+  const val = x => x.querySelector('.cnt').firstChild.data.trim(), v = val(cs[0]), emp = cs.slice(1).filter(x => val(x) === v), sig = cs.slice(1).filter(x => val(x) !== v).slice(0, 5), caja = cs[0].parentNode, nums = x => [...x.querySelectorAll('.row .ball')].map(b => b.textContent).join('-') || x.querySelector('.combo').textContent.trim();
+  cs.slice(1).forEach(x => x.remove()); [...t.content.querySelectorAll('.tarjetas p.exp')].forEach(x => x.remove()); cs[0].classList.add('open');
+  const bloque = (tit, l) => { if (!l.length) return; const d = document.createElement('details'); d.className = 'info'; d.innerHTML = `<summary>${tit}</summary>`; l.forEach(x => { x.classList.remove('open'); d.append(x); }); caja.append(d); };
+  bloque(`🤝 ${emp.length === 1 ? 'Hay 1 empatado' : 'Hay ' + emp.length + (emp.length === 11 ? ' o más' : '') + ' empatados'} con la misma cantidad`, emp); bloque('💡 Ver los que siguen', sig);
+  const u = cs[0].querySelector('.cnt small').textContent.trim();
+  c.datos = { ...c.datos, pidio_solo_uno: true, respuesta: { cual: p.tipo === 'jalados_de' ? nums(cs[0]).split('-')[p.inverso ? 0 : 1] : nums(cs[0]), cantidad: v, unidad: u }, empatados: emp.map(x => p.tipo === 'jalados_de' ? nums(x).split('-')[p.inverso ? 0 : 1] : nums(x)), nota: 'Pidió solo uno: contesta con "respuesta" en una o dos líneas y di si hay empatados. No enumeres los demás.' };
+  c.html = t.innerHTML; return c;
+}
+function calcularTodo(p){
   if (p.tipo === 'jaladera') return calcularJal(p);
   if (p.tipo === 'probable') return calcularProbable(p);
   if (p.tipo === 'libre') p.q = limpiarQ(p.q);
@@ -806,8 +822,8 @@ const UNID = { veces: ['vez', 'veces'], dias: ['día', 'días'], promedio: ['dí
 // Dice en palabras qué se buscó, para que se vea si entendió bien la pregunta
 const enSorteos = p => !p.sorteos || !p.sorteos.length ? '' : (p.tanda ? ', solo sorteos de ' + (p.tanda === 'noche' ? 'noche' : 'día y tarde') + ': ' : ', en ') + p.sorteos.join(', ');
 function describirP(p){
-  const T = { frecuencia: 'los números que más salieron', jalados_de: p.inverso ? 'números que salieron el día antes del ' + p.numero : 'números que salieron ' + (p.modo === 'dia' ? 'el mismo día que' : 'al día siguiente de') + ' el ' + p.numero, mas_jalados: 'los números más jalados', ayer_hoy: 'los resultados de un día y qué números salieron después', parejas: 'parejas de números ' + (p.modo === 'dia' ? 'el mismo día' : 'de un día para otro'),
-    top_con: 'los que más salieron y con quién', fuertes: 'resumen de los números más fuertes', pale: 'palés repetidos', super: 'super palés repetidos', pale_super: 'palés y super palés repetidos', tripleta: 'tripletas repetidas', numero: 'cuándo salió el ' + p.numero, menos: 'los que menos salieron', atrasados: 'los que llevan más tiempo sin salir', probable: (p.numero ? 'qué señales tiene el ' + p.numero : p.cantidad === 1 ? 'el número con más señales en tus datos' : p.cantidad ? 'los ' + p.cantidad + ' números con más señales en tus datos' : 'los números con más señales en tus datos') + ' para el ' + (p.para ? NDIA[new Date(p.para + 'T12:00:00Z').getUTCDay()] + ' ' + corta(p.para) : ''), semanal: 'números repetidos el mismo día de la semana', lista: (p.numero ? 'cuándo salió el ' + p.numero : 'todos los números que salieron') + (p.diasSem && p.diasSem.length ? ' ' + p.diasSem.map(x => LOS(NDIA[x])).join(' y ') : ''), doble: 'números que salieron dos veces en una misma fecha' };
+  const T = { frecuencia: p.cantidad === 1 ? 'el número que más salió' : 'los números que más salieron', jalados_de: (p.cantidad === 1 ? 'el que más salió ' : 'números que salieron ') + (p.inverso ? 'el día antes del ' : p.modo === 'dia' ? 'el mismo día que el ' : 'al día siguiente del ') + p.numero, mas_jalados: 'los números más jalados', ayer_hoy: 'los resultados de un día y qué números salieron después', parejas: 'parejas de números ' + (p.modo === 'dia' ? 'el mismo día' : 'de un día para otro'),
+    top_con: 'los que más salieron y con quién', fuertes: 'resumen de los números más fuertes', pale: p.cantidad === 1 ? 'el palé más repetido' : 'palés repetidos', super: p.cantidad === 1 ? 'el super palé más repetido' : 'super palés repetidos', pale_super: 'palés y super palés repetidos', tripleta: 'tripletas repetidas', numero: 'cuándo salió el ' + p.numero, menos: p.cantidad === 1 ? 'el que menos salió' : 'los que menos salieron', atrasados: 'los que llevan más tiempo sin salir', probable: (p.numero ? 'qué señales tiene el ' + p.numero : p.cantidad === 1 ? 'el número con más señales en tus datos' : p.cantidad ? 'los ' + p.cantidad + ' números con más señales en tus datos' : 'los números con más señales en tus datos') + ' para el ' + (p.para ? NDIA[new Date(p.para + 'T12:00:00Z').getUTCDay()] + ' ' + corta(p.para) : ''), semanal: 'números repetidos el mismo día de la semana', lista: (p.numero ? 'cuándo salió el ' + p.numero : 'todos los números que salieron') + (p.diasSem && p.diasSem.length ? ' ' + p.diasSem.map(x => LOS(NDIA[x])).join(' y ') : ''), doble: 'números que salieron dos veces en una misma fecha' };
   if (p.tipo === 'jaladera') return p.jal === 'temporal' ? 'jaladera temporal' + (p.numero ? ' del ' + p.numero : '') : p.jal === 'hijos' ? 'los hijos del ' + p.numero + ' en la tabla jaladera y cómo va su ciclo' : 'números pendientes de la tabla jaladera';
   if (p.tipo !== 'libre') return (T[p.tipo] || '') + (p.tipo === 'semanal' && p.diaSemana != null ? ', solo ' + LOS(NDIA[p.diaSemana]) : '') + enSorteos(p);
   const q = p.q, f = [], M = { veces: 'cuántas veces salió', dias: 'en cuántas fechas salió', promedio: 'cada cuántos días sale', sin_salir: 'cuántos días lleva sin salir', racha: 'racha más larga de días seguidos', repetidos: 'cuántos números repetidos hubo', loterias: 'en cuántas loterías distintas salió', distintos: 'cuántos números distintos salieron', max_sin_salir: 'lo más que duró sin salir' };
@@ -964,7 +980,8 @@ function medirJal(soloP){
   const v = { dia: mide('dia'), sig: mide('sig'), mes: { casos, bien, meses, pct: casos ? Math.round(bien / casos * 100) : null, azar: casos ? Math.round(azar / casos * 100) : null } };
   _med = { k, v }; return v;
 }
-const medida = (m, que) => m.casos < 5 ? `<div class="medida">📏 Todavía no hay historial suficiente para medir ${que}.</div>` : `<div class="medida">📏 <b>Medido con tus datos:</b> ${que}, se cumplió <b>${m.bien} de ${m.casos}</b> veces (<b>${m.pct}%</b>). Con un número cualquiera sería <b>${m.azar}%</b>. ${m.pct > m.azar + 5 ? 'Va por encima de lo normal en este historial; puede ser casualidad.' : m.pct < m.azar - 5 ? 'Va por debajo de lo normal.' : 'Es prácticamente lo mismo.'}</div>`;
+const medida = (m, que) => `<details class="info"><summary>📏 ${m.casos < 5 ? 'Cuánto acierta: faltan datos' : `Acierta ${m.pct}% · uno cualquiera ${m.azar}%`}</summary>${medidaTxt(m, que)}</details>`;
+const medidaTxt = (m, que) => m.casos < 5 ? `<div class="medida">📏 Todavía no hay historial suficiente para medir ${que}.</div>` : `<div class="medida">📏 <b>Medido con tus datos:</b> ${que}, se cumplió <b>${m.bien} de ${m.casos}</b> veces (<b>${m.pct}%</b>). Con un número cualquiera sería <b>${m.azar}%</b>. ${m.pct > m.azar + 5 ? 'Va por encima de lo normal en este historial; puede ser casualidad.' : m.pct < m.azar - 5 ? 'Va por debajo de lo normal.' : 'Es prácticamente lo mismo.'}</div>`;
 const LOTS = l => l.map(([f, z]) => `${corta(f)} · ${esc(z.join(', '))}`);
 function hijoHTML(h, c){
   const v = h.luego.length, est = !c.ini ? (h.antes.length ? ['gris', `Salió ${h.antes.length} ${h.antes.length === 1 ? 'día' : 'días'}`] : ['no', 'No ha salido']) : v > 1 ? ['si', `Salió y repitió: ${v} días`] : v ? ['si', 'Ya salió'] : ['no', 'PENDIENTE'];
@@ -1238,6 +1255,12 @@ function entenderLocal(q, hoy){
     if (p.tipo !== 'libre' && p.tipo !== 'lista' && /junt/.test(t) && /mism[oa] (?:sorteo|loteria)/.test(t)) p.tipo = 'pale';
   }
   f.nueva = f.tipo && (f.periodo || p.tipo === 'probable' || completo.trim().split(/\s+/).length > 7) && !seguimiento && !conEllos && !f.conEl;   // pregunta completa: no hereda nada
+  // "solamente la mayor", "el de más salida", "el que más salió": quiere uno
+  if (!p.cantidad && !/\bnumeros\b[^?]*\by (?:cual|con)/.test(completo)) {
+    const fijo = /\b(?:sol(?:o|amente)|nada mas|unicamente|dame|dime)\s+(?:el|la|al)\s+(?:numero\s+)?(?:de\s+|que\s+)?(?:mayor|mas)\b|\bla mayor cantidad\b|\bel (?:numero )?(?:de|con) (?:mas|mayor)\b/.test(completo);
+    const uno = /\bel (?:(?:numero|pale|super pale|superpale) )?(?:que )?(?:mas|menos)\b|\bcual (?:es|fue|ha sido) (?:el|la) (?:numero |pale |super pale |tripleta |pareja )?(?:que )?(?:mas|menos)\b|\b(?:que|cual) numero (?:es el que )?(?:mas|sale mas|salio mas|ha salido mas)\b|\bla (?:tripleta|pareja) (?:que )?mas\b/.test(completo) && !/\blos (?:que )?(?:numeros |pales )?(?:que )?mas\b|\bcuales\b/.test(completo);
+    if (fijo || uno) { p.cantidad = 1; f.cantidad = true; }
+  }
   p.f = f; p.txt = completo; p.ds = hayDS ? DS.findIndex(x => hayDS[0].replace(/s$/, '') === x.replace(/s$/, '')) : null;
   return p;
 }
@@ -1276,6 +1299,7 @@ function heredar(p, prev){
 }
 // Respuesta en palabras sin IA (por si la IA tarda o falla)
 function textoLocal(d){
+  if (d.pidio_solo_uno) return `Del ${d.periodo} (${d.posicion}${d.sorteos_pedidos ? ', ' + d.sorteos_pedidos : ''}): ${d.tipo === 'jalados_de' ? `el que más salió ${d.inverso ? 'el día antes del' : d.modo === 'mismo día' ? 'el mismo día que el' : 'al día siguiente del'} ${d.numero} fue el ${d.respuesta.cual}` : `la respuesta es ${d.respuesta.cual}`}, con ${d.respuesta.cantidad} ${d.respuesta.unidad}.` + (d.empatados.length ? `\nEmpatados con la misma cantidad: ${d.empatados.join(', ')}.` : '');
   if (d.tipo === 'jaladera') return textoJal(d);
   if (d.tipo === 'probable') { const m = d.prueba_con_dias_pasados, c = d.candidatos;
     return (d.numero ? `Para el ${d.para}, el ${d.numero} va en el puesto ${d.puesto} de 100. ${c[0].senales.length ? 'Señales: ' + c[0].senales.join(', ') + '.' : 'No junta ninguna señal.'}` : d.cuantos_pidio ? `Para el ${d.para}, ${d.cuantos_pidio === 1 ? 'el que más señales junta en tus datos es el' : 'los ' + d.cuantos_pidio + ' que más señales juntan en tus datos son:'} ${c.map(x => x.num).join(', ')}.` + (d.cuantos_pidio === 1 && c[0].senales.length ? `\nSeñales: ${c[0].senales.join(', ')}.` : '') + (d.sugerencias_aparte.length ? `\nLe siguen: ${d.sugerencias_aparte.join(', ')}.` : '')
@@ -1340,8 +1364,8 @@ async function reintentarIA(i){
   try {
     const p = await traducirIA(pr.texto, m.anterior); if (p.tipo === 'fuera') throw new Error('fuera');
     if (JSON.stringify([describirP(p), p.desde, p.hasta, p.numero]) === igual) throw new Error('igual');
-    const c = calcularIA(p); IA.ultimo = m.params = p; m.pensando = false; m.texto = textoLocal(c.datos); m.html = c.html; for (const [k, v] of IA.hechas) if (v === m) IA.hechas.delete(k); m.nota = '✓ Interpretada de nuevo. La IA está ampliando la explicación…'; pintarMsg(m, true); await explicarIA(m, pr.texto, m.anterior, c.datos);
-  } catch (e) { Object.assign(m, antes, { pensando: false, nota: e.message === 'igual' ? 'La IA la entendió igual. Prueba a decirla con otras palabras.' : e.message === 'fuera' ? 'Esa pregunta no se puede contestar con los resultados guardados.' : 'No pude consultar a la IA ahora. Prueba a decirla con otras palabras.' }); pintarMsg(m, true); }
+    const c = calcularIA(p); IA.ultimo = m.params = p; m.pensando = false; m.texto = textoLocal(c.datos); m.html = c.html; for (const [k, v] of IA.hechas) if (v === m) IA.hechas.delete(k); m.notaVis = false; m.nota = '✓ Interpretada de nuevo. La IA está ampliando la explicación…'; pintarMsg(m, true); await explicarIA(m, pr.texto, m.anterior, c.datos);
+  } catch (e) { Object.assign(m, antes, { pensando: false, notaVis: true, nota: e.message === 'igual' ? 'La IA la entendió igual. Prueba a decirla con otras palabras.' : e.message === 'fuera' ? 'Esa pregunta no se puede contestar con los resultados guardados.' : 'No pude consultar a la IA ahora. Prueba a decirla con otras palabras.' }); pintarMsg(m, true); }
 }
 async function preguntarIA(texto){
   texto = texto.trim(); if (!texto) return;
@@ -1494,15 +1518,17 @@ function decirTrozo(){
   u.onerror = () => { if (turno === LEE.turno) callar(); };
   speechSynthesis.speak(u);
 }
-const msgHTML = (m, i) => `<div class="msg ${m.yo ? 'yo' : m.err ? 'err' : 'ia'}${m.pensando ? ' pensando' : ''}" data-i="${i}"${m.yo ? '' : ' role="status"'}><div class="txt">${esc(m.texto).replace(/\n/g, '<br>')}</div>${m.html || ''}${m.yo ? '' : `<div class="nota">${esc(m.nota || '')}</div>`}${!m.yo && !m.pensando && 'speechSynthesis' in window ? `<button class="leer${LEE.msg === m && LEE.estado === 'habla' ? ' on' : ''}" data-leer="${i}">${textoLeer(m)}</button>${m.params && !m.err ? ` <button class="leer" data-otra="${i}">🤔 No es lo que pregunté</button>` : ''}` : ''}${m.yo ? `<div style="text-align:right"><button class="leer editar" data-editar="${i}">✏️ Editar</button></div>` : ''}</div>`;
+// El texto de la respuesta queda recogido cuando hay tarjetas; si solo hay texto, se ve
+const plegado = m => !m.yo && !m.pensando && !m.err && !!m.html;
+const msgHTML = (m, i) => `<div class="msg ${m.yo ? 'yo' : m.err ? 'err' : 'ia'}${m.pensando ? ' pensando' : ''}" data-i="${i}"${m.yo ? '' : ' role="status"'}>${plegado(m) ? `<details class="info exp1"${m.abierto ? ' open' : ''} data-exp="${i}"><summary>📝 Explicación</summary>` : ''}<div class="txt">${esc(m.texto).replace(/\n/g, '<br>')}</div>${plegado(m) ? (m.notaVis ? '' : `<div class="nota">${esc(m.nota || '')}</div>`) + '</details>' : ''}${m.html || ''}${m.yo || plegado(m) && !m.notaVis ? '' : `<div class="nota">${esc(m.nota || '')}</div>`}${!m.yo && !m.pensando && 'speechSynthesis' in window ? `<button class="leer${LEE.msg === m && LEE.estado === 'habla' ? ' on' : ''}" data-leer="${i}">${textoLeer(m)}</button>${m.params && !m.err ? ` <button class="leer" data-otra="${i}">🤔 No es lo que pregunté</button>` : ''}` : ''}${m.yo ? `<div style="text-align:right"><button class="leer editar" data-editar="${i}">✏️ Editar</button></div>` : ''}</div>`;
 function renderIA(){
-  let h = '<div class="aviso">La IA responde con <b>tus datos</b> y los compara con el azar. No adivina el futuro: cada sorteo es independiente.</div>';
+  let h = IA.ver >= 0 ? '' : '<details class="info"><summary>ℹ️ Cómo funciona la IA</summary><div class="aviso">La IA responde con <b>tus datos</b> y los compara con el azar. No adivina el futuro: cada sorteo es independiente.</div></details>';
   if (IA.ver < 0) h += '<p class="exp">Pregúntale lo que quieras sobre los números. Por ejemplo:</p><div class="ejemplos">' +
     EJEMPLOS.map(q => `<button data-q="${esc(q)}">${esc(q)}</button>`).join('') + '</div>';
   const i0 = IA.ver * 2, hayAntes = IA.ver < 0 ? nBusq() > 0 : IA.ver > 0;
   if (IA.ver >= 0) h += IA.msgs.slice(i0, i0 + 2).map((m, j) => msgHTML(m, i0 + j)).join('');
   if (IA.ver >= 0 && nBusq() > 1) h += `<div class="paginas"><button data-ir="-1" ${hayAntes ? '' : 'disabled'}>‹ Anterior</button><span>Búsqueda ${IA.ver + 1} de ${nBusq()}</span><button data-ir="1" ${IA.ver < nBusq() - 1 ? '' : 'disabled'}>Siguiente ›</button></div>`;
-  if (IA.ver >= 0) h += '<p class="voz">Sigue preguntando sobre lo mismo, por ejemplo: «los 3 que más salieron y cuáles salieron juntos con ellos», «¿y a partir de 3?», «¿y el 25?», «¿y en octubre?»</p>';
+  if (IA.ver >= 0) h += '<details class="info"><summary>💬 Ideas para seguir preguntando</summary><p class="voz">Sigue preguntando sobre lo mismo, por ejemplo: «los 3 que más salieron y cuáles salieron juntos con ellos», «¿y a partir de 3?», «¿y el 25?», «¿y en octubre?»</p></details>';
   if (VOZ.escuchando) h += '<p class="voz oyendo">🎙️ Te escucho. Busco cuando pases 2 segundos callado. ¿Ya terminaste? Toca 🎤.</p>';
   if (VOZ.aviso) h += `<p class="voz">${esc(VOZ.aviso)}</p>`;
   h += `<div class="preguntar"><div class="caja"><textarea id="inIA" rows="1" placeholder="${VOZ.escuchando ? 'Te escucho…' : 'Pregunta…'}"></textarea>${nBusq() ? `<button id="btnAntes" data-ir="-1" aria-label="Ver la búsqueda anterior" ${hayAntes ? '' : 'disabled'}>‹</button>` : ''}</div>
@@ -1511,6 +1537,14 @@ function renderIA(){
   return h;
 }
 
+// Junta los textos explicativos de cada pestaña en un solo "ℹ️ Información" que se abre al tocarlo
+const EXPLICA = /^(?:Contando |Parejas de números|El número amarillo|Dos números que|Primer premio de|Tres números que|Los tres números|Escribe un número \(|Números que salieron (?:el mismo|al día)|El padre cuenta|Números que se jalaron|Más intenso)/;
+let infoAbierta = false;
+function plegarTextos(M){
+  const l = [...M.querySelectorAll(':scope > p.exp, .buscador > p.exp')].filter(x => x.parentNode.className === 'buscador' || EXPLICA.test(x.textContent.trim())); if (!l.length) return;
+  const d = document.createElement('details'); d.className = 'info gen'; d.open = infoAbierta; d.innerHTML = '<summary>ℹ️ Información</summary>'; const pri = l.find(x => x.parentNode === M) || M.firstElementChild; M.insertBefore(d, pri === M.firstElementChild || pri.parentNode === M ? pri : M.firstElementChild); l.forEach(x => d.append(x));
+}
+document.addEventListener('toggle', e => { const t = e.target; if (!t.classList) return; if (t.classList.contains('gen')) infoAbierta = t.open; if (t.dataset && t.dataset.exp && IA.msgs[+t.dataset.exp]) IA.msgs[+t.dataset.exp].abierto = t.open; }, true);
 function render(soloCabecera){
   $('tabs').innerHTML = TABS.map(([id,n]) => `<button class="${id===tab?'on':''}" data-t="${id}">${n}</button>`).join('');
   if (estadoTxt) $('estado').textContent = estadoTxt;
@@ -1540,7 +1574,7 @@ function render(soloCabecera){
     return;
   }
   if (tab === 'tabla') {
-    const act = document.activeElement, enJal = act && act.id === 'inJal'; M.innerHTML = renderTabla(); if (enJal && $('inJal')) $('inJal').focus(); return; }
+    const act = document.activeElement, enJal = act && act.id === 'inJal'; M.innerHTML = renderTabla(); plegarTextos(M); if (enJal && $('inJal')) $('inJal').focus(); return; }
   if (!dias.size) { M.innerHTML = '<div class="vacio">No hay datos todavía. Ejecuta cargarHistorico() en el script.</div>'; return; }
   const azar = simular(dias);
   let h = posTxt;
@@ -1600,7 +1634,7 @@ function render(soloCabecera){
     }
     const mj = masJalados(dias, modo).slice(0, 20), mjAzar = masJalados(azar, modo);
     h += `<h3>${modo === 'dia' ? 'Números que más compañeros repiten' : 'Números jalados por más números distintos'}</h3>
-      <div class="azar">Con números inventados al azar, el primero de esta lista tendría <b>${mjAzar[0] ? mjAzar[0].jaladores.length : 0}</b> ${modo==='dia'?'compañeros':'jaladores'} repetidos. Si tus datos dan algo parecido, es casualidad.</div>`;
+      <details class="info"><summary>🎲 Comparado con el azar</summary><div class="azar">Con números inventados al azar, el primero de esta lista tendría <b>${mjAzar[0] ? mjAzar[0].jaladores.length : 0}</b> ${modo==='dia'?'compañeros':'jaladores'} repetidos. Si tus datos dan algo parecido, es casualidad.</div></details>`;
     h += mj.map((e, i) => `<div class="card"><div class="row"><span class="pos">${i+1}</span><span class="combo">${ball(e.b,1)}
       <span class="arrow">${modo==='dia'?'repite con':'jalado por'} ${e.jaladores.length} ${e.jaladores.length === 1 ? 'número' : 'números'}</span></span><span class="cnt">${e.total}<small>veces</small></span></div>
       <div class="fechas">${e.jaladores.map(([x, n]) => `${ball(x)} ${n} veces`).join('<br>')}</div></div>`).join('');
@@ -1620,7 +1654,7 @@ function render(soloCabecera){
     } else h += '<p class="exp">Escribe un número de dos cifras (00 a 99).</p>';
   }
   const foco = document.activeElement && M.contains(document.activeElement) && document.activeElement.dataset.bus ? document.activeElement.id : '';
-  M.innerHTML = h; if (foco && $(foco)) $(foco).focus();
+  M.innerHTML = h; plegarTextos(M); if (foco && $(foco)) $(foco).focus();
 }
 
 document.addEventListener('click', e => {
