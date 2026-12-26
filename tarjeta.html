@@ -63,6 +63,28 @@ function cargar() {
 }
 (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(cargar);
 
+// La foto y la app son cosas distintas. En el teléfono el enlace del bot se abre en la ventana de la app;
+// por eso, al salir de la foto, esa ventana vuelve sola a Lotería RD (donde estaba, si ya estaba abierta).
+let compartiendo = false, salio = false;
+const enApp = !matchMedia('(display-mode: browser)').matches || navigator.standalone === true;
+const guarda = (v) => { try { if (v === undefined) return sessionStorage.getItem('fotoVista'); sessionStorage.setItem('fotoVista', v); } catch (e) { return null; } };
+function volverALaApp() {
+  const N = window.navigation, i = N && N.currentEntry ? N.currentEntry.index : -1, aqui = location.pathname;
+  const antes = i > 0 ? N.entries().slice(0, i).reverse().find(e => e.url && new URL(e.url).pathname !== aqui) : null;
+  const inicio = () => location.replace('./');
+  if (!antes) { inicio(); return; }
+  try { const t = N.traverseTo(antes.key); t.committed.catch(inicio); t.finished.catch(() => {}); } catch (e) { inicio(); }
+}
+if (enApp) {
+  const nav = performance.getEntriesByType('navigation')[0];
+  if (guarda() === location.search && nav && nav.type !== 'navigate') volverALaApp();   // el teléfono reabrió una foto que ya se había dejado
+  else if (nav && nav.type === 'navigate') guarda('');
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { salio = true; guarda(location.search); if (!compartiendo) volverALaApp(); }
+    else if (salio) volverALaApp();                                                      // por si no pudo hacerlo al salir
+  });
+}
+
 const blob = () => new Promise(r => cv.toBlob(r, 'image/png'));
 document.getElementById('bajar').onclick = async () => {
   const u = URL.createObjectURL(await blob()), l = document.createElement('a');
@@ -71,7 +93,7 @@ document.getElementById('bajar').onclick = async () => {
 };
 document.getElementById('compartir').onclick = async () => {
   const f = new File([await blob()], archivo, { type: 'image/png' });
-  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) {} }
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { compartiendo = true; try { await navigator.share({ files: [f] }); } catch (e) {} compartiendo = false; }
   else document.getElementById('bajar').click();
 };
 </script>
