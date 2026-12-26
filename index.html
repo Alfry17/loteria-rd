@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=96">
+<link rel="manifest" href="manifest.webmanifest?v=97">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -132,6 +132,10 @@
   .jp{display:inline-block;white-space:nowrap;margin:3px 12px 3px 0}
   .hallado.nada{color:var(--txt);width:fit-content;max-width:100%;padding:8px 12px;margin:10px 0 8px;font-size:14.5px}
   .voz{color:var(--acc);font-size:13px;margin:-4px 0 8px}
+  .t97{border:0;background:none;padding:8px 0;font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--sub);display:inline-flex;align-items:center;gap:8px;border-bottom:2px solid transparent;border-radius:0} .t97.az{color:#5bb8ff} .t97.on{border-bottom-color:currentColor} .t97 svg{width:24px;height:24px;pointer-events:none}
+  .d97{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 12px;overflow:hidden} .d97>b{display:block;padding:11px 14px;color:var(--acc);font-size:15px;border-bottom:1px solid var(--line)} .f97{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px;font-size:15px} .f97+.f97{border-top:1px solid var(--line)} .f97 .bv{width:36px;height:36px;font-size:15px;margin:0 0 0 6px} .f97>span:last-child{flex:none}
+  #fec97{color-scheme:dark}
+  .b97{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 12px;font-size:13.5px;color:var(--sub)}
   .sec96{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 12px} .yo96{outline:2px solid #5bb8ff;outline-offset:2px}
   .est95{border:2px solid var(--acc);border-radius:14px;background:var(--card);padding:12px 14px;margin:2px 0 18px} .e-t{display:flex;justify-content:space-between;align-items:center;gap:8px} .e-t b{color:var(--acc);font-size:16px} .e-v{border:0;background:none;color:#5bb8ff;padding:8px 0 8px 10px}
   .e-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px} .e-n{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center} .e-n small{font-size:12px;line-height:1.3;color:var(--sub)} .e-n small.fu,.e-e.fu{color:var(--acc)} .e-n small.si,.e-e.si{color:var(--ok)}
@@ -1454,9 +1458,9 @@ function leerFicha(q, hoy){
     || H('(?:y )?' + N + ' (?:a )?(?:(?:que|cual|cuales|quien|quienes)(?: numeros?)? )?(?:es )?' + J + '(?: el)?', 'jala') || H('(?:(?:dime|dame|quiero saber) )?(?:a )?(?:que|cual|cuales)(?: son)?(?: l[oa]s)?(?: numeros?)?(?: que)? ' + J + ' (?:el )?(?:(?:numero|bolo) )?(\\d{1,2})', 'jala')
     || H('(?:y )?' + N + ' (?:(?:por )?(?:quien|quienes|que|cual|cuales)(?: numeros?)? )?(?:es |son )?(?:l[oa] (?:jala|activa|atrae|trae|llama)n?|jalado)', 'lojala') || H('(?:(?:dime|dame|quiero saber) )?(?:quien|quienes|que numeros?|cual|cuales)(?: numeros?)? (?:es |son )?(?:(?:el |l[oa]s )?que )?(?:l[oa] )?(?:jala|activa|atrae|trae|llama)n? al (?:(?:numero|bolo) )?(\\d{1,2})', 'lojala') || H('(?:(?:dime|dame|quiero saber) )?(?:quien|quienes) (?:es |son )?(?:(?:el |l[oa]s )?que )?(?:jala|activa|atrae|trae|llama)n? el (?:(?:numero|bolo) )?(\\d{1,2})', 'lojala');
   if (R) return _base(hoy, { tipo: 'ficha', numero: R.n, foco: R.f, txt: q });
-  { const m = t.match(/^(?:dame|dime|busca|buscame|ver|quiero) (?:el )?(?:numero )?(\d{2})$/); if (m && +m[1] > 20) return _base(hoy, { tipo: 'ficha', numero: m[1], foco: 'todo', txt: q }); }
+  { const m = t.match(/^(?:dame|dime|busca|buscame|ver|quiero) (?:el )?(?:numero )?(\d{2})$/); if (m && (+m[1] > 20 || m[1][0] === '0')) return _base(hoy, { tipo: 'ficha', numero: m[1], foco: 'todo', txt: q }); }
   // «42 este mes», «42 ayer», «42 en Leidsa»: cuántas veces y cuándo salió ahí
-  { const m = t.match(/^(?:el |numero |el numero )?(\d{1,2}) (.+)$/); if (m && m[2].split(' ').length < 8 && !/\d{1,2}(?!\d| (?:dias|semanas|meses|de))|\b(?:que|cual\w*|quien\w*|con|sal\w+|jal\w+|activ\w+|atra\w+|pales?|super\w*|triplet\w+|fuertes?|y|o|mas|menos|siguiente|despues|otro|para|manana|pendient\w+|reves|cuant\w+|repit\w+)\b/.test(m[2])) { const f = perDe(m[2], hoy), l = lugarDe(m[2], hoy); if (f || l) return _base(hoy, { tipo: 'sobre', nums: [p2(+m[1])], hace: ['veces'], orden: null, fs: f && f.fs, fsT: f && f.t, l: l && l.l, nom: l && l.nom, txt: q }); } }
+  { const m = t.match(/^(?:el |numero |el numero )?(\d{1,2}) (.+)$/); if (m && m[2].split(' ').length < 8 && !/\d{1,2}(?!\d| (?:dias|semanas|meses|de))|\b(?:que|cual\w*|quien\w*|con|sal\w+|jal\w+|activ\w+|atra\w+|pales?|super\w*|triplet\w+|fuertes?|y|o|mas|menos|siguiente|despues|otro|para|manana|pendient\w+|reves|cuant\w+|repit\w+)\b/.test(m[2])) { const f = perDe(m[2], hoy), l = lugarDe(m[2], hoy); if ((f || l) && !/\b(?:vien\w*|vendr\w+|va|van|ca[ei]\w*|esta fuerte|fuerte)\b/.test(m[2])) return _base(hoy, { tipo: 'sobre', nums: [p2(+m[1])], hace: ['veces'], orden: null, fs: f && f.fs, fsT: f && f.t, l: l && l.l, nom: l && l.nom, txt: q }); } }
   // «42 q», «42 ja», «42k», «42 qué»: número y algo a medias → los datos del número, y se le pregunta qué quería
   const c = _pl92(_PUN92.get(q) || q).replace(/[?!.,;:]/g, ' ').replace(/(\d)([a-z])/g, '$1 $2').replace(/([a-z])(\d)/g, '$1 $2').replace(/\s+/g, ' ').trim(), w = c.split(' '), nu = w.filter(x => /^\d+$/.test(x)); if (nu.length !== 1 || w.length > 4 || /^(?:y|e|o|pero|ahora|entonces)$/.test(w[0])) return null;
   if (nu[0].length > 2) return w.length > 1 ? null : _charla(hoy, `🔢 «${nu[0]}» no es un número de la lotería: van del 00 al 99. ¿Quisiste decir ${nu[0].length === 4 ? `el ${nu[0].slice(0, 2)} y el ${nu[0].slice(2)}` : `el ${nu[0].slice(0, 2)} o el ${nu[0].slice(-2)}`}? Escríbelo de nuevo.`);
@@ -1493,6 +1497,38 @@ function calcularFicha(p){
   const da = l => l.slice(0, 8).map(x => ({ num: x[0], veces: x[1].length }));
   const duda = p.resto ? `<div class="aviso" style="margin:0 0 12px">🤔 No entendí «${esc(p.resto)}». Te doy todos los datos del ${n}. ¿Querías otra cosa?<div class="ejemplos" style="margin:10px 0 0">${[`¿Qué jala el ${n}?`, `¿Quién jala al ${n}?`, `¿Cuántas veces ha salido el ${n} este mes?`, `¿Con cuáles sale el ${n} el mismo día?`].map(x => `<button type="button" data-q="${x}">${x}</button>`).join('')}</div></div>` : '';
   return { datos: { tipo: 'ficha', numero: n, periodo: per, dias: fe.length, posicion: pos, este_mes: sm.length, mes_pasado: sa.length, total: sal.length, hijos: hs(c), padres: pad, pendiente: esp.map(z => z.n), jalo_al_otro_dia: da(sig.l), lo_jalaron: da(ant.l), mismo_dia: da(dia.l), loterias_mes: LM, loterias_total: LT, pales: PA.map(e => [otro(e), e.o.length]), super_pales: SP.map(e => [otro(e), e.o.length]), texto_exacto: (p.resto ? `No entendí «${p.resto}». Estos son los datos del ${n}.\n` : '') + ot.map(k => T[k]).join('\n'), nota: 'Di texto_exacto. Nada más.' }, html: _cab87(p, per, pos, duda + `<div class="e-rl" style="margin:4px 0 10px"><span class="ball y b-gr">${n}</span><span>${_vz(sm.length)} este mes · ${_vz(sal.length)} en total</span></div>` + or.map(k => X[k]).join('')) };
+}
+// ===== CANTIDAD PEDIDA (v97): «deme 3», «deme tres», «3 para hoy» son una cantidad, no el número 03 =====
+const _VP97 = '(?:d[aá]me|d[eé]me|denme|dime|d[ií]game|s[aá]came|saca|s[aá]queme|b[uú]scame|b[uú]squeme|necesito|quiero|t[ií]rame|t[ií]reme|reg[aá]lame|recomi[eé]ndame|m[aá]ndame|esc[oó]geme|el[ií]geme|calc[uú]lame|cons[ií]gueme|p[aá]same|suelta|su[eé]ltame|mu[eé]strame|entr[eé]game|entr[eé]gueme|ent[eé]rame|facil[ií]tame|cons[ií]game|tr[aá]eme|d[eé]jame|b[uú]scanos|danos|denos)', _NC97 = '(?:[1-9]|1\\d|20|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)', _FL97 = '(?:\\s*(?:nada m[aá]s|solamente|solo|ah[ií]|ya|ahora|por favor|porfa|entonces|mismo))*';
+// 3 y «tres» son lo mismo: el número escrito en letras pasa a cifras cuando es un número de la lotería, no una cantidad
+const _UN97 = { cero: 0, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veintiuno: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90 };
+function cifras97(q){
+  const sa = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), L = '[a-záéíóúñ]', NO = '(?!\\s+(?:n[uú]mer|pal[eé]|s[uú]per|triplet|fuerte|m[aá]s|que m|[uú]ltim|primer|veces|d[ií]as|semanas|mes|loter|sorteo|secuenc|de es|de ell|opcion|jugad))';
+  let t = String(q).replace(new RegExp(`(^|[^a-záéíóúñ])(treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa) y (uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)(?!${L})`, 'gi'), (m, a, d, u) => a + (_UN97[d.toLowerCase()] + (_UN97[u.toLowerCase().replace('una', 'uno')])));
+  t = t.replace(new RegExp(`(^|[^a-záéíóúñ])cero (uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|cero)(?!${L})`, 'gi'), (m, a, u) => a + '0' + _UN97[u.toLowerCase()]);
+  const W = Object.keys(_UN97).map(x => x.replace(/seis$/, 's[eé]is').replace(/dos$/, 'd[oó]s').replace(/tres$/, 'tr[eé]s')).join('|'), pon = w => p2(_UN97[sa(w)]);
+  t = t.replace(new RegExp(`^(\\s*[¿¡]?\\s*(?:(?:el|y el|n[uú]mero|el n[uú]mero) )?)(${W})(?!${L})${NO}(?=\\s*(?:$|[?.!,]|\\s(?:va|viene|sale|sali[oó]|est[aá]|qu[eé]|cu[aá]\\w*|qui[eé]n|para|hoy|ayer|puede|jala|activa|atrae|cae|esta|este|en|la|con|d[oó]nde|c[oó]mo|a )))`, 'i'), (m, a, w) => a + pon(w));
+  t = t.replace(new RegExp(`(^|\\s)(al|el|del) (${W})(?!${L})${NO}`, 'gi'), (m, a, b, w) => `${a}${b} ${pon(w)}`);
+  // «3 sale hoy», «3 para hoy», «3 viene mañana»: el número va primero, se mira si ese está fuerte
+  return t.replace(/^(\s*[¿¡]?\s*)(?:el )?(\d{1,2}) (?:sale|viene|cae|saldr[aá]|vendr[aá]|puede (?:salir|venir|caer)|va a (?:venir|caer)|para|est[aá] para) (?=(?:hoy|mañana|esta noche|esta tarde|la noche|la tarde)(?![a-záéíóúñ]))/i, '$1el $2 va a salir ');
+}
+function cantidad97(q0){
+  const q = cifras97(q0);
+  let t = ' ' + String(q) + ' '; const uno = n => /^(?:1|un|una|uno)$/i.test(n) ? 'un número' : n + ' números', I = (re, f) => { t = t.replace(new RegExp(re, 'gi'), f); };
+  // «dame dos palés» sin decir cuándo: para hoy
+  I(`^(\\s*(?:.*[\\s,])?${_VP97} (?:solo |los |otros )?(?:${_NC97}) (?:s[uú]per ?pal[eé]s?|pal[eé]s?|tripletas?))(${_FL97})\\s*[.?!]*\\s*$`, (m, a, b) => /\b(?:hoy|mañana|ayer|noche|tarde|semana|mes|meses|d[ií]as?|repet|repit|sal\w+|es[oa]s|pendient\w*|atrasad\w*|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bados?|domingos?)\b/i.test(a) ? m : `${a} para hoy `);
+  // verbo de pedir + cantidad, sin decir de qué
+  I(`([\\s,.?!¿¡;:]${_VP97})((?: (?:solo|solamente|nada m[aá]s|los|unos|otros|como|aunque sea|por lo menos))*) (${_NC97})(${_FL97})(?=\\s*(?:[.?!,;:]|$)|\\s+(?:para|que|pa|y|en|con|seg[uú]n|del?\\s+(?:la|los|las|hoy|ayer|noche|tarde))(?![a-záéíóúñ]))(?!\\s+de (?:es[oa]s|ell[oa]s))`, (m, v, x, n, f, i, s) => { const antes = s.slice(0, i).replace(/[^a-záéíóúñ]/gi, ''), des = s.slice(i + m.length).trim(), solo = !antes && (!des.replace(/[^a-záéíóúñ]/gi, '') || /^[,.;]*\s*y\s/i.test(des)); return `${v}${x} ${uno(n)}${solo ? (/^(?:1|un|una|uno)$/i.test(n) ? ' fuerte' : ' fuertes') + ' para hoy' : ''} `; });
+  // «¿cuál sale hoy? 3», «cuáles salen hoy, tres nada más»
+  I(`^(.*\\b(?:va|van|sal\\w+|vien\\w+|vendr\\w+|ca[ei]\\w*|fuertes?|activ\\w+|pued\\w+|jugar|juego)\\b.*(?:[,.?!]|hoy|mañana|noche|tarde))\\s*(?:solo |los |unos )?(${_NC97})( n[uú]meros?)?(${_FL97})\\s*[.?!]*\\s*$`, (m, a, n) => /\d|\b(?:ayer|semana|mes|cu[aá]nt\w+|veces)\b/i.test(a) || /\b(?:y|o|el|al|del|con|n[uú]mero)\s*$/i.test(a) ? m : `${a.replace(/[,.?!\s]+$/, '')} dame ${uno(n)} `);
+  // «¿cuál va a salir hoy? deme 3 números» es una sola petición: 3 números que van a salir hoy
+  { const CU = '(?:hoy(?: mismo)?|mañana|pasado mañana|(?:en |por |para )?(?:esta|la) (?:noche|tarde)|(?:para )?el (?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo))', CT = `(?:un|${_NC97}) n[uú]meros?`, PR = '(?:me )?(?:va|van|puede|pueden|podr[ií]an?|crees que|sale|salen|viene|vienen|saldr[aá]n?|toca|tocan|est[aá]n?|es|son|caen?)';
+    I(`^\\s*[¿]?\\s*(?:dime |quiero saber |oye |y )?(?:cu[aá]l(?:es)?|qu[eé])(?: n[uú]meros?)?(?: son)?(?: l?os?)?(?: que)? (${PR})\\b([^?.!]*?)\\b(${CU})([^?.!]*?)[?.!,;]*\\s*(?:y )?(${_VP97})(?: (?:solo|solamente|nada m[aá]s|los|unos|otros|aunque sea))* (${CT})(?: fuertes?)?(${_FL97})\\s*[.?!]*\\s*$`, (m, v, b, cu, d, vp, c) => /\d|\bm[aá]s (?:sal|repit|ha)|\bseg[uú]n\b|\bsale\w* m[aá]s\b|\bjal|\bact|\bcon\b|\bpal[eé]|\btriplet|\by\b/i.test(b + ' ' + d) ? m : ` dame ${c} fuertes ${/^(?:hoy|mañana|pasado|esta|la)/i.test(cu) ? 'para ' : ''}${cu}${d} `.replace('un número fuertes', 'un número fuerte')); }
+  // «tres números»: dice que son números, es cantidad. «3 para hoy», «3 va a salir»: el número va primero, es el 03
+  I(`^\\s*(${_NC97}) (?:n[uú]meros?)(?: (?:fuertes?|buenos?|calientes?))?${_FL97}\\s*[.?!]*\\s*$`, (m, n) => ` dame ${uno(n)} fuertes para hoy `.replace('número fuertes', 'número fuerte'));
+  // «¿cuál va a salir hoy?»: pide uno
+  if (!new RegExp(`${_VP97}|\\d|\\b(?:dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\\b`, 'i').test(t)) I('^(\\s*[¿]?\\s*)cu[aá]l (?=(?:va|puede|podr[ií]a|crees|sale|viene) (?:a |que )?(?:salir |venir |va a |sale |puede )?(?:a )?(?:salir )?(?:para )?(?:hoy|mañana|esta noche|esta tarde|en la noche|en la tarde))', (m, a) => a + 'qué número ');
+  t = t.replace(/\s+/g, ' ').replace(/ ([,.?!;:])/g, '$1').trim(); return t === String(q0).replace(/\s+/g, ' ').trim() ? q0 : t;
 }
 function calcularTodo(p){
   if (p.tipo === 'ficha') return calcularFicha(p);
@@ -2771,7 +2807,8 @@ function conAgregados(t, hoy){
     if (t2 !== t && /\b(?:segun|en base|con l[oa]s?|basad\w*|de acuerdo|salieron|salido|salio)\b/.test(t2) && /\b(?:ayer|hoy|anoche|semanas?|mes(?:es)?|quincena|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|dias|lunes|martes|miercoles|jueves|viernes|sabado|domingo|tarde|noche)\b/.test(t2)) { let z = entenderLocal(pideR.test(t2) ? t2 : t2 + ' dame 3 numeros', hoy); if (!bien(z)) { const m = t2.match(/\b(?:los |lo )?(?:numeros )?que (?:h?an? )?(?:salido|salieron|salio)\b.*$/); if (m) z = entenderLocal('segun los numeros ' + m[0].replace(/^(?:los |lo )?(?:numeros )?/, '') + ' dame 3 numeros', hoy); } if (bien(z)) { z.tabla = 'usa'; z.txt = t; return z; } } }
   return null;
 }
-function entenderLocal(q, hoy){ const fuera = !_prof92; if (fuera && String(q).length < 60) { const z = leerFicha(q, hoy); if (z) { z.raw = q; return z; } } if (fuera) { const q0 = q; q = _tresF(q); if (q !== q0 && _PUN92.has(q0)) _PUN92.set(q, _tresF(_PUN92.get(q0))); } _prof92++; let z; try { try { z = entenderLocal0(q, hoy); } catch (e) { if (!fuera) throw e; z = { ..._base(hoy, { tipo: 'libre' }), f: {} }; } if (fuera && String(q).length > 24) { const p = leerPasos(q, hoy, z); if (p) z = p.abre ? { ...z, abre92: true } : p; } } finally { _prof92--; } if (z) z.raw = q; return z; }
+function entenderLocal(q, hoy){ const fuera = !_prof92; if (fuera) { const q1 = q; q = cantidad97(q); if (q !== q1 && _PUN92.has(q1)) _PUN92.set(q, cantidad97(_PUN92.get(q1))); }
+  if (fuera && String(q).length < 60) { const z = leerFicha(q, hoy); if (z) { z.raw = q; return z; } } if (fuera) { const q0 = q; q = _tresF(q); if (q !== q0 && _PUN92.has(q0)) _PUN92.set(q, _tresF(_PUN92.get(q0))); } _prof92++; let z; try { try { z = entenderLocal0(q, hoy); } catch (e) { if (!fuera) throw e; z = { ..._base(hoy, { tipo: 'libre' }), f: {} }; } if (fuera && String(q).length > 24) { const p = leerPasos(q, hoy, z); if (p) z = p.abre ? { ...z, abre92: true } : p; } } finally { _prof92--; } if (z) z.raw = q; return z; }
 function entenderLocal0(q, hoy){
   const llano = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (!_enTrip) { const t = reescribe(_varia(arreglaHoy(llano(q).replace(/\s+/g, ' ').trim(), hoy)), hoy).replace(new RegExp('\\b' + _NUR + ' (?:o|a) ' + _NUR + ' (?=(?:numer|pale|super|triplet|opcion|jugad))', 'g'), '$2 ').replace(/\s+/g, ' ').trim(), t2 = sinConteo(normPeriodo(t, hoy)); if (t2 !== llano(q).replace(/\s+/g, ' ').trim()) q = t2; if (!_enPartes) { const z = _caras(leerPend(t2, hoy) || leerDiaSem(t2, hoy) || leerDiaComp(t2, hoy) || leerMesDicho(t, hoy) || leerPorMes(t2, hoy) || leerMas(t2, hoy) || leerQuienJalo(t2, hoy) || leerActivaDia(t2, hoy) || leerConCuales(t2, hoy) || leerActivaComp(t2, hoy) || leerVersus(t2, hoy) || leerOtras(t2, hoy) || leerCand(t2, hoy) || leerRetro(t2, hoy)); if (z) return z; } if (!_enPartes) { const z = conAnalisis(t2, hoy) || conAgregados(t2, hoy); if (z) return z; } }
@@ -3278,6 +3315,7 @@ function sigueTexto(p, prev, hoy){
 function heredar(p, prev){
   if (prev && prev.tipo === 'pasos') prev = prev.pasos[prev.pasos.length - 1];
   if (p.tipo === 'pasos' || p.tipo === 'sobre' || p.tipo === 'pend' || p.tipo === 'diasem' || p.tipo === 'ficha') return p;
+  if (p.raw && !_prof92 && (p.cantidad || p.clave) && new RegExp('^\\s*' + _VP97 + '(?: \\S+)? (?:un|' + _NC97 + ') n[uú]meros? ' + (prev && ['pend', 'ficha', 'diasem', 'sobre'].includes(prev.tipo) ? '(?:fuertes? )?' : 'fuertes? ') + 'para', 'i').test(p.raw)) return p;   // petición nueva y completa
   if (prev && prev.tipo === 'ficha' && p.raw && !_prof92) { const h = hoyRD(), u = _norma87(p.raw, h), n = _nums87(u); if (n.length === 1 && /^(?:y|pero|ahora|entonces) (?:(?:el|del|al|con el) )?(?:numero )?\d{1,2}$/.test(u.replace(/[?¿.!]/g, '').trim())) return { ...prev, numero: n[0], resto: null, raw: p.raw }; if (!n.length && u.split(' ').length < 12 && !/\ben base\b|\bsegun\b|\bl[oa]s (?:numeros )?que\b|\bnumeros? que\b|\b(?:dame|deme|s[ao]ca\w*)\b/.test(u)) { _prof92++; let z; try { z = leerSobre(p.raw, [prev.numero], h, null); } finally { _prof92--; } if (z && !/\bfuertes?\b|\bnumeros? (?:mas|que mas)\b|^(?:que|cuales) sal/.test(u)) return { ...z, raw: p.raw }; } const q = /^(?:y|pero|ahora|entonces) /.test(u) ? { ...entenderLocal('cuantas veces ha salido el ' + prev.numero + ' en total', h) } : null; if (!q) return p; prev = q; }
   // pregunta nueva con su propio número («99 qué jala», «con cuáles sale el 42»): no arrastra el día ni las posiciones de la anterior
   if (prev && p.raw && !_prof92 && p.numero && p.f && p.f.tipo) { const u = _norma87(p.raw, hoyRD()); if (!/^(?:y|e|pero|ahora|entonces|tambien) /.test(u) && !_ref92(u) && _nums87(u).length && /\b(?:que|cual|cuales|quien|quienes|cuantas|cuando|donde|como)\b/.test(u) && !/\bese dia\b|\besa (?:fecha|semana|loteria)\b|\bahi\b|\btambien\b/.test(u)) return p; }
@@ -3801,6 +3839,15 @@ function renderEstudio(){
   const K = historial95(30); if (K.L.length > 4) { const n = K.L.length, pc = x => Math.round(100 * x / n), a = pc(K.bien), b = pc(K.az); h += `<h3>📏 Cómo le ha ido</h3><div class="medida">En los últimos <b>${n}</b> días, salió al menos uno de los 3 en <b>${K.bien}</b> (<b>${a}%</b>). Con 3 números cualquiera sería <b>${b}%</b>. ${a > b + 9 ? 'Va por encima de la suerte, pero son pocos días.' : a < b - 9 ? 'Va por debajo de la suerte.' : 'Es más o menos lo que daría la suerte.'}${K.na ? `<br><br>⚡ Activados: salieron <b>${K.ba} de ${K.na}</b>. Por suerte serían unos ${Math.round(K.aa)}.` : ''}<br><br>Cada sorteo es independiente: ninguno es seguro.</div><details class="info"><summary>📅 Día por día</summary>${K.L.map(x => `<div class="fd" style="padding:7px 0;border-top:1px solid var(--line)"><span>${_nd(x.f)}${x.real ? '' : ' *'}</span><span>${x.s.map(y => `<span class="${y.v.si ? 'est-si' : ''}">${y.n}${y.v.si ? ' ✓' : ''}</span>`).join(' · ')}</span></div>`).join('')}<p class="exp" style="padding:6px 0 8px">* Días de antes de tener el estudio: se sacaron con lo que se sabía ese día.</p></details>`; }
   return h;
 }
+// ===== RESUMEN (v97): todos los premios de los sorteos anteriores, día por día =====
+const RES97 = { ver: false, dias: 7, f: '' };
+const ojo97 = ab => ab ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+function resumen97(){
+  const H = hoyRD(), D = new Map(); for (const x of DATOS) { if (activos && !activos.has(x[1]) || x[0] >= H) continue; if (!D.has(x[0])) D.set(x[0], []); D.get(x[0]).push(x); }
+  const fe = [...D.keys()].sort().reverse(); if (!fe.length) return '<div class="vacio">Todavía no hay sorteos anteriores guardados.</div>'; const sel = RES97.f ? fe.filter(f => f === RES97.f) : fe.slice(0, RES97.dias);
+  const dia = f => { const l = D.get(f).slice().sort((a, b) => horaDe(b[1]) - horaDe(a[1])); return `<div class="d97"><b>${(x => x.charAt(0).toUpperCase() + x.slice(1))(_nd(f))} ${f.slice(0, 4)}</b>${l.map(x => `<div class="f97"><span>${esc(x[1])}</span><span>${x.slice(2, 5).filter(v => v != null && v !== '').map(v => `<span class="bv">${p2(+v)}</span>`).join('')}</span></div>`).join('')}</div>`; };
+  return `<div class="b97"><label for="fec97">Buscar un día</label><input type="date" id="fec97" min="${fe[fe.length - 1]}" max="${fe[0]}" value="${RES97.f}"></div>` + (sel.length ? sel.map(dia).join('') : `<div class="vacio">No hay sorteos guardados del ${_nd(RES97.f)}.</div>`) + (RES97.f ? '<button type="button" id="btnTodo97" class="e-r">Ver todos los días</button>' : fe.length > sel.length ? `<button type="button" id="btnMas97" class="e-r">Ver 7 días más · faltan ${fe.length - sel.length}</button>` : '<p class="exp" style="text-align:center">Ya están todos los días guardados.</p>');
+}
 function render(soloCabecera){
   $('tabs').innerHTML = TABS.map(([id,n]) => `<button class="${id===tab?'on':''}" data-t="${id}">${id === 'resumen' ? CASITA : ''}${n}</button>`).join('');
   if (estadoTxt) $('estado').textContent = estadoTxt;
@@ -3838,7 +3885,7 @@ function render(soloCabecera){
   let h = posTxt;
 
   if (tab === 'resumen') {
-    const res = resultadosHTML(); h = inicioEstudio() + res + '<div class="tit"' + (res ? ' style="margin-top:22px"' : '') + '><h3>Más frecuentes</h3><h3 class="azul">Resumen</h3></div>' + lista(mejores(frecuencias(dias), 10));
+    const res = resultadosHTML(); h = inicioEstudio() + res + '<div class="tit"' + (res ? ' style="margin-top:22px"' : '') + '><button type="button" id="btnFrec" class="t97' + (RES97.ver ? '' : ' on') + '">Más frecuentes</button><button type="button" id="btnRes" class="t97 az' + (RES97.ver ? ' on' : '') + '" aria-label="' + (RES97.ver ? 'Ocultar' : 'Ver') + ' los premios de los sorteos anteriores">Resumen ' + ojo97(RES97.ver) + '</button></div>' + (RES97.ver ? resumen97() : lista(mejores(frecuencias(dias), 10)));
     h += '<p style="margin:16px 0 0"><button id="btnComp" class="prim" style="width:100%;padding:11px">📤 Compartir la app con otra persona</button></p>';
     h += '<p class="exp" style="margin-top:14px;text-align:center">Cada sorteo es independiente. Juega con responsabilidad.</p>';
     h += '<p style="text-align:center;margin-top:10px"><button id="btnCfg">⚙️ Cambiar conexión de datos</button></p>';
@@ -3923,6 +3970,9 @@ document.addEventListener('click', e => {
   const m = e.target.closest('[data-m]'); if (m) { opciones.tripModo = m.dataset.m; render(); return; }
   const rb = e.target.closest('[data-r]'); if (rb) { opciones.relModo = rb.dataset.r; render(); return; }
   if (e.target.id === 'btnRel') { opciones.relNum = ('0' + $('inRel').value.trim()).slice(-2); render(); return; }
+  if (e.target.closest('#btnFrec') || e.target.closest('#btnRes')) { const y = window.scrollY; RES97.ver = !!e.target.closest('#btnRes') && !RES97.ver; RES97.dias = 7; RES97.f = ''; render(); window.scrollTo(0, y); return; }
+  if (e.target.id === 'btnMas97') { const y = window.scrollY; RES97.dias += 7; render(); window.scrollTo(0, y); return; }
+  if (e.target.id === 'btnTodo97') { RES97.f = ''; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (e.target.id === 'btnEst') { tab = 'estudio'; _msg95 = ''; render(); window.scrollTo(0, 0); return; }
   if (e.target.id === 'btnEstV') { tab = 'resumen'; _msg95 = ''; render(); window.scrollTo(0, 0); return; }
   if (e.target.id === 'btnRest') { restablecer95(); return; }
@@ -3957,6 +4007,7 @@ document.addEventListener('click', e => {
   const card = e.target.closest('.card'); if (card && card.querySelector('.fechas')) card.classList.toggle('open');
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'fec97') { RES97.f = e.target.value; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (e.target.id === 'periodo') render();
   if (e.target.id === 'jalPer') { JAL.per = e.target.value; render(); }
   if (e.target.id === 'chkDif') { opciones.diferentes = e.target.checked; render(); }
