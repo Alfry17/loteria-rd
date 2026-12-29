@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=2.7">
+<link rel="manifest" href="manifest.webmanifest?v=2.8">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -169,6 +171,7 @@
   <nav id="tabs"></nav>
 </header>
 <main id="main"><div class="vacio">Cargando datos…</div></main>
+<script>try{const v=JSON.parse(localStorage.getItem('loteria_vista')||'null');if(v&&v.html&&v.h===new Date(Date.now()-144e5).toISOString().slice(0,10)&&document.querySelector('link[rel=manifest]').getAttribute('href').endsWith('v='+v.v)){document.getElementById('main').innerHTML=v.html;window.__vista28=1}}catch(e){}</script>
 
 <script>
 // ===== Análisis (se incrusta en Index.html) =====
@@ -375,13 +378,15 @@ function cargar(){
   const url = leer(CLAVE_URL) || urlEnlace;
   if (!url) { mostrarConfig(); return; }
   // Primero lo guardado en el teléfono (al instante); lo nuevo se busca por detrás
+  const pide = fetch(url + '?formato=json&t=' + Date.now()); pide.catch(() => {});   // lo nuevo se pide de una vez, antes de las cuentas
   const guardado = leer(CLAVE_DATOS); let previo = '';
-  if (guardado) try { const g = JSON.parse(guardado); if (!DATOS.length) recibir(g); previo = JSON.stringify(g.filas); } catch (e) {}
+  if (guardado) try { const g = JSON.parse(guardado); previo = JSON.stringify(g.filas); _sigF28 = _h28(previo); if (!DATOS.length) recibir(g, lista28()); } catch (e) {}
+  window.__vista28 = 0;
   if (DATOS.length) estadoTxt = DATOS.length + ' resultados · buscando nuevos…';
   $('estado').textContent = DATOS.length ? estadoTxt : 'Cargando…';
-  return fetch(url + '?formato=json&t=' + Date.now())
+  return pide
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    .then(d => { if (!d || !d.filas) throw new Error('respuesta sin datos'); guardar(CLAVE_DATOS, JSON.stringify(d)); _fresco95 = true; recibir(d, previo === JSON.stringify(d.filas) && DATOS.length > 0 && !$('inUrl') && !!EST[hoyRD()]); })
+    .then(d => { if (!d || !d.filas) throw new Error('respuesta sin datos'); const nf = JSON.stringify(d.filas), ig = previo === nf && DATOS.length > 0 && !$('inUrl') && !!EST[hoyRD()]; guardar(CLAVE_DATOS, JSON.stringify(d)); _sigF28 = _h28(nf); _fresco95 = true; recibir(d, ig); if (ig) setTimeout(fondo23, 4000); })
     .catch(e => {
       const c = leer(CLAVE_DATOS);
       if (c) { recibir(JSON.parse(c), DATOS.length > 0 && !$('inUrl')); estadoTxt += ' · sin conexión (datos guardados)'; $('estado').textContent = estadoTxt; }
@@ -588,7 +593,7 @@ const nBusq = () => IA.msgs.length / 2;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
 var VERSION = (document.querySelector('link[rel=manifest]').getAttribute('href').match(/v=([\d.]+)/) || [])[1] || '';   // se ve arriba, junto a la hora
 const p2 = n => ('0' + n).slice(-2);
-const hoyRD = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
+const hoyRD = () => new Date(Date.now() - 144e5).toISOString().slice(0, 10);   // RD es UTC-4 todo el año
 const EJEMPLOS = [
   '¿Cuáles números se repitieron más este mes?',
   '¿Qué números jaló el 17 en los últimos 3 meses, a partir de 3 coincidencias?',
@@ -2775,28 +2780,29 @@ const _FU26 = '(?:fuertes?|fuerrtes?|calientes?|buen[oa]s?|mejores|probables?|en
 const _AS26 = '(?:(?:y|entonces|ahora|dime|digame|quiero saber|a ver|pues) )*(?:(cual(?:es)?|que|quien(?:es)?)(?: (?:numeros?|de (?:es[oa]s|ell[oa]s)|son|serian|es|seria|sera|seran|esta|estan|estaria|estarian|vienen|viene|andan|anda|quedan|se ven|hay|tengo|tenemos|los|el|bien|muy|mas|' + _NUR + '))*|(?:dame|deme|sacame|saqueme|quiero|necesito|buscame|muestrame|dame a mi)(?: (?:solo|solamente|los|el|numeros?|mas|' + _NUR + '))*) ' + _FU26;
 const _RF26 = '(?: (?:(?:en|con) base(?: (?:a|en|de))?|segun|de|con|entre|basad\\w+ en|por|para) (?:tod[oa]s? )?(?:es[oa]s?|ell[oa]s|est[oa]s?)(?: (?:numeros|resultados|mismos))?| es[oa]s)', _PA26 = '(?: (?:para )?(?:el dia de )?(hoy|manana))';
 const _PB26 = '(?:(?:el |la |los |las |en |del |de |esta |este |estos |estas |durante )*(?:ayer|antes de ayer|antier|anteayer|antiayer|anoche|semana(?: pasada| antepasada| anterior)?|mes(?: pasado| antepasado| anterior)?|quincena(?: pasada)?|(?:ultim[oa]s )?(?:\\d{1,2}|dos|tres|cuatro|cinco|seis|siete|ocho|diez|quince) (?:ultimos )?(?:dias?|semanas?|mes(?:es)?)|hace (?:\\d{1,2}|una|dos|tres|cuatro|cinco|seis|siete|ocho|diez|quince) (?:dias?|semanas?)|\\d{1,2} de (?:' + MESES25.join('|') + ')(?: de \\d{4})?|(?:' + MESES25.join('|') + ')|(?:domingo|lunes|martes|miercoles|jueves|viernes|sabado)(?: pasado)?))';
-const _LO26 = '(?: (?:en|de|por|solo en) (?!es[oa]|ell)[a-z][a-z ]{2,28})?';
+const _LO26 = '(?: (?:en|de|por|solo en) (?!es[oa]|ell)(?!(?:cual|que|quien|dame|dime|se|los|las|para)\\b)[a-z]+(?: (?!(?:cual|cuales|que|quien|quienes|dame|deme|dime|digame|sacame|quiero|se|y|para|hoy|manana)\\b)[a-z]+){0,3})?';
+const _MD28 = '(?:(?:(?:y|entonces|ahora|dime|digame) )*(?:cual(?:es)?|que|quien(?:es)?)(?: (?:numeros?|son|los|las|que|se|van|va|pueden|puede|podrian|podria|a|deben|de|ellos|es[oa]s|mas|estan|esta|hay|me|yo|debo|puedo))* (?:activ\\w+|jal\\w+|sal\\w+|v(?:ien|en)\\w+|atra\\w+|tir\\w+|jueg\\w+|jugar\\w*|repit\\w+|repet\\w+|ca[ei]\\w*|fuertes?|calientes?|buenos?)(?: (?:es[oa]s|ell[oa]s|bien))?(?: (?:para )?(?:el dia de )?(?:hoy|manana))? )?';
 function segun26(q, hoy){
-  let u = _llano87(q).replace(/[¿?¡!.,;:«»"()]/g, ' ').replace(/\s+/g, ' ').replace(/^ | $/g, '').replace(/^(?:(?:oye|mira|hola|profe|por favor|buenas|klk) )+/, ''); if (!/\b(?:fuer|calient|buen|mejores|probabl|encendid)/.test(u) || /\bno (?:h?an? |se )?(?:sal|repit)|\bpale|\btriplet|\bsuper\b|\bpendient|\batrasad|\b(?:salen|sale|cada|los (?:domingo|lunes|martes|miercoles|jueves|viernes|sabado)s?)\b/.test(u)) return null;
+  let u = _llano87(q).replace(/[¿?¡!.,;:«»"()]/g, ' ').replace(/\s+/g, ' ').replace(/^ | $/g, '').replace(/^(?:(?:oye|mira|hola|profe|por favor|buenas|klk) )+/, ''); if (!/\b(?:fuer|calient|buen|mejores|probabl|encendid)/.test(u) || /\bno (?:h?an? |se )?(?:sal|repit)|\bpale|\btriplet|\bsuper\b|\bpendient|\batrasad|\b(?:(?:que|numeros)(?: mas)? salen?(?! (?:hoy|manana|para))|cada|los (?:domingo|lunes|martes|miercoles|jueves|viernes|sabado)s?)\b/.test(u)) return null;
   let ps = ''; u = u.replace(/ (?:(?:en|con|de|por) )?(?:tod[oa]s )?(?:l[oa]s |sus )?(?:(?:3|tres) )(?:posiciones|premios|lugares)\b/, () => { ps = ' con las 3 posiciones'; return ''; });
   const SRC = '(?:a )?((?:(?:tod[oa]s?|l[oa]s?|lo|el|numeros?|resultados?|premios?|premiad[oa]s?|sorteos?|que|h?an?|sal[ie]\\w*|cayeron|tiraron|jugaron|vinieron|dieron|de|del|en) )*?)(' + _LO26.replace(/^\(\?: /, '(?:').replace(/\)\?$/, ' )?') + _PB26 + '(?: y ' + _PB26 + ')?' + _LO26 + ')';
   let m, per, ask, resto, antes = false;
-  if ((m = u.match(new RegExp('^' + _MK26 + ' ?' + SRC + ' ?(' + _AS26 + ')((?:' + _RF26 + '|' + _PA26 + ')*)$')))) { per = m[2]; ask = m[3]; resto = u.slice(u.lastIndexOf(ask) + ask.length); }
+  if ((m = u.match(new RegExp('^' + _MK26 + ' ?' + SRC + ' ?' + _MD28 + '(' + _AS26 + ')((?:' + _RF26 + '|' + _PA26 + ')*)$')))) { per = m[2]; ask = m[3]; resto = u.slice(u.lastIndexOf(ask) + ask.length); }
   else if ((m = u.match(new RegExp('^(' + _AS26 + ')((?:' + _PA26 + ')?) ' + _MK26 + ' ?' + SRC + '$')))) { ask = m[1]; resto = u.slice(ask.length, u.length - (m[m.length - 2] || '').length - m[m.length - 1].length); per = m[m.length - 1]; if (!/\bcual|\bque\b/.test(ask)) return null; }
   else if ((m = u.match(new RegExp('^(?:(?:dime|digame|quiero saber) )?(?:que|cual(?:es)?)(?: numeros?| fueron los que)? (?:h?an? )?sal[ie]\\w* (' + _PB26 + _LO26 + ') (?:y |e )?(' + _AS26 + ')((?:' + _RF26 + '|' + _PA26 + ')*)$')))) { per = m[1]; ask = m[2]; resto = u.slice(u.lastIndexOf(ask) + ask.length); if (!/\b(?:es[oa]s?|ell[oa]s|est[oa]s?)\b/.test(resto + ' ' + ask)) return null; antes = true; }
   else return null;
   if (/\bhoy\b/.test(per)) return null;
   per = per.trim().replace(/^(?:de|del|en) (?=el |la |los |las |este |esta |ayer|antier|anoche|antes|anteayer)/, '').replace(/^del /, 'el ').replace(/\b(?:el |la |del |de |este )*(domingo|lunes|martes|miercoles|jueves|viernes|sabado)(?: pasado)?\b/g, (x, d) => _tx25(fecha25(1, _ds25(d), hoy), hoy));
   if (/^(?:semana|mes|quincena|\d+ de )/.test(per)) per = (/^(?:semana|quincena)/.test(per) ? 'la ' : 'el ') + per; if (/^(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep|oct|nov|dic)/.test(per)) per = 'en ' + per;
-  const n = [...ask.matchAll(new RegExp('\\b' + _NUR + '(?= |$)', 'g'))].map(x => +x[1] || _NUP[x[1]]).filter(Boolean)[0], uno = !n && /\b(?:cual|quien)\b(?! son)|\bque numero\b|\bel mas\b|\bel numero\b/.test(ask), man = /\bmanana\b/.test(resto) ? ' para mañana' : /\bhoy\b/.test(resto) ? ' para hoy' : '';
+  const n = [...ask.matchAll(new RegExp('\\b' + _NUR + '(?= |$)', 'g'))].map(x => +x[1] || _NUP[x[1]]).filter(Boolean)[0], uno = !n && /\b(?:cual|quien)\b(?! son)|\bque numero\b|\bel mas\b|\bel numero\b/.test(ask), man = /\bmanana\b/.test(resto) || /\bpara manana\b/.test(u) ? ' para mañana' : /\bhoy\b/.test(resto) || /\bpara hoy\b/.test(u) ? ' para hoy' : '';
   const base = `${n === 1 || uno ? 'el más fuerte' : `los ${n || 3} más fuertes`}${man} según los que salieron ${per}${ps}`; return antes ? `qué salió ${per} y ${base}` : base;
 }
 // ===== «LOS 3 QUE SACASTE SEGÚN ANTES DE AYER MÁS LOS 3 SEGÚN AYER: CALCÚLAME LOS MÁS FUERTES» (v2.7) =====
 // Junta las listas que dio la app y escoge entre ESOS números, con la misma cuenta de INICIO
-const _GE27 = '(?:tod[oa]s (?:l[oa]s |mis |tus )?datos|l[oa]s datos|todo|inicio|(?:el )?(?:dia de )?hoy)';
+const _GE27 = '(?:tod[oa]s (?:l[oa]s |mis |tus )?datos|l[oa]s datos|todo(?! es[oa]| ell)|inicio|(?:el )?(?:dia de )?hoy)';
 const _LT27 = '(?: (?:en|de|por) (?:la |las |el )?(?:loteria )?(?:leidsa|nacional|loteka|real|primera|suerte|lotedom|new york|nueva york|ny|florida|anguil\\w+|king lottery|king|gana mas)(?: (?:noche|dia|tarde|manana))?)?';
 const _VB27 = '(?:sacaste|sacas|saco|sacamos|saque|sacado|diste|das|dio|dieron|dado|calculaste|calculo|calculado|dijiste|dijo|buscaste|busco|encontraste|salieron|salio|pusiste|mostraste|tiraste|elegiste|escogiste|recomendaste|tengo|tenemos|hay|estan|son)';
-const _SG27 = '(?:(?:los|lo|las|el|esos|aquellos|mis|otros|tus) )?(?:' + _NUR + ' )?(?:numeros? )?((?:(?:que estan |que son |mas |bien )*(?:fuertes?|calientes?|mejores) ))?(?:numeros? )?(?:(?:que|me|tu|ya|te|la|app|has|ha|habias|se) )*(?:' + _VB27 + ' )?((?:en|con) base (?:a |en )?|segun |de acuerdo (?:a|con) |basad\\w+ en |con |de |por |para )(?:tod[oa]s )?(?:(?:l[oa]s?) )?(?:(?:numeros?|resultados?|que|h?an|salieron|salio|salido|de|del|en) )*(' + _GE27 + '|' + _PB26 + _LT27 + ')(?= |$)';
+const _SG27 = '(?:(?:los|lo|las|el|esos|aquellos|mis|otros|tus) )?(?:' + _NUR + ' )?(?:numeros? )?((?:(?:que estan |que son |mas |bien )*(?:fuertes?|calientes?|mejores) ))?(?:numeros? )?(?:(?:que|me|tu|ya|te|la|app|has|ha|habias|se) )*(?:' + _VB27 + ' )?((?:en|con) base (?:a |en )?|segun |de acuerdo (?:a|con) |basad\\w+ en |con |de |por |para )?(?:tod[oa]s )?(?:(?:l[oa]s?) )?(?:(?:numeros?|resultados?|que|h?an|salieron|salio|salido|de|del|en) )*(' + _GE27 + '|' + _PB26 + _LT27 + ')(?= |$)';
 const _OK27 = new Set('y e mas con junto juntos juntas junta juntar juntame juntalos juntandolos juntando une unir uniendo unelos suma sumale sumalos sumar sumando sumado combina combinar combinalos combinando mezcla mezclar mezclalos mezclando compara comparar comparalos comparame comparando tambien ademas a al los el las la lo de del entre ahora entonces dame deme denme dime digame calcula calculame calculalos calcular calculo saca sacame saqueme busca buscame quiero necesito escoge escogeme elige eligeme muestrame analiza analizame analizalos analizar cual cuales quien quienes que es son esta estan sera seran seria serian vienen quedan queda salen fuerte fuertes caliente calientes mejor mejores probable probables final finales numero numeros esos esas eso ellos ellas estos estas todos todas todo para hoy manana ambos ambas dos listas lista grupos grupo resultados resultado solo solamente me nos por favor en base segun saber ver hay bien muy tu diste sacaste dijiste calculaste ya o u sacar sacarme escoger elegir obtener llegar buscar dar darme juntarlo juntarlos sumarlo sumarlos unirlos unidos mezclarlos combinarlos combinandolos sumandolos compararlo compararlos analizarlo analizarlos analizando comparandolos cruza cruzar cruzalos cruzarlos total finalmente luego despues asi bueno buenos sus numeritos seria'.split(' '));
 const per27 = (per, hoy) => { per = per.trim().replace(/^(?:de|del|en) (?=el |la |los |las |este |esta |ayer|antier|anoche|antes|anteayer)/, '').replace(/^del /, 'el ').replace(/\b(?:el |la |del |de |este )*(domingo|lunes|martes|miercoles|jueves|viernes|sabado)(?: pasado)?\b/g, (x, d) => _tx25(fecha25(1, _ds25(d), hoy), hoy)); if (/^(?:semana|mes|quincena|\d+ de )/.test(per)) per = (/^(?:semana|quincena)/.test(per) ? 'la ' : 'el ') + per; return /^(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep|oct|nov|dic)/.test(per) ? 'en ' + per : per; };
 const _k27 = r => { const m = r.match(new RegExp('(?:^| )' + _NUR + ' (?:numeros? )?(?:mas |bien )?(?:fuertes?|mejores|calientes?|finales|probables?)')) || r.match(new RegExp('\\b(?:dame|deme|sacame|quiero|necesito|escoge|escogeme|elige|calculame|dime|solo) (?:solo |l[oa]s )*' + _NUR + '(?= |$)')); return m ? +m[1] || _NUP[m[1]] : /\b(?:cual|quien) (?:numero )?(?:es|esta|sera|seria|queda)\b|\bel (?:numero )?(?:mas fuerte|mejor|mas caliente|mas probable)\b/.test(r) ? 1 : 3; };
@@ -2804,7 +2810,8 @@ function junta27(q, hoy){
   let u = _llano87(q).replace(/\+/g, ' mas ').replace(/\bal (?=domingo|lunes|martes|miercoles|jueves|viernes|sabado|mes |dia |\d)/g, 'a el ').replace(/[¿?¡!.,;:«»"()]/g, ' ').replace(/\s+/g, ' ').trim(); if (u.length > 330 || /\bpale|\btriplet|\bsuper\b|\bpendient|\batrasad|\bno (?:h?an? |se )?sal/.test(u)) return null;
   const E = entre27(u, q, hoy); if (E) return E; let cp = null;
   u = u.replace(/ (?:que )?(?:ya )?(?:fueron |fue |son |estan |se )?(?:sacad[oa]s?|sacaron|calculad[oa]s?|hech[oa]s?|escogid[oa]s?) (?:(?:en|con) base (?:a |en )?|segun |con |de |por )tod[oa]s (?:l[oa]s )?(?:numeros de )?(?:tod[oa]s )?(?:l[oa]s )?(?:sorteos|loterias|numeros|resultados|premios|salidas)(?: que (?:ya )?(?:h?an )?(?:salieron|salido|hay))?(?= |$)/g, '');
-  u = u.replace(new RegExp('((?:^| )(?:y |e |luego |despues |para )?(?:compar|cotej|cruz|analiz|verific|revis|combin|chequ)\\w*(?: (?:es[oa]s?|ell[oa]s|todo|tod[oa]s))?(?: \\d)?) (?:con|contra|en base a|segun) (?:tod[oa]s? )?(?:l[oa]s? )?(?:(?:numeros?|resultados?|sorteos?|que|h?an|se|salieron|salio|salido|dio|de|del|en|tod[oa]) )*(?:(?:la |esta )?semana (?:entera|completa)|toda (?:la|esta) semana|(?:l[oa]s )?(?:ultimos )?(?:7|siete) (?:ultimos )?dias|(' + _PB26 + '))(?= |$)', 'g'), (m, a, per) => { cp = !per || /^(?:(?:de |en |la |esta )*semana)$/.test(per.trim()) ? '7' : per27(per, hoy); return a; }).replace(/\s+/g, ' ').trim(); const S = []; let r = (' ' + u + ' ').replace(new RegExp(' ' + _SG27, 'g'), (m, k, fz, src, per) => { if (!k && !fz) return m; const n = +k || _NUP[k] || 3; S.push({ n, per, uno: false }); return ' | '; });
+  u = u.replace(new RegExp(' (?:(?:en|con) base (?:a |en )?|segun |de acuerdo (?:a|con) )(?:a )?tod[oa]s (?:l[oa]s )?(?:(?:sorteos|loterias)(?: que (?:ya )?(?:h?an )?(?:salieron|salido|hay))?|(?:numeros )?(?:que )?(?:ya )?(?:h?an )?(?:salieron|salido|salen|(?=en ))(?: ?(?:en|de) (?:tod[oa]s )?(?:l[oa]s )?(?:sorteos|loterias|premios))?)(?= |$)(?! ' + _PB26 + ')(?! de )', 'g'), '');
+  u = u.replace(new RegExp('((?:^| )(?:y |e |luego |despues |para )?(?:compar|cotej|cruz|analiz|verific|revis|combin|chequ)\\w*(?: (?:es[oa]s?|ell[oa]s|todo|tod[oa]s))?(?: \\d)?) (?:con|contra|en base a|segun) (?:tod[oa]s? )?(?:l[oa]s? )?(?:(?:numeros?|resultados?|sorteos?|que|h?an|se|salieron|salio|salido|dio|de|del|en|tod[oa]) )*(?:(?:la |esta )?semana (?:entera|completa)|toda (?:la|esta) semana|(?:l[oa]s )?(?:ultimos )?(?:7|siete) (?:ultimos )?dias|(' + _PB26 + '))(?= |$)', 'g'), (m, a, per) => { cp = !per || /^(?:(?:de |en |la |esta )*semana)$/.test(per.trim()) ? '7' : per27(per, hoy); return a; }).replace(/\s+/g, ' ').trim(); const S = []; let r = (' ' + u + ' ').replace(new RegExp(' ' + _SG27, 'g'), (m, k, fz, src, per) => { if (!k && !fz || S.length && (!src || src === 'para ') && /^(?:el )?(?:dia de )?hoy$/.test(per)) return m; const n = +k || _NUP[k] || 3; S.push({ n, per, uno: false }); return ' | '; });
   const junte = /\b(?:junt|un(?:e|ir|iendo)|sum|combin|mezcl|compar)\w*/.test(u), pal = r.replace(/\|/g, ' ').split(' ').filter(Boolean), num = w => /^\d{1,2}$/.test(w) || _NUP[w] || /^(?:doce|quince)$/.test(w);
   if (!pal.every(w => _OK27.has(w) || num(w))) return null; r = r.replace(/\s+/g, ' ').trim(); const pide = /\b(?:fuertes?|mejores|mejor|calientes?|probables?|finales|dame|deme|sacame|calcul\w+)\b/.test(r), man = /\bmanana\b/.test(r), J = [];
   if (S.length > 1 && S.length < 7) {
@@ -3900,7 +3907,7 @@ for (const [f, l] of [['o as a amos an e es emos en aba aban abas aste aron are 
 const sinAc = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), ACENTO = new Map(DICC.split(' ').map(w => [sinAc(w), w])), LISTA = [...ACENTO.keys()];
 const NOMBRES = { loteka: 'Loteka', leidsa: 'Leidsa', nacional: 'Nacional', florida: 'Florida', york: 'York' };
 // Lo que el teléfono suele oír mal
-const OIDO = [[/\bsupe[rl]? ?(?:pal(?:e|et|ee|er|el|a|i|eta|etas)?|pad?re|parle|par[eé]|pael|papel|apale|balet?|val[eé]|paler?)\b/g, 'super pale'], [/\bsupe[rl]? ?(?:pales|palets|pal[ií]s|padres|parles|papeles)\b/g, 'super pales'], [/\b(un|el|que|cual|dame|de) (?:palet|paler|palee|parle|palel|palei)\b/g, '$1 pale'], [/\b(?:palets|parles|paleses)\b/g, 'pales'], [/\bpalet\b/g, 'pale'],
+const OIDO = [[/\b(?:aunque (?:este|es|de|esta|que) |antes (?:que |este |de este |es |de el |del? de )?|ante (?:de )?|antesde |antes d)(?:a?yer|aller|hayer)\b/g, 'antes de ayer'], [/\bantes de (?:aller|hayer|haber|halla)\b(?! \w*(?:ido|ado)\b)/g, 'antes de ayer'], [/\bse (?:escrib[aei]\w*|archivan|cultivan|optivan|aptivan|activen|actiban|motivan)\b/g, 'se activan'], [/\bsupe[rl]? ?(?:pal(?:e|et|ee|er|el|a|i|eta|etas)?|pad?re|parle|par[eé]|pael|papel|apale|balet?|val[eé]|paler?)\b/g, 'super pale'], [/\bsupe[rl]? ?(?:pales|palets|pal[ií]s|padres|parles|papeles)\b/g, 'super pales'], [/\b(un|el|que|cual|dame|de) (?:palet|paler|palee|parle|palel|palei)\b/g, '$1 pale'], [/\b(?:palets|parles|paleses)\b/g, 'pales'], [/\bpalet\b/g, 'pale'],
   [/\b(?:ni[uw]|new|nu|nueva|nuev[ao]) ?(?:yor|yol|yo[kc]|york|yorc|llor|llork|jork)\b/g, 'nueva york'], [/\bmuestras? (?=loterias?\b|sorteos?\b)/g, 'nuestra '], [/\bmalos (?=(?:los |las )?(?:resultados?|numeros?|que|de|sorteos?)\b)/g, 'más los '], [/\b(ayer|hoy|anoche) mas resultados\b/g, '$1 más los resultados'], [/\b(?:lo ?te[ck]a|la teca|loteca|lotheka|lotika)\b/g, 'loteka'], [/\b(?:lei?[dt]?[sz]a|lei sa|ley d?sa|leyza|leidza)\b/g, 'leidsa'], [/\b(?:[jh]ala ?dera|[jh]aladora|[jh]aladero|jaladera?s)\b/g, 'jaladera'], [/\btriple ?tas\b/g, 'tripletas'], [/\btriple ta\b/g, 'tripleta'],
   [/\bcuant[ao]s? ve[czs]e?s?\b/g, 'cuantas veces'], [/\bcu?an?t[aeo]?s? (?=ve[cz])/g, 'cuantas '], [/\bcuant[ao]s? dias\b/g, 'cuantos dias'], [/\b(que|cual|numero|numeros|pale|pales|tripleta|cuales) jugo (?=hoy|manana|mañana|este|el |con |para |esta)/g, '$1 juego '], [/\ba (salido|caido|jalado|repetido|venido|traido|coincidido|estado)\b/g, 'ha $1'], [/\b(?:an|am) (salido|caido|jalado|repetido|venido|traido|coincidido)\b/g, 'han $1'], [/\bala (al?|el) (?=\d)/g, 'jala $1 '], [/\balo (al?|el) (?=\d)/g, 'jalo $1 '],
   [/\basta\b/g, 'hasta'], [/\base (?=\d|un|dos|tres|cuatro|cinco)/g, 'hace '], [/\b(?:aller|ayel|aier)\b/g, 'ayer'], [/\b(?:oi|hoi|oy)\b/g, 'hoy'], [/\b(?:ke|k|q|qe|sue|wue|aue|qur|quw|qie|qeu|quee)\b/g, 'que'], [/\bkual/g, 'cual'], [/\b(?:nro|num)\b/g, 'numero'], [/\bpa\b/g, 'para'], [/\bpa(?= ?(?:hoy|manana))/g, 'para '], [/\bmanaña\b/g, 'mañana']];
@@ -4170,7 +4177,7 @@ function fuentes98(nuevos, viv){
 }
 const _PG98 = { hoy: 1.5, ayer: 1.2, antier: .9, sem: .8, otra: .5, tus: 1.1 };
 function compara98(n, G){
-  const B = base98(), i = +n, r = { n, g: {}, s: 0, fav: 0, de: 0 }; for (const k in G) { let t = 0, q = 0; const l = []; for (const x of G[k]) { if (x.a === n) continue; const z = lag98(x.a, x.L), e = z.N * B.P[i]; if (!z.N) continue; const v = (z.c[i] - e) / Math.sqrt(e + .5); t += x.w * v; q += x.w * x.w; l.push({ a: x.a, L: x.L, f: x.f, k: z.c[i], N: z.N, z: v }); } const Z = q ? t / Math.sqrt(q) : 0; l.sort((a, b) => b.z - a.z || b.k - a.k || (a.a < b.a ? -1 : 1)); r.g[k] = { Z, l }; r.s += _PG98[k] * Z; if (l.length) { r.de++; if (Z > .5) r.fav++; } }
+  const B = base98(), i = +n, r = { n, g: {}, s: 0, fav: 0, de: 0 }; for (const k in G) { let t = 0, q = 0; const l = []; for (const x of G[k]) { if (x.a === n) continue; const z = x.z28 || (x.z28 = lag98(x.a, x.L)), e = z.N * B.P[i]; if (!z.N) continue; const v = (z.c[i] - e) / Math.sqrt(e + .5); t += x.w * v; q += x.w * x.w; l.push({ a: x.a, L: x.L, f: x.f, k: z.c[i], N: z.N, z: v }); } const Z = q ? t / Math.sqrt(q) : 0; l.sort((a, b) => b.z - a.z || b.k - a.k || (a.a < b.a ? -1 : 1)); r.g[k] = { Z, l }; r.s += _PG98[k] * Z; if (l.length) { r.de++; if (Z > .5) r.fav++; } }
   const zw = (B.w[i] - B.nw / 100) / Math.sqrt(B.nw / 100 + .5), zm = (B.m[i] - B.nm / 100) / Math.sqrt(B.nm / 100 + .5); r.w = B.w[i]; r.m = B.m[i]; r.s += .8 * zw + .5 * zm; r.de++; if (B.w[i] && zw > 0 || zm > .5) r.fav++; return r;
 }
 const _T98 = { hoy: ['📅 Con lo de hoy', x => `el mismo día que el ${x.a}`], ayer: ['➡️ Con lo de ayer', x => `al otro día del ${x.a}`], antier: ['⏪ Con lo de antes de ayer', x => `a los 2 días del ${x.a}`], sem: ['🗓️ Con el resto de la semana', x => `a los ${x.L} días del ${x.a} (${corta(x.f)})`], tus: ['🎯 Con tus fuertes', x => `el mismo día que el ${x.a}`] };
@@ -4381,7 +4388,7 @@ function general23(p, r){ const T = los23(3).map(x => x.n), v = ((r.datos.los_ma
 function parte23(p, r){
   if (!r || !r.datos || r.datos.general || p.numero || p.combo || (p.numeros || []).length && !p.clave || p.foco && !p.clave || !['grupo', 'probable', 'ayer_hoy'].includes(p.tipo) || p.tipo === 'ayer_hoy' && !p.sigue || p.pales || p.pale) return r; if (p.para && p.para !== hoyRD() && p.para !== sumarDia(hoyRD(), 1) && p.tipo !== 'probable') return r;
   const T = los23(3).map(x => x.n); if (T.length < 3) return r; let v = []; try { v = [...new Set((r.datos.los_mas_fuertes || r.datos.candidatos || r.datos.numeros_clave || []).map(x => p2(x.num != null ? x.num : x)))].slice(0, p.clave || p.cantidad || 3); } catch (e) {} if (!v.length && r.datos.los_3_mas_fuertes) v = r.datos.los_3_mas_fuertes.split(', ');
-  const so = [...(p.sorteos || []), ...(p.sorteosDe || [])], q = (p.numeros || []).length ? _elY(p.numeros.map(p2)) : p.diasTxt ? 'los que salieron ' + enPer(p.diasTxt) : p.segun && p.fuente === 'dia' ? 'los que salieron ' + _dn101(p.segun) : p.fuente === 'hoy' ? 'los que han salido hoy' : so.length ? 'lo de ' + _listaY([...new Set(so)].slice(0, 3)) : p.para && p.para > sumarDia(hoyRD(), 1) ? 'lo que suele salir los ' + NDIA[_dow95(p.para)].replace(/([^s])$/, '$1s') : 'lo que pediste', co = v.filter(n => T.includes(n)), tx = `Aquí miré solo ${q}. Con todos los datos, los 3 más fuertes son ${_listaY(T)}${co.length ? ` (${co.length === 1 ? 'coincide' : 'coinciden'}: ${co.join(', ')})` : ''}.`;
+  const so = [...(p.sorteos || []), ...(p.sorteosDe || [])], q = (p.numeros || []).length ? _elY(p.numeros.map(p2)) : p.diasTxt ? 'los que salieron ' + enPer(p.diasTxt) : p.segun && p.fuente === 'dia' ? 'los que salieron ' + _dn101(p.segun) : p.fuente === 'hoy' ? 'los que han salido hoy' : p.tipo === 'ayer_hoy' && !so.length ? 'lo que ha venido al otro día de esos números' : so.length ? 'lo de ' + _listaY([...new Set(so)].slice(0, 3)) : p.para && p.para > sumarDia(hoyRD(), 1) ? 'lo que suele salir los ' + NDIA[_dow95(p.para)].replace(/([^s])$/, '$1s') : 'lo que pediste', co = v.filter(n => T.includes(n)), tx = `Aquí miré solo ${q}. Con todos los datos, los 3 más fuertes son ${_listaY(T)}${co.length ? ` (${co.length === 1 ? 'coincide' : 'coinciden'}: ${co.join(', ')})` : ''}.`;
   const t = document.createElement('template'); t.innerHTML = r.html; const c = t.content.querySelector('.tarjetas'); if (!c) return r; const e = document.createElement('div'); e.className = 'medida'; e.innerHTML = `📌 Aquí miré <b>solo ${esc(q)}</b>.<br>🏆 Con todos los datos, los 3 más fuertes son <b>${T.join(', ')}</b>${co.length ? ` · ${co.length === 1 ? 'coincide' : 'coinciden'}: <b>${co.join(', ')}</b>` : ''}.`; c.prepend(e); const o = document.createElement('div'); o.append(t.content); return { datos: { ...r.datos, nota_general: tx }, html: o.innerHTML };
 }
 function ficha101(p, r){
@@ -4442,7 +4449,14 @@ function resumen97(){
   const dia = f => { const l = D.get(f).slice().sort((a, b) => horaDe(b[1]) - horaDe(a[1])); return `<div class="d97"><b>${(x => x.charAt(0).toUpperCase() + x.slice(1))(_nd(f))} ${f.slice(0, 4)}</b>${l.map(x => `<div class="f97"><span>${esc(x[1])}</span><span>${x.slice(2, 5).filter(v => v != null && v !== '').map(v => `<span class="bv">${p2(+v)}</span>`).join('')}</span></div>`).join('')}</div>`; };
   return `<div class="b97"><label for="fec97">Buscar un día</label><input type="date" id="fec97" min="${fe[fe.length - 1]}" max="${fe[0]}" value="${RES97.f}"></div>` + (sel.length ? sel.map(dia).join('') : `<div class="vacio">No hay sorteos guardados del ${_nd(RES97.f)}.</div>`) + (RES97.f ? '<button type="button" id="btnTodo97" class="e-r">Ver todos los días</button>' : fe.length > sel.length ? `<button type="button" id="btnMas97" class="e-r">Ver 7 días más · faltan ${fe.length - sel.length}</button>` : '<p class="exp" style="text-align:center">Ya están todos los días guardados.</p>');
 }
-function render(soloCabecera){
+// ===== ABRIR RÁPIDO (v2.8): si nada cambió, enseña el INICIO que ya estaba calculado =====
+const CLAVE_VISTA = 'loteria_vista', _h28 = s => { let h = 5381; s = String(s || ''); for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) | 0; return s.length + '.' + h; };
+let _sigF28 = '', _guar28 = 0; const _sig28 = () => _sigF28 && [VERSION, hoyRD(), _sigF28, _h28(leer(CLAVE_EST))].join('|');
+const _limpio28 = () => tab === 'resumen' && opciones.soloPrimera && $('periodo').value === '12' && activos && activos.size === conocidos.size && !RES97.ver && !RES97.f && !_msg95 && !_busca95;
+function foto28(){ if (!_limpio28() || !DATOS.length || $('inUrl')) return; const html = $('main').innerHTML; clearTimeout(_guar28); _guar28 = setTimeout(() => { const s = _sig28(); if (s) guardar(CLAVE_VISTA, JSON.stringify({ s, v: VERSION, h: hoyRD(), html })); }, 400); }
+function lista28(){ try { const v = JSON.parse(leer(CLAVE_VISTA) || 'null'); if (!v || !v.html || v.s !== _sig28() || tab !== 'resumen' || $('periodo').value !== '12') return false; if (!window.__vista28) $('main').innerHTML = v.html; return true; } catch (e) { return false; } }
+function render(s){ render0(s); if (s !== true) foto28(); }
+function render0(soloCabecera){
   $('tabs').innerHTML = TABS.map(([id,n]) => `<button class="${id===tab?'on':''}" data-t="${id}">${id === 'resumen' ? CASITA : ''}${n}</button>`).join('');
   if (estadoTxt) $('estado').textContent = estadoTxt;
   $('btnTabla').classList.toggle('on', tab === 'tabla');
@@ -4476,7 +4490,7 @@ function render(soloCabecera){
   if (tab === 'tabla') {
     const act = document.activeElement, enJal = act && act.id === 'inJal'; M.innerHTML = renderTabla(); plegarTextos(M); if (enJal && $('inJal')) $('inJal').focus(); return; }
   if (!dias.size) { M.innerHTML = '<div class="vacio">No hay datos todavía. Ejecuta cargarHistorico() en el script.</div>'; return; }
-  const azar = simular(dias);
+  const azar = tab === 'resumen' ? null : simular(dias);
   let h = posTxt;
 
   if (tab === 'resumen') {
@@ -4622,8 +4636,14 @@ document.addEventListener('input', e => { if (e.target.id === 'inIA') { crecer(e
 // Con la app abierta, busca resultados nuevos cada 5 minutos y al volver a ella
 let _ultCarga = Date.now(); const refresca = min => { if (document.visibilityState === 'visible' && DATOS.length && !$('inUrl') && Date.now() - _ultCarga > min * 6e4) { _ultCarga = Date.now(); cargar(); } };
 setInterval(() => refresca(4.9), 6e4); document.addEventListener('visibilitychange', () => refresca(1));
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-cargar();
+if ('serviceWorker' in navigator) {
+  const antes = !!navigator.serviceWorker.controller, t0 = Date.now(); let toco = false; ['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { toco = true; }, { once: true, capture: true }));
+  // Versión nueva: si acabas de abrir la app se pone sola; si ya la estabas usando, avisa
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!antes || window.__rec28) return; window.__rec28 = 1; if (!toco && Date.now() - t0 < 3e4) { location.reload(); return; }
+    const b = document.createElement('button'); b.id = 'nueva28'; b.className = 'prim'; b.textContent = '✨ Hay una versión nueva · Toca para ponerla'; b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;z-index:99;padding:13px;border-radius:14px;box-shadow:0 6px 24px #000a'; b.onclick = () => location.reload(); document.body.append(b); });
+  setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => {}), 1200);
+}
+{ let ini = false; const ya = () => { if (!ini) { ini = true; cargar(); } }; requestAnimationFrame(() => setTimeout(ya)); setTimeout(ya, 200); }   // primero se pinta, luego se calcula
 </script>
 </body>
 </html>
