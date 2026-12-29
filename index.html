@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=2.5">
+<link rel="manifest" href="manifest.webmanifest?v=2.6">
 <meta name="theme-color" content="#0f1720">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -1293,7 +1293,7 @@ function fecha25(n, d, hoy){ return sumarDia(hoy, -(((_dw25(hoy) - d + 7) % 7) |
 const _tx25 = (f, hoy) => `el ${+f.slice(8)} de ${MESES25[+f.slice(5, 7) - 1]}${f.slice(0, 4) !== hoy.slice(0, 4) ? ' de ' + f.slice(0, 4) : ''}`;
 const MESES25 = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 function atras25(q, hoy){
-  let s = String(q), at = null; const W = '(?<![\\wáéíóúñ])', Z = '(?![\\wáéíóúñ])', no = '(?!\\s+(?:que no|sin |seguid|corrid|consecutiv|diferent|distint))', AT = '(?:\\s+(?:(?:para|pa|hacia|por|de)\\s+)?atr[aá]s?z?)';
+  let s = String(q).replace(/(?<![\wáéíóúñ])((?:en|con) base) (?=(?:tod[oa]s? )?(?:l[oa]s?|est?[oa]s?|ell[oa]s|ayer|hoy|anoche)(?![\wáéíóúñ]))/gi, '$1 a '), at = null; const W = '(?<![\\wáéíóúñ])', Z = '(?![\\wáéíóúñ])', no = '(?!\\s+(?:que no|sin |seguid|corrid|consecutiv|diferent|distint))', AT = '(?:\\s+(?:(?:para|pa|hacia|por|de)\\s+)?atr[aá]s?z?)';
   const pon = (de, n, d, f) => { if (!f && (d < 0 || !n || n > 52)) return null; f = f || fecha25(n, d, hoy); if (!at) at = { n, d, f }; const t = _tx25(f, hoy); return !de ? t : /^(?:de|del)$/i.test(de) ? 'd' + t : de + ' ' + t; };
   const R = (re, fn) => { s = s.replace(new RegExp(W + re + Z + no, 'gi'), (...a) => { const r = fn(...a); return r == null ? a[0] : r; }); };
   // «qué salió o cuáles salieron»: es una sola
@@ -2767,6 +2767,28 @@ function diasDe(s, dw, fut){
   return [...D].sort((a, b) => a - b);
 }
 const _NUP = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 }, _NUR = '(\\d|10|' + Object.keys(_NUP).join('|') + ')';
+// ===== «SEGÚN LOS QUE SALIERON AYER, ¿CUÁLES ESTÁN FUERTES?» (v2.6): dicho al derecho o al revés, es la misma cuenta =====
+const _MK26 = '(?:segun|en base (?:a |de )?|con base (?:en|a)|basad\\w+ en|basandote en|basandonos en|de acuerdo (?:a|con)|tomando (?:en cuenta|como base|de base)|teniendo en cuenta|viendo|mirando|analizando|a partir de|partiendo de|usando|por|con|de|entre)';
+const _FU26 = '(?:fuertes?|fuerrtes?|calientes?|buen[oa]s?|mejores|probables?|encendid[oa]s?)';
+const _AS26 = '(?:(?:y|entonces|ahora|dime|digame|quiero saber|a ver|pues) )*(?:(cual(?:es)?|que|quien(?:es)?)(?: (?:numeros?|de (?:es[oa]s|ell[oa]s)|son|serian|es|seria|sera|seran|esta|estan|estaria|estarian|vienen|viene|andan|anda|quedan|se ven|hay|tengo|tenemos|los|el|bien|muy|mas|' + _NUR + '))*|(?:dame|deme|sacame|saqueme|quiero|necesito|buscame|muestrame|dame a mi)(?: (?:solo|solamente|los|el|numeros?|mas|' + _NUR + '))*) ' + _FU26;
+const _RF26 = '(?: (?:(?:en|con) base(?: (?:a|en|de))?|segun|de|con|entre|basad\\w+ en|por|para) (?:tod[oa]s? )?(?:es[oa]s?|ell[oa]s|est[oa]s?)(?: (?:numeros|resultados|mismos))?| es[oa]s)', _PA26 = '(?: (?:para )?(?:el dia de )?(hoy|manana))';
+const _PB26 = '(?:(?:el |la |los |las |en |del |de |esta |este |estos |estas |durante )*(?:ayer|antes de ayer|antier|anteayer|antiayer|anoche|semana(?: pasada| antepasada| anterior)?|mes(?: pasado| antepasado| anterior)?|quincena(?: pasada)?|(?:ultim[oa]s )?(?:\\d{1,2}|dos|tres|cuatro|cinco|seis|siete|ocho|diez|quince) (?:ultimos )?(?:dias?|semanas?|mes(?:es)?)|hace (?:\\d{1,2}|una|dos|tres|cuatro|cinco|seis|siete|ocho|diez|quince) (?:dias?|semanas?)|\\d{1,2} de (?:' + MESES25.join('|') + ')(?: de \\d{4})?|(?:' + MESES25.join('|') + ')|(?:domingo|lunes|martes|miercoles|jueves|viernes|sabado)(?: pasado)?))';
+const _LO26 = '(?: (?:en|de|por|solo en) (?!es[oa]|ell)[a-z][a-z ]{2,28})?';
+function segun26(q, hoy){
+  let u = _llano87(q).replace(/[¿?¡!.,;:«»"()]/g, ' ').replace(/\s+/g, ' ').replace(/^ | $/g, '').replace(/^(?:(?:oye|mira|hola|profe|por favor|buenas|klk) )+/, ''); if (!/\b(?:fuer|calient|buen|mejores|probabl|encendid)/.test(u) || /\bno (?:h?an? |se )?(?:sal|repit)|\bpale|\btriplet|\bsuper\b|\bpendient|\batrasad|\b(?:salen|sale|cada|los (?:domingo|lunes|martes|miercoles|jueves|viernes|sabado)s?)\b/.test(u)) return null;
+  let ps = ''; u = u.replace(/ (?:(?:en|con|de|por) )?(?:tod[oa]s )?(?:l[oa]s |sus )?(?:(?:3|tres) )(?:posiciones|premios|lugares)\b/, () => { ps = ' con las 3 posiciones'; return ''; });
+  const SRC = '(?:a )?((?:(?:tod[oa]s?|l[oa]s?|lo|el|numeros?|resultados?|premios?|premiad[oa]s?|sorteos?|que|h?an?|sal[ie]\\w*|cayeron|tiraron|jugaron|vinieron|dieron|de|del|en) )*?)(' + _LO26.replace(/^\(\?: /, '(?:').replace(/\)\?$/, ' )?') + _PB26 + '(?: y ' + _PB26 + ')?' + _LO26 + ')';
+  let m, per, ask, resto, antes = false;
+  if ((m = u.match(new RegExp('^' + _MK26 + ' ?' + SRC + ' ?(' + _AS26 + ')((?:' + _RF26 + '|' + _PA26 + ')*)$')))) { per = m[2]; ask = m[3]; resto = u.slice(u.lastIndexOf(ask) + ask.length); }
+  else if ((m = u.match(new RegExp('^(' + _AS26 + ')((?:' + _PA26 + ')?) ' + _MK26 + ' ?' + SRC + '$')))) { ask = m[1]; resto = u.slice(ask.length, u.length - (m[m.length - 2] || '').length - m[m.length - 1].length); per = m[m.length - 1]; if (!/\bcual|\bque\b/.test(ask)) return null; }
+  else if ((m = u.match(new RegExp('^(?:(?:dime|digame|quiero saber) )?(?:que|cual(?:es)?)(?: numeros?| fueron los que)? (?:h?an? )?sal[ie]\\w* (' + _PB26 + _LO26 + ') (?:y |e )?(' + _AS26 + ')((?:' + _RF26 + '|' + _PA26 + ')*)$')))) { per = m[1]; ask = m[2]; resto = u.slice(u.lastIndexOf(ask) + ask.length); if (!/\b(?:es[oa]s?|ell[oa]s|est[oa]s?)\b/.test(resto + ' ' + ask)) return null; antes = true; }
+  else return null;
+  if (/\bhoy\b/.test(per)) return null;
+  per = per.trim().replace(/^(?:de|del|en) (?=el |la |los |las |este |esta |ayer|antier|anoche|antes|anteayer)/, '').replace(/^del /, 'el ').replace(/\b(?:el |la |del |de |este )*(domingo|lunes|martes|miercoles|jueves|viernes|sabado)(?: pasado)?\b/g, (x, d) => _tx25(fecha25(1, _ds25(d), hoy), hoy));
+  if (/^(?:semana|mes|quincena|\d+ de )/.test(per)) per = (/^(?:semana|quincena)/.test(per) ? 'la ' : 'el ') + per; if (/^(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep|oct|nov|dic)/.test(per)) per = 'en ' + per;
+  const n = [...ask.matchAll(new RegExp('\\b' + _NUR + '(?= |$)', 'g'))].map(x => +x[1] || _NUP[x[1]]).filter(Boolean)[0], uno = !n && /\b(?:cual|quien)\b(?! son)|\bque numero\b|\bel mas\b|\bel numero\b/.test(ask), man = /\bmanana\b/.test(resto) ? ' para mañana' : /\bhoy\b/.test(resto) ? ' para hoy' : '';
+  const base = `${n === 1 || uno ? 'el más fuerte' : `los ${n || 3} más fuertes`}${man} según los que salieron ${per}${ps}`; return antes ? `qué salió ${per} y ${base}` : base;
+}
 const _CNT = '(?:\\d{1,3}|un[oa]?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|veinte)', _COS = '(?:numeros?|sorteos?|loterias?|resultados?|premios?|bol[oa]s?|jugadas?)';
 function sinConteo(t){
   if (!/\b(?:segun(?:d[oa]?)?|en base|a base|basad\w+|basand\w+|con (?:l[oa]s|es[oa]s|est[oa]s)|tomando|de acuerdo|mirando|viendo|usando|partiendo|a partir)\b/.test(t) || /\bmism[oa] (?:dia|fecha)\b|\bdistint|\bdiferent|\brepit|\brepet/.test(t)) return t;
@@ -3056,7 +3078,7 @@ function conAgregados(t, hoy){
     if (t2 !== t && /\b(?:segun|en base|con l[oa]s?|basad\w*|de acuerdo|salieron|salido|salio)\b/.test(t2) && /\b(?:ayer|hoy|anoche|semanas?|mes(?:es)?|quincena|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|dias|lunes|martes|miercoles|jueves|viernes|sabado|domingo|tarde|noche)\b/.test(t2)) { let z = entenderLocal(pideR.test(t2) ? t2 : t2 + ' dame 3 numeros', hoy); if (!bien(z)) { const m = t2.match(/\b(?:los |lo )?(?:numeros )?que (?:h?an? )?(?:salido|salieron|salio)\b.*$/); if (m) z = entenderLocal('segun los numeros ' + m[0].replace(/^(?:los |lo )?(?:numeros )?/, '') + ' dame 3 numeros', hoy); } if (bien(z)) { z.tabla = 'usa'; z.txt = t; return z; } } }
   return null;
 }
-function entenderLocal(q, hoy){ if (!_prof92) { const a = atras25(q, hoy); if (a) { const pu = _PUN92.get(q), b = pu ? atras25(pu, hoy) : null, z = entenderLocal((pu && _PUN92.set(a.q, b ? b.q : pu), a.q), hoy); if (z && a.at) z.at25 = a.at; return z; } } const fuera = !_prof92; let crudo98 = q; if (fuera) { const q1 = q; q = dup24(q); if (q !== q1 && _PUN92.has(q1)) _PUN92.set(q, dup24(_PUN92.get(q1))); const c = cola24(q); if (c && !c[0]) { q = crudo98 = `dame ${c[1]}`; _PUN92.delete(q); const z = entenderLocal(q, hoy); if (z) z.solo24 = c[1]; return z; } else if (c) { const d = _PUN92.has(q) ? cola24(_PUN92.get(q)) : null; q = `${c[0]} dame ${c[1]}`; _PUN92.set(q, `${(d || c)[0]}? dame ${c[1]}`); } } if (fuera && !_g23) { _prof92++; let g = null; try { g = leerGen23(q, hoy) || leerNums23(q, hoy); } catch (e) {} finally { _prof92--; } if (g) { g.raw = q; g.raw0 = q; return g; } } if (fuera) { const q1 = q; q = cantidad97(q); if (q !== q1 && _PUN92.has(q1)) _PUN92.set(q, cantidad97(_PUN92.get(q1))); }
+function entenderLocal(q, hoy){ if (!_prof92) { const a = atras25(q, hoy); if (a) { const pu = _PUN92.get(q), b = pu ? atras25(pu, hoy) : null, z = entenderLocal((pu && _PUN92.set(a.q, b ? b.q : pu), a.q), hoy); if (z && a.at) z.at25 = a.at; return z; } let g = null; try { g = segun26(q, hoy); } catch (e) {} if (g && g !== q) return entenderLocal(g, hoy); } const fuera = !_prof92; let crudo98 = q; if (fuera) { const q1 = q; q = dup24(q); if (q !== q1 && _PUN92.has(q1)) _PUN92.set(q, dup24(_PUN92.get(q1))); const c = cola24(q); if (c && !c[0]) { q = crudo98 = `dame ${c[1]}`; _PUN92.delete(q); const z = entenderLocal(q, hoy); if (z) z.solo24 = c[1]; return z; } else if (c) { const d = _PUN92.has(q) ? cola24(_PUN92.get(q)) : null; q = `${c[0]} dame ${c[1]}`; _PUN92.set(q, `${(d || c)[0]}? dame ${c[1]}`); } } if (fuera && !_g23) { _prof92++; let g = null; try { g = leerGen23(q, hoy) || leerNums23(q, hoy); } catch (e) {} finally { _prof92--; } if (g) { g.raw = q; g.raw0 = q; return g; } } if (fuera) { const q1 = q; q = cantidad97(q); if (q !== q1 && _PUN92.has(q1)) _PUN92.set(q, cantidad97(_PUN92.get(q1))); }
   if (fuera && String(q).length < 60) { const z = leerFicha(q, hoy); if (z) { z.raw = q; return z; } } if (fuera) { const q0 = q; q = _tresF(q); if (q !== q0 && _PUN92.has(q0)) _PUN92.set(q, _tresF(_PUN92.get(q0))); } _prof92++; let z; try { try { z = entenderLocal0(q, hoy); } catch (e) { if (!fuera) throw e; z = { ..._base(hoy, { tipo: 'libre' }), f: {} }; } if (fuera && String(q).length > 24) { const p = leerPasos(q, hoy, z); if (p) z = p.abre ? { ...z, abre92: true } : p; } } finally { _prof92--; } if (z) { z.raw = q; if (fuera) z.raw0 = crudo98; } return z; }
 function entenderLocal0(q, hoy){
   const llano = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
