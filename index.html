@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=2.9">
+<link rel="manifest" href="manifest.webmanifest?v=3.0">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="theme-color" content="#0f1720">
@@ -125,6 +125,8 @@
   .caja{flex:1;min-width:0;position:relative;display:flex} .caja textarea{width:100%;padding-right:48px}
   #btnAntes{position:absolute;right:5px;bottom:5px;width:38px;height:28px;padding:0;border:0;border-radius:9px;background:#2f7cf6;color:#fff;font-size:24px;font-weight:800;line-height:22px}
   #btnAntes:disabled{background:transparent;color:var(--sub);opacity:.45}
+  .bus30{display:block;width:100%;text-align:left;padding:13px 14px;margin:0 0 12px;border-radius:14px;font-size:15px;font-weight:700;color:var(--ok);background:#14281f;border:1px solid #2c6b4c} .bus30 b{float:right;background:#1f7a4f;color:#fff;border-radius:99px;padding:1px 9px;font-size:13px}
+  .lis30{display:flex;flex-direction:column;gap:8px;margin:0 0 14px} .lis30 button{display:flex;flex-direction:column;gap:4px;text-align:left;white-space:normal;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--txt);font-size:14.5px} .lis30 span{color:var(--sub);font-size:13px} .lis30 small{color:#7fb2e6;font-size:12px} .lis30 button:active,.bus30:active{filter:brightness(1.25)} .pie30{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px} .pie30 .leer.editar,.pie30 .verde30{flex:none;white-space:nowrap;margin:0} .verde30{background:transparent;border:0;padding:10px 4px;margin:0;color:var(--ok);font-weight:700;font-size:clamp(12px,4.1vw,15px);white-space:nowrap} .verde30:active{filter:brightness(1.3)} .hecha30{color:var(--sub);font-size:13px;margin:0 0 10px}
   .paginas{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px;color:var(--sub);font-size:13px} .paginas button{padding:8px 12px;font-size:14px} .paginas button:disabled{opacity:.35}
   .nota{color:var(--sub);font-size:12.5px;margin-top:8px} .nota:empty{display:none}
   .pensando .txt::before{content:'';display:inline-block;width:16px;height:16px;margin-right:10px;vertical-align:-3px;border:3px solid rgba(47,124,246,.3);border-top-color:#2f7cf6;border-radius:50%;animation:gira .7s linear infinite}
@@ -2843,7 +2845,7 @@ function junta27(q, hoy){
   }
   // «júntalos», «de esos 6 dame los más fuertes»: las listas que acaba de dar
   if (S.length || !pide && !junte) return null; const tn = (u.match(/\b(?:es[oa]s|l[oa]s|entre) (6|seis|9|nueve|12|doce)\b/) || [])[1]; if (!tn && !(junte && !/\bcompar/.test(u) && /\b(?:junt|un|sum|combin|mezcl)\w*l[oa]s\b|\b(?:es[oa]s|dos|listas|ambos|tod[oa]s|resultados)\b/.test(u)) && !/\b(?:las dos listas|l[oa]s dos (?:grupos|resultados)|amb[oa]s)\b/.test(u)) return null;
-  const T = tn ? +tn || { seis: 6, nueve: 9, doce: 12 }[tn] : 0; let su = 0; if (typeof IA === 'undefined') return null; for (let i = IA.msgs.length - 1; i > 0 && (T ? su < T : J.length < 2); i -= 2) { const p = IA.msgs[i] && IA.msgs[i].params; if (!p) continue; if (!['grupo', 'probable'].includes(p.tipo)) { if (J.length) break; else return null; } const v = lista27(p); if (!v.length || v.length > 6) break; if (J.some(x => lista27(x.p).join() === v.join() && describirP(x.p) === describirP(p))) continue; J.unshift({ t: nom27(p), n: v.length, p }); su += v.length; }
+  const T = tn ? +tn || { seis: 6, nueve: 9, doce: 12 }[tn] : 0; let su = 0; if (typeof IA === 'undefined') return null; for (let i = IA.msgs.length - 1; i > 0 && (T ? su < T : J.length < 2); i -= 2) { const p = IA.msgs[i] && IA.msgs[i].params; if (!p) continue; if (IA.msgs[i].t && _dia30(IA.msgs[i].t) !== hoy) break; if (!['grupo', 'probable'].includes(p.tipo)) { if (J.length) break; else return null; } const v = lista27(p); if (!v.length || v.length > 6) break; if (J.some(x => lista27(x.p).join() === v.join() && describirP(x.p) === describirP(p))) continue; J.unshift({ t: nom27(p), n: v.length, p }); su += v.length; }
   return J.length < 2 || T && su !== T ? null : { ...hace27(q, J, _k27(r.replace(/\b(?:es[oa]s|l[oa]s|entre) (?:6|seis|9|nueve|12|doce)\b/g, ' ')), man, hoy), cp: cp || '7' };
 }
 // «los 3 más fuertes entre 58 47 27 01 30»: salen de esos, de ningún otro
@@ -3845,7 +3847,7 @@ async function reintentarIA(i){
   try {
     const p = await traducirIA(pr.texto, m.anterior); if (p.tipo === 'fuera') throw new Error('fuera');
     if (JSON.stringify([describirP(p), p.desde, p.hasta, p.numero]) === igual) throw new Error('igual');
-    const c = calcularIA(p); IA.ultimo = m.params = p; m.pensando = false; m.texto = textoLocal(c.datos); m.html = c.html; for (const [k, v] of IA.hechas) if (v === m) IA.hechas.delete(k); m.notaVis = false; m.nota = '✓ Interpretada de nuevo. La IA está ampliando la explicación…'; pintarMsg(m, true); await explicarIA(m, pr.texto, m.anterior, c.datos);
+    const c = calcularIA(p); IA.ultimo = m.params = p; m.pensando = false; m.res = m.texto = textoLocal(c.datos); m.html = c.html; for (const [k, v] of IA.hechas) if (v === m) IA.hechas.delete(k); m.notaVis = false; m.nota = '✓ Interpretada de nuevo. La IA está ampliando la explicación…'; pintarMsg(m, true); await explicarIA(m, pr.texto, m.anterior, c.datos);
   } catch (e) { Object.assign(m, antes, { pensando: false, notaVis: true, nota: e.message === 'igual' ? 'La IA la entendió igual. Prueba a decirla con otras palabras.' : e.message === 'fuera' ? 'Esa pregunta no se puede contestar con los resultados guardados.' : 'No pude consultar a la IA ahora. Prueba a decirla con otras palabras.' }); pintarMsg(m, true); }
 }
 async function preguntarIA(texto){
@@ -3856,10 +3858,11 @@ async function preguntarIA(texto){
   const ult = IA.msgs[IA.msgs.length - 1]; if (ult && ult.pensando && IA.ultimaPregunta === texto) return;   // la tocó dos veces: ya se está haciendo
   if ($('inIA')) $('inIA').value = ''; _hecho22 = []; quita22();
   const vista = IA.ver >= 0 ? IA.msgs[IA.ver * 2 + 1] : null;   // «¿y el 25?» sigue de la búsqueda que tienes en pantalla
-  const previo = vista && vista.params, anterior = previo ? IA.msgs[IA.ver * 2].texto : '';
+  // si la búsqueda en pantalla es de otro día, «ayer» ya no es el mismo: se vuelve a leer
+  const previo = vista && vista.params && vista.t && _dia30(vista.t) !== hoyRD() ? entenderLocal(corregir(IA.msgs[IA.ver * 2].texto).base, hoyRD()) : vista && vista.params, anterior = previo ? IA.msgs[IA.ver * 2].texto : '';
   // 1) Al momento: la pregunta en pantalla y "Buscando…"
-  const msg = { texto: 'Buscando en tus resultados…', html: '', nota: '', pensando: true, anterior };
-  if (IA.msgs.length >= 80) IA.msgs.splice(0, 2);
+  const msg = { texto: 'Buscando en tus resultados…', html: '', nota: '', pensando: true, anterior, t: nuevoT30() }; IA.lista = false;
+  limpia30(); while (IA.msgs.length >= TOPE30 * 2) IA.msgs.splice(0, 2);
   IA.msgs.push({ yo: true, texto: C.txt, oido: C.cambios.length ? oido : '' }, msg); IA.ultimaPregunta = texto; IA.ver = nBusq() - 1; IA.protege = Infinity;
   callar();
   VOZ.aviso = ''; render(); irAPregunta();
@@ -3879,10 +3882,10 @@ async function preguntarIA(texto){
     }
     IA.ultimo = msg.params = params;
     const clave = JSON.stringify([params, ACT, opciones.soloPrimera, $('periodo').value, [...activos]]), ya = IA.hechas.get(clave);
-    if (ya && ya.lista) { msg.texto = ya.texto; msg.html = ya.html; msg.pensando = false; msg.lista = true; pintarMsg(msg, true); irAPregunta(); IA.protege = performance.now() + 350; return; }   // ya la habías hecho: sale completa
+    if (ya && ya.lista) { msg.texto = ya.texto; msg.res = ya.res; msg.html = ya.html; msg.pensando = false; msg.lista = true; pintarMsg(msg, true); irAPregunta(); IA.protege = performance.now() + 350; return; }   // ya la habías hecho: sale completa
     await pintado();
     c = calcularIA(params); IA.hechas.set(clave, msg);
-    msg.texto = textoLocal(c.datos); msg.html = (msg.aviso ? `<p class="exp">${msg.aviso}</p>` : '') + c.html; msg.nota = '✓ Resultado listo. La IA está ampliando la explicación…';
+    msg.res = msg.texto = textoLocal(c.datos); msg.html = (msg.aviso ? `<p class="exp">${msg.aviso}</p>` : '') + c.html; msg.nota = '✓ Resultado listo. La IA está ampliando la explicación…';
   } catch (e) { msg.texto = 'No pude hacer esa búsqueda. Prueba a preguntarlo de otra forma.'; msg.err = true; }
   msg.pensando = false; pintarMsg(msg, true); IA.protege = performance.now() + 350;
   if (tab === 'ia' && IA.msgs[IA.ver * 2 + 1] === msg) irAPregunta();
@@ -3909,10 +3912,11 @@ async function explicarIA(msg, texto, anterior, datos){
 function verBusqueda(paso){
   const n = IA.ver < 0 ? nBusq() - 1 : IA.ver + paso; if (n < 0 || n >= nBusq()) return;
   callar();
-  IA.ver = n; VOZ.aviso = ''; render(); irAPregunta();
+  IA.lista = false; IA.ver = n; VOZ.aviso = ''; render(); irAPregunta();
 }
 // Cambia solo ese mensaje: no toca lo que estás escribiendo, ni las tarjetas abiertas, ni el micrófono
 function pintarMsg(m, entero){
+  guarda30(m);
   const i = IA.msgs.indexOf(m), el = document.querySelector(`.msg[data-i="${i}"]`); if (tab !== 'ia' || !el) return;
   if (entero) { el.outerHTML = msgHTML(m, i); return; }
   el.querySelector('.txt').innerHTML = esc(m.texto).replace(/\n/g, '<br>'); el.querySelector('.nota').textContent = m.nota;
@@ -4104,10 +4108,44 @@ function decirTrozo(){
 }
 // El texto de la respuesta queda recogido cuando hay tarjetas; si solo hay texto, se ve
 const plegado = m => !m.yo && !m.pensando && !m.err && !!m.html;
-const msgHTML = (m, i) => `<div class="msg ${m.yo ? 'yo' : m.err ? 'err' : 'ia'}${m.pensando ? ' pensando' : ''}" data-i="${i}"${m.yo ? '' : ' role="status"'}>${plegado(m) ? `<details class="info exp1"${m.abierto ? ' open' : ''} data-exp="${i}"><summary>📝 Explicación</summary>` : ''}<div class="txt">${esc(m.texto).replace(/\n/g, '<br>')}</div>${m.yo && m.oido ? `<div class="oido">✍️ Corregido. Decía: «${esc(m.oido)}»</div>` : ''}${plegado(m) ? (m.notaVis ? '' : `<div class="nota">${esc(m.nota || '')}</div>`) + '</details>' : ''}${m.html || ''}${m.yo || plegado(m) && !m.notaVis ? '' : `<div class="nota">${esc(m.nota || '')}</div>`}${!m.yo && !m.pensando && 'speechSynthesis' in window ? `<button class="leer${LEE.msg === m && LEE.estado === 'habla' ? ' on' : ''}" data-leer="${i}">${textoLeer(m)}</button>${m.params && !m.err ? ` <button class="leer" data-otra="${i}">🤔 No es lo que pregunté</button>` : ''}` : ''}${m.yo ? `<div style="text-align:right"><button class="leer editar" data-editar="${i}">✏️ Editar</button></div>` : ''}</div>`;
+const msgHTML = (m, i) => `<div class="msg ${m.yo ? 'yo' : m.err ? 'err' : 'ia'}${m.pensando ? ' pensando' : ''}" data-i="${i}"${m.yo ? '' : ' role="status"'}>${plegado(m) ? `<details class="info exp1"${m.abierto ? ' open' : ''} data-exp="${i}"><summary>📝 Explicación</summary>` : ''}<div class="txt">${esc(m.texto).replace(/\n/g, '<br>')}</div>${m.yo && m.oido ? `<div class="oido">✍️ Corregido. Decía: «${esc(m.oido)}»</div>` : ''}${plegado(m) ? (m.notaVis ? '' : `<div class="nota">${esc(m.nota || '')}</div>`) + '</details>' : ''}${m.html || ''}${m.yo || plegado(m) && !m.notaVis ? '' : `<div class="nota">${esc(m.nota || '')}</div>`}${!m.yo && !m.pensando && 'speechSynthesis' in window ? `<button class="leer${LEE.msg === m && LEE.estado === 'habla' ? ' on' : ''}" data-leer="${i}">${textoLeer(m)}</button>${m.params && !m.err ? ` <button class="leer" data-otra="${i}">🤔 No es lo que pregunté</button>` : ''}` : ''}${m.yo ? `<div class="pie30"><button type="button" class="verde30" data-abre30>🔍 Búsqueda anterior</button><button class="leer editar" data-editar="${i}">✏️ Editar</button></div>` : ''}</div>`;
+// ===== BÚSQUEDA ANTERIOR (v3.0): lo que se busca en la IA queda guardado 24 horas en el teléfono, con su resultado =====
+const DIA30 = 864e5, _dia30 = t => new Date(t - 144e5).toISOString().slice(0, 10);
+let _db30 = null, _ult30 = 0; const db30 = () => _db30 || (_db30 = new Promise(ok => { try { const r = indexedDB.open('loteria-busquedas', 1); r.onupgradeneeded = () => r.result.createObjectStore('b', { keyPath: 't' }); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => ok(null); } catch (e) { ok(null); } }));
+const tienda30 = async (modo, fn) => { const d = await db30(); if (!d) return null; return new Promise(ok => { try { const x = d.transaction('b', modo), q = fn(x.objectStore('b')); x.oncomplete = () => ok(q ? q.result : null); x.onerror = x.onabort = () => ok(null); } catch (e) { ok(null); } }); };
+const nuevoT30 = () => (_ult30 = Math.max(Date.now(), _ult30 + 1));
+const hora30 = t => { const d = new Date(t - 144e5), h = d.getUTCHours(), f = _dia30(t), H = hoyRD(); return `${f === H ? 'hoy' : f === sumarDia(H, -1) ? 'ayer' : 'el ' + corta(f)} a la${h % 12 === 1 ? '' : 's'} ${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`; };
+function guarda30(m){
+  if (!m || m.yo || m.pensando || m.err || !m.html || !m.t) return; const y = IA.msgs[IA.msgs.indexOf(m) - 1]; if (!y || !y.yo) return;
+  let params = null; try { params = JSON.parse(JSON.stringify(m.params || null)); } catch (e) {}
+  const amp = /ampliando/.test(m.nota || ''); tienda30('readwrite', s => { s.put({ t: m.t, q: y.texto, oido: y.oido || '', texto: m.texto, res: m.res || '', html: m.html, nota: amp ? '' : m.nota || '', anterior: m.anterior || '', params }); });
+}
+// Borra las que ya cumplieron 24 horas (de la pantalla y del teléfono)
+function limpia30(){
+  const L = Date.now() - DIA30; let n = 0;
+  for (let i = 0; i < IA.msgs.length;) { const m = IA.msgs[i + 1]; if (m && !m.pensando && m.t && m.t <= L && IA.ver !== i / 2) { IA.msgs.splice(i, 2); if (IA.ver > i / 2) IA.ver--; n++; } else i += 2; }
+  if (n) for (const [k, v] of IA.hechas) if (!IA.msgs.includes(v)) IA.hechas.delete(k);
+  tienda30('readwrite', s => { s.delete(IDBKeyRange.upperBound(L)); }); return n;
+}
+async function trae30(){
+  await tienda30('readwrite', s => { s.delete(IDBKeyRange.upperBound(Date.now() - DIA30)); });
+  const l = (await tienda30('readonly', s => s.getAll()) || []).filter(x => !IA.msgs.some(m => m.t === x.t)).slice(-TOPE30); if (!l.length) return;
+  IA.msgs.unshift(...l.flatMap(x => [{ yo: true, texto: x.q, oido: x.oido }, { texto: x.texto, res: x.res, html: x.html, nota: x.nota, anterior: x.anterior, params: x.params, t: x.t, lista: true, vieja: true }])); if (IA.ver >= 0) IA.ver += l.length;
+  if (tab === 'ia') render();
+}
+const TOPE30 = 100, boton30 = () => `<button type="button" id="btnBus30" class="bus30"${IA.lista ? ' aria-expanded="true"' : ''}>🔍 Búsqueda anterior${nBusq() ? ` <b>${nBusq()}</b>` : ''}</button>`;
+function lista30(){
+  const F = []; for (let i = IA.msgs.length - 2; i >= 0; i -= 2) F.push([i / 2, IA.msgs[i], IA.msgs[i + 1]]);
+  return `<h3 class="pide">🔍 Búsquedas anteriores</h3><p class="exp">${F.length ? 'Toca una para ver su resultado, tal como salió. ' : 'Todavía no hay búsquedas. '}Cada una se guarda 24 horas y luego se borra sola.</p><div class="lis30">${F.map(([n, y, m]) => `<button type="button" data-bus30="${n}"><b>${esc(y.texto)}</b><span>${esc(corto30(m))}</span><small>${m.t ? hora30(m.t) : ''}</small></button>`).join('')}</div>`;
+}
+const corto30 = m => { if (m.pensando) return 'Buscando…'; const t = String(m.res || m.texto || '').replace(/\s+/g, ' ').trim(); return t.length > 110 ? t.slice(0, 108).replace(/[\s,;:]+\S*$/, '') + '…' : t; };
+const hecha30 = m => m && m.t && !m.pensando && (m.vieja || Date.now() - m.t > 6e5) ? `<p class="hecha30">🕘 La buscaste ${hora30(m.t)} Así salió en ese momento.</p>` : '';
 function renderIA(){
-  let h = IA.ver >= 0 ? '' : '<details class="info"><summary>ℹ️ Cómo funciona la IA</summary><div class="aviso">La IA responde con <b>tus datos</b> y los compara con el azar. No adivina el futuro: cada sorteo es independiente.</div></details>';
-  if (IA.ver < 0) h += '<p class="exp">Pregúntale lo que quieras sobre los números. Por ejemplo:</p><div class="ejemplos">' +
+  let h = IA.lista || IA.ver >= 0 ? '' : boton30();
+  if (IA.lista) h += lista30();
+  if (IA.ver >= 0) h += hecha30(IA.msgs[IA.ver * 2 + 1]);
+  if (IA.ver < 0 && !IA.lista) h += '<details class="info"><summary>ℹ️ Cómo funciona la IA</summary><div class="aviso">La IA responde con <b>tus datos</b> y los compara con el azar. No adivina el futuro: cada sorteo es independiente.</div></details>';
+  if (IA.ver < 0 && !IA.lista) h += '<p class="exp">Pregúntale lo que quieras sobre los números. Por ejemplo:</p><div class="ejemplos">' +
     EJEMPLOS.map(q => `<button data-q="${esc(q)}">${esc(q)}</button>`).join('') + '</div>';
   const i0 = IA.ver * 2, hayAntes = IA.ver < 0 ? nBusq() > 0 : IA.ver > 0;
   if (IA.ver >= 0) h += IA.msgs.slice(i0, i0 + 2).map((m, j) => msgHTML(m, i0 + j)).join('');
@@ -4483,7 +4521,7 @@ function render0(soloCabecera){
   if (estadoTxt) $('estado').textContent = estadoTxt;
   $('btnTabla').classList.toggle('on', tab === 'tabla');
   $('btnIA').classList.toggle('on', tab === 'ia');
-  const enBusqueda = tab === 'ia' && IA.ver >= 0;   // azul = estás en una búsqueda; tócalo para volver
+  const enBusqueda = tab === 'ia' && (IA.ver >= 0 || IA.lista);   // azul = estás en una búsqueda; tócalo para volver
   $('btnIA').classList.toggle('buscando', enBusqueda);
   $('btnIA').innerHTML = (enBusqueda ? '<span class="atras" aria-hidden="true">‹</span>' : '') + 'IA' + BRILLO;
   $('btnIA').setAttribute('aria-label', enBusqueda ? 'Volver al inicio de la IA' : 'Abrir la IA');
@@ -4617,11 +4655,13 @@ document.addEventListener('click', e => {
   if (e.target.id === 'btnLimpiar') { BUS[tab] = ['', '']; BORR[tab] = ['', '']; BUS.error = null; render(); return; }
   if (e.target.id === 'btnTodo') { $('periodo').value = '0'; render(); return; }
   if (e.target.id === 'btnNum') { opciones.num = ('0' + $('inNum').value.trim()).slice(-2); render(); return; }
+  if (e.target.closest('#btnBus30,[data-abre30]')) { callar(); limpia30(); IA.ver = -1; IA.ultimo = null; IA.lista = true; VOZ.aviso = ''; render(); window.scrollTo(0, 0); return; }
+  const b30 = e.target.closest('[data-bus30]'); if (b30) { const n = +b30.dataset.bus30; if (!IA.msgs[n * 2]) return; callar(); IA.lista = false; IA.ver = n; VOZ.aviso = ''; render(); irAPregunta(); return; }
   if (e.target.closest('#btnIA')) {
     if (tab === 'ia' && IA.ver >= 0 && e.timeStamp < IA.protege) return;   // toque de más mientras salía el resultado
     // Ya estás en la IA y hiciste una búsqueda: vuelve al inicio de la IA (con los ejemplos)
     if (tab === 'ia' && IA.ver >= 0) { IA.ver = -1; IA.ultimo = null; if (VOZ.dejar) { VOZ.dejar(); if ($('inIA')) $('inIA').value = ''; } VOZ.aviso = ''; callar(); }
-    tab = 'ia'; render(); window.scrollTo(0,0); return; }
+    IA.lista = false; limpia30(); tab = 'ia'; render(); window.scrollTo(0,0); return; }
   const q = e.target.closest('[data-q]'); if (q) { preguntarIA(q.dataset.q); return; }
   const ir = e.target.closest('[data-ir]'); if (ir) { verBusqueda(+ir.dataset.ir); return; }
   if (e.target.closest('#btnMic')) { hablarIA(); return; }
@@ -4657,7 +4697,7 @@ document.addEventListener('input', e => { if (e.target.id === 'inIA') { crecer(e
 
 // Con la app abierta, busca resultados nuevos cada 5 minutos y al volver a ella
 let _ultCarga = Date.now(); const refresca = min => { if (document.visibilityState === 'visible' && DATOS.length && !$('inUrl') && Date.now() - _ultCarga > min * 6e4) { _ultCarga = Date.now(); cargar(); } };
-setInterval(() => refresca(4.9), 6e4); document.addEventListener('visibilitychange', () => refresca(1));
+setInterval(() => { refresca(4.9); if (limpia30() && tab === 'ia' && IA.lista) render(); }, 6e4); document.addEventListener('visibilitychange', () => refresca(1));
 if ('serviceWorker' in navigator) {
   const antes = !!navigator.serviceWorker.controller, t0 = Date.now(); let toco = false; ['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { toco = true; }, { once: true, capture: true }));
   // Versión nueva: si acabas de abrir la app se pone sola; si ya la estabas usando, avisa
@@ -4665,7 +4705,7 @@ if ('serviceWorker' in navigator) {
     const b = document.createElement('button'); b.id = 'nueva28'; b.className = 'prim'; b.textContent = '✨ Hay una versión nueva · Toca para ponerla'; b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;z-index:99;padding:13px;border-radius:14px;box-shadow:0 6px 24px #000a'; b.onclick = () => location.reload(); document.body.append(b); });
   setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => {}), 1200);
 }
-{ let ini = false; const ya = () => { if (!ini) { ini = true; cargar(); } }; requestAnimationFrame(() => setTimeout(ya)); setTimeout(ya, 200); }   // primero se pinta, luego se calcula
+{ let ini = false; const ya = () => { if (!ini) { ini = true; cargar(); setTimeout(trae30, 60); } }; requestAnimationFrame(() => setTimeout(ya)); setTimeout(ya, 200); }   // primero se pinta, luego se calcula
 </script>
 </body>
 </html>
