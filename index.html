@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=3.0">
+<link rel="manifest" href="manifest.webmanifest?v=3.2">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="theme-color" content="#0f1720">
@@ -57,6 +57,9 @@
   .freq{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
   .freq div{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
   /* INICIO: casita en un cuadrito azul claro, más suave que el azul de la IA */
+  #tabs button{touch-action:manipulation}
+  .b32{width:100%;padding:12px;margin:0 0 10px;font-size:15px;font-weight:700;color:var(--txt)} .l32{display:flex;justify-content:space-between;gap:8px;padding:9px 12px 0;font-size:14px} .l32 span{color:var(--sub);font-size:12.5px} .p32 .row{padding-top:6px;padding-bottom:6px} .p32 .fechas{padding-left:12px} .n32{padding:0 12px 8px;font-size:13px;color:var(--txt);line-height:1.5} .p32 details.info{margin:0 8px 8px} .f32{font-size:12px;line-height:1.6;color:var(--sub);padding:0 0 9px}
+  .s32{display:flex;gap:8px;overflow-x:auto;padding:0 0 8px;margin:0 0 4px} .s32 button{flex:none;font-size:13.5px;padding:8px 12px} .s32 button.on{background:var(--acc,#f5b82e);color:#1a1a1a;border-color:transparent;font-weight:700} .i32{width:100%;box-sizing:border-box;margin:0 0 10px;padding:11px 12px;font-size:16px} .d32>summary small{font-weight:400;color:var(--sub);font-size:12.5px;margin-left:4px}
   nav button[data-t="resumen"],#tabs button[data-t="resumen"]{display:inline-flex;align-items:center;gap:6px;align-self:center;padding:7px 11px;margin:3px 6px 5px 0;border:1px solid #6fb2ea;border-radius:10px;background:rgba(126,190,245,.2);color:#b9dcfb;font-weight:600}
   nav button[data-t="resumen"].on,#tabs button[data-t="resumen"].on{background:rgba(126,190,245,.45);border-color:#9fd0f7;color:#fff}
   .casita{width:17px;height:17px;flex:none;display:block}
@@ -237,18 +240,13 @@ function primerasParejas(dias, sep, porDia) {
   return l;
 }
 
-// Parejas que salen el mismo día (en sorteos diferentes)
-function parejasMismoDia(dias, soloDiferentes) {
+// Parejas que salen el mismo día, en el mismo sorteo o en sorteos distintos
+function parejasMismoDia(dias) {
   let esperado = 0;
   for (const ss of dias.values()) { const k = numerosDelDia(ss).size; esperado += (k * (k - 1)) / (100 * 99); }
   const porDia = pon => { for (const [fecha, sorteos] of dias) {
     const m = numerosDelDia(sorteos), nums = [...m.keys()].sort(), k = nums.length;
-    // si un número salió en un solo sorteo, se guarda cuál, para no contar parejas del mismo sorteo
-    const uno = nums.map(x => { const z = m.get(x); return z.size === 1 ? z.values().next().value : null; });
-    for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) {
-      if (soloDiferentes && uno[i] !== null && uno[i] === uno[j]) continue;
-      pon(nums[i], nums[j], fecha);
-    } } };
+    for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) pon(nums[i], nums[j], fecha); } };
   return { lista: primerasParejas(dias, '-', porDia), esperado };
 }
 
@@ -350,7 +348,7 @@ const TABS = [
   ['resumen','INICIO'],['mismo','Mismo día'],['sig','Día siguiente'],['pale','Palé'],
   ['super','Super palé'],['trip','Tripletas'],['rel','Relaciones'],['num','Buscar número']
 ];
-let estadoTxt = '', conocidos = new Set(), DATOS = [], ACT = null, tab = 'resumen', activos = null, opciones = { tripModo:'dia', diferentes:true, spA:'', spB:'', num:'', soloPrimera:true, relModo:'sig', relNum:'' };
+let estadoTxt = '', conocidos = new Set(), DATOS = [], ACT = null, tab = 'resumen', activos = null, opciones = { tripModo:'dia', spA:'', spB:'', num:'', soloPrimera:true, relModo:'sig', relNum:'' };
 const $ = id => document.getElementById(id);
 const CLAVE_URL = 'loteriaApiUrl', CLAVE_DATOS = 'loteriaDatos';
 const leer = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -384,7 +382,7 @@ function cargar(){
   const guardado = leer(CLAVE_DATOS); let previo = '';
   if (guardado) try { const g = JSON.parse(guardado); previo = JSON.stringify(g.filas); _sigF28 = _h28(previo); if (!DATOS.length) recibir(g, lista28()); } catch (e) {}
   window.__vista28 = 0;
-  if (DATOS.length) estadoTxt = DATOS.length + ' resultados · buscando nuevos…';
+  if (DATOS.length) estadoTxt = 'Buscando nuevos…';
   $('estado').textContent = DATOS.length ? estadoTxt : 'Cargando…';
   return pide
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -403,8 +401,7 @@ function recibir(r, igual){
   if (!activos) activos = new Set(sorteos); else sorteos.filter(x => !conocidos.has(x)).forEach(x => activos.add(x));   // sorteo nuevo: entra encendido
   conocidos = new Set(sorteos);
   $('chips').innerHTML = sorteos.map(s => `<span class="chip ${activos.has(s)?'on':''}" data-s="${s}">${s}</span>`).join('');
-  estadoTxt = DATOS.length + ' resultados' +
-    (ACT ? ' · act. ' + new Date(ACT).toLocaleString('es-DO',{dateStyle:'short',timeStyle:'short'}) : '') + ' · v' + VERSION;
+  estadoTxt = (ACT ? 'act. ' + new Date(ACT).toLocaleString('es-DO',{dateStyle:'short',timeStyle:'short'}) + ' · ' : '') + 'v' + VERSION;
   // Si no hay nada nuevo, o estás en la IA, solo cambia el encabezado: no te cierra tarjetas ni el teclado
   if (tab === 'ia' && VOZ.aviso) { VOZ.aviso = ''; igual = false; }
   render(igual || (tab === 'ia' && !!$('inIA')));
@@ -552,14 +549,14 @@ function buscarNumeros(tb, a, b, dias){
       const d = numerosDelDia(ss), sa = d.get(a); if (!sa) continue;
       for (const y of b ? [b] : d.keys()) { const sb = d.get(y); if (!sb || !b && y === a) continue;
         if (y === a) { if (sa.size > 1) pon(a, a, `${f} · ${con(a, [...sa])}`); continue; }
-        if (opciones.diferentes && sa.size === 1 && sb.size === 1 && [...sa][0] === [...sb][0]) continue;
-        pon(a, y, `${f} · ${con(a, [...sa])} × ${con(y, [...sb])}`); }
+        pon(a, y, juntos32(f, a, y, sa, sb)); }
     }
   }
   return [...m.values()].sort((x, y) => y[1].length - x[1].length || (x[0][1] < y[0][1] ? -1 : 1));
 }
 function dichoMayor(k, fechas){ const { c, nin } = mayores(k, fechas), v = n => n + (n === 1 ? ' vez' : ' veces'), l = Object.entries(c).sort((a, b) => b[1] - a[1]).filter(x => x[1]);
   return '<br><small>' + (l.length ? 'Salió en mayor (1ª): ' + l.map(([n, x]) => `el <b class="am">${n}</b> ${v(x)}`).join(' y ') + (nin ? `. En ${v(nin)} ninguno de los dos fue el mayor` : '') : 'Ninguno de los dos salió en mayor (1ª)') + '.</small>'; }
+const juntos32 = (f, a, b, sa, sb) => `${f} · <b>${a}</b> ${[...sa].map(esc).join(', ')} × <b>${b}</b> ${[...sb].map(esc).join(', ')}${[...sa].some(x => sb.has(x)) ? ' <small>(mismo sorteo)</small>' : ''}`;
 // Mismo día con dos números: uno debajo del otro, con su lotería al frente; amarillo = salió en mayor (1ª)
 function parejaDia(f, a, b, dias){
   const d = numerosDelDia(dias.get(f)); let la = [...d.get(a)], lb = [...d.get(b)]; if (a === b) { lb = la.slice(1); la = la.slice(0, 1); }
@@ -1785,6 +1782,7 @@ function calcularJalador(p){
 }
 function calcularTodo(p){
   if (p.tipo === 'jalador') return calcularJalador(p);
+  if (p.tipo === 'pares32') return calcular32(p);
   if (p.tipo === 'junta') return calcularJunta(p);
   if (p.tipo === 'nosal') return calcularNo(p);
   if (p.tipo === 'guard') return p.que === 'fuertes' && p.fs.length === 1 && p.fs[0] === hoyRD() && !p.l && acts101(hoyRD()).length ? calcular23({ ...p, gen23: { k: p.k || 3, base: true }, para: p.T || hoyRD() }) : p.que === 'fuertes' || p.que === 'compara' ? general23(p, calcularGuard(p)) : calcularGuard(p);
@@ -2000,7 +1998,7 @@ function calcularTodo(p){
       x.fechas.slice().reverse().map(f => f + ' · ' + esc(dias.get(f).filter(s => s.nums.includes(x.num)).map(s => s.sorteo).join(', '))))), !eleg && mejor.length > 8 ? `<p class="exp">Y ${mejor.length - 8} más con ${mejor[0].semanas} semanas; míralos abajo, por día.</p>` : '');
     if (vis.length) vis.unshift('<p class="exp">Toca un número para ver u ocultar las fechas y las loterías.</p>');
   } else if (tipo === 'parejas') {
-    const pr = modo === 'dia' ? parejasMismoDia(dias, true) : parejasDiaSiguiente(dias), pa = modo === 'dia' ? parejasMismoDia(azar, true) : parejasDiaSiguiente(azar);
+    const pr = modo === 'dia' ? parejasMismoDia(dias) : parejasDiaSiguiente(dias), pa = modo === 'dia' ? parejasMismoDia(azar) : parejasDiaSiguiente(azar);
     const lst = pr.lista.filter(([, e]) => e.n >= minimo).slice(0, cant || 10);
     r = { parejas: lst.map(([k, e]) => ({ pareja: k.replace('→', ' y luego '), veces: e.n })), esperado_por_azar: +pr.esperado.toFixed(2), azar_primero: pa.lista[0] ? pa.lista[0][1].n : 0 };
     vis = tPar(lst, modo);
@@ -2028,7 +2026,7 @@ function calcularTodo(p){
     if (!rd.jalados.length) vis = [];
   } else {
     tipo = 'fuertes';
-    const fr = mejores(frecVeces(dias), 6), rd = redes(dias, 'sig', minimo), md = parejasMismoDia(dias, true).lista.slice(0, 5), sg = parejasDiaSiguiente(dias).lista.slice(0, 5);
+    const fr = mejores(frecVeces(dias), 6), rd = redes(dias, 'sig', minimo), md = parejasMismoDia(dias).lista.slice(0, 5), sg = parejasDiaSiguiente(dias).lista.slice(0, 5);
     const ra = redes(azar, 'sig', minimo), fa = mejores(frecVeces(azar), 1);
     r = { mas_repetidos: fr.map(([n, e]) => ({ num: n, dias: e.n })), mas_jalados_dia_siguiente: rd.jalados.slice(0, 5), los_que_mas_jalan: rd.jaladores.slice(0, 5),
       parejas_mismo_dia: md.map(([k, e]) => ({ pareja: k, veces: e.n })), parejas_dia_siguiente: sg.map(([k, e]) => ({ pareja: k.replace('→', ' luego '), veces: e.n })),
@@ -2104,7 +2102,7 @@ function soloDe(p){
   return [...new Set([...d, ...(p.meta || []), ...(p.destinos || []), ...(p.sorteos || [])])];
 }
 const nomLot = l => l.length > 4 ? (l.every(x => !/^(?:NY|Florida)/.test(x)) ? 'las dominicanas' : l.length + ' loterías') : l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0];
-function describirP(p){ if (p.gen23 && vale23(p)) return p.combo ? describeC23(p) : describe23(p); if (p.tipo === 'jalador') return describeJalador(p); if (p.tipo === 'junta') return describeJunta(p); if (p.tipo === 'nosal') return describeNo(p); if (p.tipo === 'guard') return describeGuard(p); if (p.tipo === 'ficha') return describeFicha(p); if (p.tipo === 'diasem') return describeDiaSem(p); if (p.tipo === 'pend') return describePend(p); if (p.tipo === 'pasos') return p.pasos.map((z, i) => (i + 1) + ') ' + describirP(z)).join('; '); if (p.tipo === 'sobre') return dicePaso(p); if (p.tipo === 'multi') return p.multi.map(describirP).join('; y '); const so = soloDe(p); let tx = describirP0(p); if (so && p.grupoDe && so.length === p.sorteosDe.length) { const k = tx.lastIndexOf(' en ' + p.grupoDe); if (k > tx.indexOf('según')) tx = tx.slice(0, k) + tx.slice(k + 4 + p.grupoDe.length); } return tx + (p.compLots ? ', comparando ' + p.compLots.A.n + ' con ' + p.compLots.B.n : '') + (so ? ', solo con los datos de ' + nomLot(so) : '') + (p.tabla === 'usa' ? ', usando la Jaladera' : p.tabla ? ', comparados con la Jaladera' : '') + (p.comparaDia ? ', comparados con los que salieron ' + (p.comparaDia.f === hoyRD() ? 'hoy' : p.comparaDia.f === sumarDia(hoyRD(), -1) ? 'ayer' : 'el ' + corta(p.comparaDia.f)) + (p.comparaDia.nom ? ' en ' + p.comparaDia.nom : '') : '') + (p.sinLot ? ', sin ' + p.sinNom : ''); }
+function describirP(p){ if (p.gen23 && vale23(p)) return p.combo ? describeC23(p) : describe23(p); if (p.tipo === 'jalador') return describeJalador(p); if (p.tipo === 'junta') return describeJunta(p); if (p.tipo === 'pares32') return describe32(p); if (p.tipo === 'nosal') return describeNo(p); if (p.tipo === 'guard') return describeGuard(p); if (p.tipo === 'ficha') return describeFicha(p); if (p.tipo === 'diasem') return describeDiaSem(p); if (p.tipo === 'pend') return describePend(p); if (p.tipo === 'pasos') return p.pasos.map((z, i) => (i + 1) + ') ' + describirP(z)).join('; '); if (p.tipo === 'sobre') return dicePaso(p); if (p.tipo === 'multi') return p.multi.map(describirP).join('; y '); const so = soloDe(p); let tx = describirP0(p); if (so && p.grupoDe && so.length === p.sorteosDe.length) { const k = tx.lastIndexOf(' en ' + p.grupoDe); if (k > tx.indexOf('según')) tx = tx.slice(0, k) + tx.slice(k + 4 + p.grupoDe.length); } return tx + (p.compLots ? ', comparando ' + p.compLots.A.n + ' con ' + p.compLots.B.n : '') + (so ? ', solo con los datos de ' + nomLot(so) : '') + (p.tabla === 'usa' ? ', usando la Jaladera' : p.tabla ? ', comparados con la Jaladera' : '') + (p.comparaDia ? ', comparados con los que salieron ' + (p.comparaDia.f === hoyRD() ? 'hoy' : p.comparaDia.f === sumarDia(hoyRD(), -1) ? 'ayer' : 'el ' + corta(p.comparaDia.f)) + (p.comparaDia.nom ? ' en ' + p.comparaDia.nom : '') : '') + (p.sinLot ? ', sin ' + p.sinNom : ''); }
 function describirP0(p){
   const dDe = f => NDIA[new Date(f + 'T12:00:00Z').getUTCDay()] + ' ' + corta(f), cuan = f => f === hoyRD() ? 'hoy' : f === sumarDia(hoyRD(), -1) ? 'ayer' : f === sumarDia(hoyRD(), 1) ? 'mañana, ' + dDe(f) : f === sumarDia(hoyRD(), -2) ? 'antes de ayer' : 'el ' + dDe(f);
   if (p.tipo === 'doble' && p.minSor) return 'números que salieron en ' + p.minSor + ' sorteos o más el mismo día';
@@ -2330,6 +2328,9 @@ function buscarPadreHTML(n, D, R){
 const parHTML = (x, i, D, m) => `<div class="card"><div class="row"><span class="pos">${i + 1}</span><span class="combo">${ball(x.a, 1)}<span class="arrow">${m === 'dia' ? 'con' : 'trajo'}</span>${ball(x.b)}</span><span class="cnt">${x.n}<small>de ${x.de} veces</small></span></div><div class="fechas">${fechasPar(D.dh, x.a, x.b, m).join('<br>')}</div></div>`;
 const pendHTML = (e, i, extra) => `<div class="card"><div class="row"><span class="pos">${i + 1}</span><span class="combo"><button class="ball hijo no" data-padre="${e.n}">${e.n}</button><span class="arrow">${extra || (e.padres.length === 1 ? 'lo jala el ' : 'lo jalan ') + e.padres.map(p => p[0]).join(', ')}</span></span><span class="cnt">${e.dias}<small>${e.dias === 1 ? 'día' : 'días'}</small></span></div>
   <div class="fechas">${e.padres.map(p => `El padre <b>${p[0]}</b> salió en 1ª el ${corta(p[1])}${p[2] === 1 ? ' · es el único que le falta' : ' · le faltan ' + p[2]}`).join('<br>')}</div></div>`;
+// Los que ya salieron este mes: cuántas veces, qué días y en cuál lotería
+const salioHTML = (e, i) => { const l = e.sal.flatMap(([f, z]) => z.map(s => [f, s])).sort((a, b) => a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0); return `<div class="card open"><div class="row"><span class="pos">${i + 1}</span><span class="combo">${ball(e.n, 1)}</span><span class="cnt">${l.length}<small>${l.length === 1 ? 'vez' : 'veces'}</small></span></div><div class="fechas">${l.map(([f, s]) => `${f} · <b>${e.n}</b> ${esc(s)}`).join('<br>')}</div></div>`; };
+const veces31 = l => { const v = e => e.sal.reduce((t, x) => t + x[1].length, 0), u = e => e.sal.map(x => x[0]).sort().pop(); return [...l].sort((a, b) => v(b) - v(a) || (u(a) < u(b) ? 1 : u(a) > u(b) ? -1 : 0)); };
 // Los que quedaron pendientes al cerrar el mes anterior y cómo van en este
 function arrastre(soloP){
   const ym = mesAntes(hoyRD().slice(0, 7)), D = datosJal(ym + '-01', finMes(ym), soloP); if (D.dias < 1) return { ym, siguen: [], salieron: [] };
@@ -2351,7 +2352,7 @@ function renderTabla(){
     h += `<div class="grid"><div class="stat"><div class="v">${cs.filter(c => c.listo).length}</div><div class="l">ciclos cumplidos</div></div><div class="stat"><div class="v">${cs.filter(c => !c.listo).length}</div><div class="l">ciclos por cumplir</div></div></div>`;
     h += medida(medirJal(soloP).mes, 'cuando a un padre le quedó un solo hijo al cerrar el mes y ese hijo tenía que salir el mes siguiente');
     if (A && (A.siguen.length || A.salieron.length)) h += `<h3>📌 Vienen pendientes de ${nomMes(A.ym)}</h3>` + (A.siguen.length ? A.siguen.map((e, i) => pendHTML(e, i, 'todavía no sale este mes')).join('') : '<p class="exp">Todos los pendientes del mes pasado ya salieron.</p>') +
-      (A.salieron.length ? `<p class="exp">✅ Ya salieron este mes: ${A.salieron.map(e => `<b>${e.n}</b> (${corta(e.sal[0][0])})`).join(', ')}.</p>` : '');
+      (A.salieron.length ? `<details class="info sec"><summary>✅ Los que ya salieron este mes</summary>${veces31(A.salieron).map(salioHTML).join('')}</details>` : '');
     h += `<h3>⭐ Falta un solo hijo para cumplir</h3>` + (uno.length ? uno.map((e, i) => pendHTML(e, i)).join('') : '<p class="exp">Ninguno en este período.</p>');
     const r = l.filter(e => !e.solo); h += `<h3>Otros pendientes</h3>` + (r.length ? r.map((e, i) => pendHTML(e, i)).join('') : '<p class="exp">Ninguno en este período.</p>');
   } else if (JAL.vista === 'temp') {
@@ -2799,6 +2800,106 @@ function segun26(q, hoy){
   const n = [...ask.matchAll(new RegExp('\\b' + _NUR + '(?= |$)', 'g'))].map(x => +x[1] || _NUP[x[1]]).filter(Boolean)[0], uno = !n && /\b(?:cual|quien)\b(?! son)|\bque numero\b|\bel mas\b|\bel numero\b/.test(ask), man = /\bmanana\b/.test(resto) || /\bpara manana\b/.test(u) ? ' para mañana' : /\bhoy\b/.test(resto) || /\bpara hoy\b/.test(u) ? ' para hoy' : '';
   const base = `${n === 1 || uno ? 'el más fuerte' : `los ${n || 3} más fuertes`}${man} según los que salieron ${per}${ps}`; return antes ? `qué salió ${per} y ${base}` : base;
 }
+// ===== EL MAYOR DE CADA SORTEO Y CON QUIÉN SALE (v3.2) =====
+// «dia»: los que salen el mismo día que él. «sig»: los que jala al día siguiente. Cada día se calcula solo con lo que se sabía hasta ese día,
+// así lo de ayer y lo de otras semanas queda igual que se vio, y sirve para buscar después
+const P32 = { mismo: null, sig: null }, _ini32 = () => ({ ant: false, sem: null, num: '', otras: false }); P32.mismo = _ini32(); P32.sig = _ini32();
+let _ix32 = null;
+function ix32(){
+  const ult = DATOS[DATOS.length - 1], cl = [DATOS.length, ult ? ult.join() : '', ACT, opciones.soloPrimera, [...activos].sort().join()].join('|'); if (_ix32 && _ix32.cl === cl && _ix32.de === DATOS) return _ix32;
+  const H = hoyRD(), T = prepararDias(DATOS.filter(x => x[0] <= H), null, activos), S = opciones.soloPrimera ? soloPrimeras(T) : T, U = new Map(), D = new Map();
+  for (const [f, ss] of S) { const l = ss.map(s => ({ sorteo: s.sorteo, nums: s.nums.filter(v => v != null && v !== '').map(p2) })), m = numerosDelDia(l); U.set(f, m); for (const n of m.keys()) { if (!D.has(n)) D.set(n, []); D.get(n).push(f); } }
+  return _ix32 = { cl, de: DATOS, T, U, D, m: new Map() };
+}
+const linea32 = (f, x, b, modo, U) => { const g = modo === 'sig' ? sumarDia(f, 1) : f, sa = U.get(f).get(x), sb = U.get(g).get(b); return modo === 'sig' ? `${f} · <b>${x}</b> ${[...sa].map(esc).join(', ')}<br><span class="tras">→ ${g} · <b>${b}</b> ${[...sb].map(esc).join(', ')}</span>` : juntos32(f, x, b, sa, sb); };
+// Los mayores del día f, el último sorteo primero
+function par32(f, modo){
+  const X = ix32(), m = +$('periodo').value, k0 = f + modo + m; if (X.m.has(k0)) return X.m.get(k0);
+  const H = hoyRD(), g = modo === 'sig' ? sumarDia(f, 1) : f, ini = m ? restarMeses(f, m) : '', Ug = X.U.get(g) || new Map();
+  const R = (X.T.get(f) || []).filter(s => s.nums[0] != null && s.nums[0] !== '').sort((a, b) => horaDe(b.sorteo) - horaDe(a.sorteo)).map(s => {
+    const x = p2(s.nums[0]), C = new Map(), ds = (X.D.get(x) || []).filter(d => d < f && d >= ini); let veces = 0;
+    for (const d of ds) { const u = X.U.get(modo === 'sig' ? sumarDia(d, 1) : d); if (!u) continue; veces++; for (const b of u.keys()) { if (modo === 'dia' && b === x) continue; if (!C.has(b)) C.set(b, []); C.get(b).push(d); } }
+    const T = [...C].map(([b, d]) => ({ b, d: d.slice().reverse(), k: d.length, sal: Ug.has(b) ? [...Ug.get(b)] : null })).sort((a, b) => b.k - a.k || (a.d[0] < b.d[0] ? 1 : a.d[0] > b.d[0] ? -1 : a.b < b.b ? -1 : 1)), L = T.filter(e => e.k > 1);
+    return { f, g, modo, s: s.sorteo, x, veces, L, uno: T.filter(e => e.k === 1), e: (modo === 'dia' && f === H && L.find(e => !e.sal)) || L[0] || null }; });
+  X.m.set(k0, R); return R;
+}
+const cumple32 = r => !!(r.e && r.e.sal);
+function estado32(r, e){
+  const H = hoyRD(), en = e.sal ? _listaY(e.sal.map(esc)) : ''; if (r.modo === 'dia') return r.f === H ? e.sal ? `✅ El ${e.b} ya salió hoy en ${en}` : `⏳ El ${e.b} no ha salido hoy` : e.sal ? `✅ El ${e.b} salió ese mismo día en ${en}` : `➖ El ${e.b} no salió ese día`;
+  if (r.g > H) return `⏳ El ${e.b}, para mañana, ${NDIA[new Date(r.g + 'T12:00:00Z').getUTCDay()]} ${corta(r.g)}`; if (r.g === H) return e.sal ? `✅ El ${e.b} ya salió hoy en ${en}` : `⏳ El ${e.b} no ha salido hoy`;
+  return !ix32().U.has(r.g) ? `➖ No hay resultados guardados del ${corta(r.g)}` : e.sal ? `✅ El ${e.b} salió al día siguiente en ${en}` : `➖ El ${e.b} no salió al día siguiente`;
+}
+function carta32(r, conDia){
+  const U = ix32().U, H = hoyRD(), sig = r.modo === 'sig', e = r.e, cab = `<div class="l32"><b>${esc(r.s)}</b><span>${conDia ? NDIA[new Date(r.f + 'T12:00:00Z').getUTCDay()].slice(0, 3) + ' ' + corta(r.f) : 'mayor'}</span></div>`, vz = k => `${k}<small>${k === 1 ? 'vez' : 'veces'}</small>`, le = x => x.d.map(d => linea32(d, r.x, x.b, r.modo, U)).join('<br>');
+  const fila = x => `<div class="f32"><b class="am">${x.b}</b> · ${_vz(x.k)}${x.sal ? ` · ✅ ${r.g === H ? 'ya salió hoy' : 'salió'} en ${_listaY(x.sal.map(esc))}` : ''}<br>${le(x)}</div>`, pl = (t, l) => l.length ? `<details class="info"><summary>${t} (${l.length})</summary>${l.map(fila).join('')}</details>` : '', que = sig ? 'jala' : 'sale con';
+  if (!e) return `<div class="card open p32">${cab}<div class="row"><span class="combo">${ball(r.x, 1)}<span class="arrow">${!r.veces ? 'sin pareja' : 'sin pareja repetida'}</span></span><span class="cnt">0<small>veces</small></span></div><div class="n32">${!r.veces ? `El ${r.x} no había salido antes en estos datos.` : `El ${r.x} no se ha repetido con ninguno${sig ? ' al día siguiente' : ''}.`}</div>${pl('Los que han salido 1 sola vez', r.uno)}</div>`;
+  const hoyDia = !sig && r.f === H, ya = r.L.filter(x => x !== e && x.sal), tx = ya.length ? `<div class="n32">✅ ${r.g === H ? 'También ya salieron hoy' : 'También salieron'}: ${ya.slice(0, 5).map(x => `<b>${x.b}</b> (${_vz(x.k)})`).join(', ')}</div>` : '';
+  return `<div class="card open p32">${cab}<div class="row"><span class="combo">${ball(r.x, 1)}<span class="arrow">${sig ? 'jala al' : 'sale con'}</span>${ball(e.b)}</span><span class="cnt">${vz(e.k)}</span></div><div class="n32">${estado32(r, e)}</div><div class="fechas">${le(e)}</div>${tx}${pl(`Otros que ${que === 'jala' ? 'jala el' : 'salen con el'} ${r.x}`, r.L.filter(x => x !== e))}</div>`;
+}
+const lunes32 = f => sumarDia(f, -((new Date(f + 'T12:00:00Z').getUTCDay() + 6) % 7));
+const diasSem32 = k => { const X = ix32(), H = hoyRD(), l = sumarDia(lunes32(H), -7 * k), o = []; for (let i = 6; i >= 0; i--) { const f = sumarDia(l, i); if (f < H && X.T.has(f)) o.push(f); } return o; };
+const semanas32 = () => { const o = []; for (let k = 0; k < 60 && o.length < 12; k++) if (diasSem32(k).length) o.push(k); return o; };
+const nomSem32 = k => { if (k < 2) return k ? 'Semana pasada' : 'Esta semana'; const l = sumarDia(lunes32(hoyRD()), -7 * k), d = sumarDia(l, 6); return `${l.slice(5, 7) === d.slice(5, 7) ? +l.slice(8) : corta(l)} al ${corta(d)}`; };
+// Si pide un número: donde salió de mayor o donde era la pareja
+const con32 = (R, n) => !n ? R : R.map(r => r.x === n ? r : r.e && r.e.b === n ? r : (e => e ? { ...r, e } : null)(r.L.find(e => e.b === n))).filter(Boolean);
+function cuenta32(fs, modo){
+  const X = ix32(), H = hoyRD(); let n = 0, si = 0, az = 0, falta = 0; const M = new Map(); for (const f of fs) for (const r of par32(f, modo)) { if (!r.e) continue; if (!M.has(r.e.b)) M.set(r.e.b, []); M.get(r.e.b).push(r.x); const u = X.U.get(r.g); if (!u) continue; if (r.g === H && !r.e.sal) { falta++; continue; } n++; if (r.e.sal) si++; az += modo === 'dia' ? (u.size - 1) / 99 : u.size / 100; }
+  return { n, si, az: Math.round(az), falta, rep: [...M].filter(x => x[1].length > 1).sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1)) };
+}
+const res32 = (fs, modo) => { const c = cuenta32(fs, modo); return `<div class="medida">✅ ${c.si === 1 ? 'Se dio' : 'Se dieron'} <b>${c.si}</b> de ${c.n}${modo === 'sig' ? ' al día siguiente' : ' el mismo día'} (al azar, unas ${c.az}).${c.falta ? ` ⏳ ${c.falta} ${c.falta === 1 ? 'espera' : 'esperan'} los sorteos de hoy.` : ''}${c.rep.length ? `<br>🔁 Están con más de un mayor: ${c.rep.slice(0, 6).map(([b, l]) => `<b>${b}</b> (${l.length})`).join(', ')}` : ''}</div>`; };
+const cartas32 = (f, modo) => par32(f, modo).map(r => carta32(r)).join('');
+const dia32 = (f, modo, ab) => { const R = par32(f, modo), si = R.filter(cumple32).length; return `<details class="info sec d32" data-d32="${f}|${modo}"${ab ? ' open' : ''}><summary><span>${esc(_nd(f)[0].toUpperCase() + _nd(f).slice(1))} <small>${R.length} ${R.length === 1 ? 'mayor' : 'mayores'} · ✅ ${si}</small></span></summary>${ab ? cartas32(f, modo) : ''}</details>`; };
+function vista32(tb, otras){
+  const P = P32[tb], modo = tb === 'sig' ? 'sig' : 'dia', H = hoyRD(), sig = modo === 'sig';
+  if (P.ant) {
+    const S = semanas32(); if (P.sem == null || !S.includes(P.sem)) P.sem = S.length ? S[0] : null; let h = `<button type="button" class="b32" data-b32="volver">‹ Volver a ${sig ? 'los' : 'las'} de hoy</button><h3>🕘 ${sig ? 'Anteriores: lo que jalaba cada mayor' : 'Parejas anteriores'}</h3>`;
+    if (P.sem == null) return h + '<div class="vacio">Todavía no hay días anteriores guardados.</div>'; const fs = diasSem32(P.sem);
+    h += `<div class="s32">${S.map(k => `<button type="button" data-s32="${k}" class="${k === P.sem ? 'on' : ''}">${nomSem32(k)}</button>`).join('')}</div><input id="in32" class="i32" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="🔎 Buscar un número en ${P.sem === 0 ? 'esta semana' : 'esa semana'}" aria-label="Buscar un número en la semana" value="${P.num}">`;
+    if (P.num.length === 2) { const l = fs.flatMap(f => con32(par32(f, modo), P.num)); return h + (l.length ? `<div class="hallado si">✅ El <b>${P.num}</b> está en <b>${l.length}</b> ${l.length === 1 ? 'pareja' : 'parejas'} de ${P.sem === 0 ? 'esta semana' : 'esa semana'}.</div>${l.map(r => carta32(r, true)).join('')}` : `<div class="hallado no">🔎 El <b>${P.num}</b> no está en las parejas de ${P.sem === 0 ? 'esta semana' : 'esa semana'}.</div>`); }
+    return h + res32(fs, modo) + fs.map((f, i) => dia32(f, modo, !i)).join('');
+  }
+  const R = par32(H, modo);
+  return `<button type="button" class="b32" data-b32="ant">🕘 ${sig ? 'Anteriores' : 'Parejas anteriores'}</button>${cajaBuscar(tb)}<h3>${sig ? 'Lo que jala para mañana cada mayor de hoy' : 'Parejas de hoy'} · ${NDIA[new Date(H + 'T12:00:00Z').getUTCDay()]} ${corta(H)}</h3>${R.length ? R.map(r => carta32(r)).join('') : '<div class="medida">Hoy todavía no ha salido ningún sorteo. Aquí va apareciendo el mayor de cada uno.</div>'}<details class="info sec o32" data-o32="${tb}"${P.otras ? ' open' : ''}><summary>${sig ? 'Otros' : 'Otras parejas juntas'}</summary>${P.otras ? otras() : ''}</details>`;
+}
+let _otras32 = {};
+document.addEventListener('toggle', e => { const t = e.target, d = t.dataset || {}; if (d.o32) { P32[d.o32].otras = t.open; if (t.open && !t.querySelector('.card,.vacio') && _otras32[d.o32]) t.insertAdjacentHTML('beforeend', _otras32[d.o32]()); } if (d.d32 && t.open && !t.querySelector('.card')) { const [f, m] = d.d32.split('|'); t.insertAdjacentHTML('beforeend', cartas32(f, m)); } }, true);
+document.addEventListener('click', e => { const b = e.target.closest('[data-b32],[data-s32]'); if (!b || !P32[tab]) return; const P = P32[tab]; if (b.dataset.b32) { P.ant = b.dataset.b32 === 'ant'; P.sem = null; P.num = ''; } else { P.sem = +b.dataset.s32; } const x = $('main').querySelector('.s32'), y = x ? x.scrollLeft : 0; render(); const z = $('main').querySelector('.s32'); if (z) z.scrollLeft = y; });
+document.addEventListener('input', e => { if (e.target.id !== 'in32' || !P32[tab]) return; const v = e.target.value.replace(/\D/g, ''), a = P32[tab].num; e.target.value = v; P32[tab].num = v; if (v.length === 2 || a.length === 2) { render(); const i = $('in32'); if (i) { i.focus(); i.setSelectionRange(v.length, v.length); } } });
+// ----- La misma cuenta por la IA: «parejas de ayer», «parejas anteriores», «¿cuáles se dieron la semana pasada?», «¿qué jalan los mayores de hoy?»
+const _OK32 = new Set('pareja parejas los las el la lo l de del que cual cuales son fueron fue es era eran salio salieron sale salen salia salian han ha habian habia salido dieron dio dado da dan se me nos ya quedaron quedo quedan cumplieron cumplio cumplido cumplen pegaron acertaron dame deme dime digame muestrame ensename busca buscame quiero ver necesito saca sacame anteriores anterior guardada guardadas guardado guardados registradas mayor mayores premio premios numero numeros resultado resultados junta juntas junto juntos con quien quienes otro otros otra otras cada uno sorteo sorteos loteria loterias en por para y a al todas todos toda todo dia mismo jalan jala jalaron jalo jalaban jalaba jalado jalados jalar van va iban iba tiene tienen tenian fuertes fuerte mas hoy manana ahora mejores solo solamente si estan esta hay tenia aparecen aparecio aparece estuvo estuvieron puede pueden'.split(' '));
+function dias32(per, hoy){ const X = ix32(); if (per === 'hoy') return [hoy]; if (per === 'ant') { const o = []; for (let i = 1; i < 8; i++) { const f = sumarDia(hoy, -i); if (X.T.has(f)) o.push(f); } return o; }
+  _prof92++; let z; try { z = entenderLocal('que numeros salieron ' + per27(per, hoy), hoy); } catch (e) { return []; } finally { _prof92--; } return (z.fechas && z.fechas.length ? z.fechas : z.desde || z.hasta ? [...X.T.keys()].filter(f => (!z.desde || f >= z.desde) && (!z.hasta || f <= z.hasta)) : []).filter(f => X.T.has(f) || z.fechas).filter(f => f <= hoy).sort().reverse(); }
+function pares32(q, hoy, prev){
+  let u = _llano87(q).replace(/[«»"()]/g, ' ').replace(/\b(?:la )?otra semana\b/g, 'la semana pasada').replace(/\s+/g, ' ').trim(); if (u.length > 200) return null; const par = /\bparejas?\b/.test(u), may = /\bmayor(?:es)?\b/.test(u);
+  if (!prev && !par && !(may && /\bjal|\bcon (?:quien|quienes|cual|cuales|que|otr[oa]s?)\b|\bjunt[oa]s?\b|\bdia siguiente\b|\botro dia\b/.test(u))) return null; if (/\bno (?:h?an? |se )*(?:sal|jal|cumpl|dier)/.test(u)) return null;
+  let sig = /\bdia siguiente\b|\bal otro dia\b|\bpara manana\b|\bjal/.test(u); u = u.replace(/\b(?:para |a )?(?:el |al )?(?:dia siguiente|otro dia)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const cum = /\b(?:cumpl\w+|acertaron|pegaron|se (?:dieron|dio))\b/.test(u); let lot = null, num = null, k = 0, per = null; const quita = (re, fn) => { const m = u.match(re); if (m) { const v = fn(m); if (v !== false) u = (u.slice(0, m.index) + ' ' + u.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim(); } };
+  quita(new RegExp('(?:^| )(?:(?:en|de|del|por) )?(?:la |el )?(?:loteria )?(' + _LOTS + ')(?= |$)'), m => { const l = lugarDe(m[1], hoy); if (!l) return false; lot = l; });
+  quita(/(?:^| )(?:(?:en|de|del) )?(?:(?:lo que va del|el) )?(?:dia (?:de )?)?hoy(?: hasta ahora| ahora)?(?= |$)/, () => { per = 'hoy'; });
+  if (!per) quita(new RegExp('(?:^| )(' + _PB26 + ')(?= |$)'), m => { per = m[1]; });
+  if (!per && /\b(?:anteriores|anterior|guardad[oa]s?|registradas)\b/.test(u)) per = 'ant';
+  quita(new RegExp('(?:^| )(?:l[oa]s |solo |dame |deme )*(\\d{1,2}|' + Object.keys(_NUP).join('|') + ') (?:mejores |mas fuertes )?(?:parejas|mayores)(?= |$)'), m => { k = +m[1] || _NUP[m[1]] || 0; return undefined; }); if (k) u = 'parejas ' + u;
+  quita(/(?:^| )(?:(?:de|con|tiene|tienen|sobre) )?(?:el |del )?(?:numero )?(\d{1,2})(?= |$)/, m => { num = p2(+m[1]); });
+  if (u.split(' ').filter(Boolean).some(w => !_OK32.has(w))) return null; if (/\bmas\b/.test(u) && !/\bmas fuertes?\b/.test(u)) return null; if (/\bfuertes?\b/.test(u) && !/\bparejas?\b/.test(u)) return null; if (prev && !per && !num && !lot && !cum) return null;
+  if (num && !prev && !may && !cum && !k && !/\bparejas\b/.test(u)) return null;   // «la pareja del 28 este mes»: con quién sale el 28
+  if (/\buna? pareja\b|\bla pareja mas fuerte\b/.test(u)) k = k || 1; if (!per && !prev && !may && !cum) return null; if (/\bmanana\b/.test(u)) sig = true;
+  let fs = per ? dias32(per, hoy) : prev ? prev.fs : cum ? dias32('ant', hoy) : [hoy], aviso = ''; if (!per && !prev && !cum && !ix32().T.has(hoy)) { const y = [...ix32().T.keys()].filter(f => f < hoy).sort().pop(); if (y) { fs = [y]; aviso = 'Hoy todavía no ha salido ningún sorteo; usé los del último día.'; } }
+  return { ..._base(hoy, { tipo: 'pares32', modo: sig || prev && prev.modo === 'sig' ? 'sig' : 'dia', fs, per, lot: lot ? lot.l : prev && !per ? prev.lot : null, lotN: lot ? lot.nom : prev && !per ? prev.lotN : '', num: num || (prev && cum ? prev.num : null), cum, k, aviso, txt: String(q), raw: String(q) }), f: { ..._FL, tipo: true, segura: true } };
+}
+const sigue32 = (p, prev) => { const t = String(p.raw0 || p.raw || ''), u = _llano87(t); return u.split(' ').length > 9 || /\bfuerte|\bnumeros?\b|\bresultados?\b|\bque sali|\bcuales sali/.test(u) || p.tipo === 'pares32' ? null : pares32(t, hoyRD(), prev); };
+const cuando32 = p => !p.fs.length ? (p.per ? p.per.replace(/^(?:de |del |en )/, '') : 'esos días') : p.fs.length === 1 ? _nd(p.fs[0]) : p.per === 'ant' ? `los ${p.fs.length} días anteriores` : `los días del ${corta(p.fs[p.fs.length - 1])} al ${corta(p.fs[0])}`;
+function describe32(p){ const c = cuando32(p).replace(/^(?=(?:domingo|lunes|martes|miércoles|jueves|viernes|sábado) )/, 'el '), n = p.k ? (p.k === 1 ? 'la pareja que más se repite' : `las ${p.k} parejas que más se repiten`) + ' de los mayores' : p.modo === 'sig' ? 'lo que jala al día siguiente cada número mayor' : 'el número mayor de cada sorteo y con quién sale'; return `${p.lotN ? n.includes('de cada sorteo') ? n.replace('de cada sorteo', 'de ' + p.lotN) : n + ' de ' + p.lotN : n}, ${/^(?:hoy|ayer|el|los)/.test(c) ? 'de ' + c : c}${p.num ? `, con el ${p.num}` : ''}${p.cum ? ', solo las que se dieron' : ''}`.replace(/\bde el\b/g, 'del'); }
+function calcular32(p){
+  const X = ix32(), pos = opciones.soloPrimera ? 'solo 1ª posición' : 'las 3 posiciones', sig = p.modo === 'sig', que = sig ? 'jala al' : 'sale con', fin = (t, h) => ({ datos: { tipo: 'pares32', periodo: cuando32(p), posicion: pos, texto_exacto: (p.aviso ? p.aviso + ' ' : '') + t, nota: 'Di texto_exacto. Nada más.' }, html: _cab87(p, 'Mayores de cada sorteo', pos, (p.aviso ? `<div class="medida">🔎 ${esc(p.aviso)}</div>` : '') + h) }), nada = t => fin(t, `<p class="hallado no nada">🔎 ${esc(t)}</p>`);
+  const hay = p.fs.filter(f => X.T.has(f)); if (!hay.length) return nada(p.fs[0] === hoyRD() ? 'Hoy todavía no ha salido ningún sorteo.' : `No hay resultados guardados de ${cuando32(p)}.`);
+  let R = hay.flatMap(f => par32(f, p.modo)); if (p.lot) R = R.filter(r => p.lot.includes(r.s)); const T0 = R; R = con32(R, p.num); if (p.cum) R = R.filter(cumple32);
+  if (!R.length) return nada(p.cum ? `Ninguna de esas parejas se dio${p.num ? ` con el ${p.num}` : ''}${T0.some(r => r.g >= hoyRD()) ? ' todavía' : ''}: ${cuando32(p)}.` : p.num ? `El ${p.num} no está en las parejas de ${cuando32(p)}.` : `No hay resultados de ${p.lotN} guardados de ${cuando32(p)}.`);
+  const uno = hay.length === 1, di = r => `${r.s}${uno ? '' : ' (' + corta(r.f) + ')'}: el ${r.x} ${r.e ? `${que} ${sig ? '' : 'el '}${r.e.b} (${_vz(r.e.k)})${r.e.sal ? ' ✅' : ''}` : r.veces ? 'no se ha repetido con ninguno' : 'no había salido antes'}`, C = cuenta32(hay, p.modo);
+  if (p.k) { const Y = R.filter(r => r.e).sort((a, b) => b.e.k - a.e.k || (a.e.d[0] < b.e.d[0] ? 1 : -1)), A = Y.slice(0, p.k), B = Y.slice(p.k); if (!A.length) return nada('Ninguno de esos mayores tiene una pareja que se repita.'); return fin(A.map(di).join('. ') + '.', A.map(r => carta32(r, !uno)).join('') + (B.length ? pleg27('💡 Las demás', B.slice(0, 30).map(r => carta32(r, !uno)).join('')) : '')); }
+  const solas = uno || p.num || p.cum || p.lot; const h = solas ? R.slice(0, 60).map(r => carta32(r, !uno)).join('') : res32(hay, p.modo) + hay.map((f, i) => dia32(f, p.modo, !i)).join('');
+  const Y = R.filter(cumple32), t = uno || p.num || p.lot ? R.slice(0, 13).map(di).join('. ') + (R.length > 13 ? `. Y ${R.length - 13} más abajo.` : '.') : `${p.cum ? '' : `Son ${C.n + C.falta} parejas de ${cuando32(p)}. `}${Y.length === 1 ? 'Se dio 1' : `Se dieron ${Y.length}`}${sig ? ' al día siguiente' : ' el mismo día'}${Y.length ? ': ' + Y.slice(0, 12).map(r => `${r.x} con ${r.e.b} (${corta(r.f)})`).join(', ') : ''}${Y.length > 12 ? ` y ${Y.length - 12} más` : ''}.`;
+  return fin(t, h);
+}
 // ===== «LOS 3 QUE SACASTE SEGÚN ANTES DE AYER MÁS LOS 3 SEGÚN AYER: CALCÚLAME LOS MÁS FUERTES» (v2.7) =====
 // Junta las listas que dio la app y escoge entre ESOS números, con la misma cuenta de INICIO
 const _GE27 = '(?:hoyv|(?:(?:el |los |las |numeros? |a |al )*\\d{2}(?:(?: y| e| con| mas)?(?: el)? \\d{2}(?! (?:de |mas fuer|numeros|fuertes|dias)))*(?! (?:de |mas fuer|numeros|fuertes|dias)))|tod[oa]s (?:l[oa]s |mis |tus )?datos|l[oa]s datos|todo(?! es[oa]| ell)|inicio|(?:el )?(?:dia de )?hoy)';
@@ -3166,7 +3267,7 @@ function conAgregados(t, hoy){
     if (t2 !== t && /\b(?:segun|en base|con l[oa]s?|basad\w*|de acuerdo|salieron|salido|salio)\b/.test(t2) && /\b(?:ayer|hoy|anoche|semanas?|mes(?:es)?|quincena|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|dias|lunes|martes|miercoles|jueves|viernes|sabado|domingo|tarde|noche)\b/.test(t2)) { let z = entenderLocal(pideR.test(t2) ? t2 : t2 + ' dame 3 numeros', hoy); if (!bien(z)) { const m = t2.match(/\b(?:los |lo )?(?:numeros )?que (?:h?an? )?(?:salido|salieron|salio)\b.*$/); if (m) z = entenderLocal('segun los numeros ' + m[0].replace(/^(?:los |lo )?(?:numeros )?/, '') + ' dame 3 numeros', hoy); } if (bien(z)) { z.tabla = 'usa'; z.txt = t; return z; } } }
   return null;
 }
-function entenderLocal(q, hoy){ if (!_prof92) { const a = atras25(q, hoy); if (a) { const pu = _PUN92.get(q), b = pu ? atras25(pu, hoy) : null, z = entenderLocal((pu && _PUN92.set(a.q, b ? b.q : pu), a.q), hoy); if (z && a.at) z.at25 = a.at; return z; } try { const j = junta27(_PUN92.get(q) || q, hoy) || junta27(q, hoy); if (j) return j; } catch (e) {} let g = null; try { g = segun26(q, hoy); } catch (e) {} if (g && g !== q) return entenderLocal(g, hoy); } const fuera = !_prof92; let crudo98 = q; if (fuera) { const q1 = q; q = dup24(q); if (q !== q1 && _PUN92.has(q1)) _PUN92.set(q, dup24(_PUN92.get(q1))); const c = cola24(q); if (c && !c[0]) { q = crudo98 = `dame ${c[1]}`; _PUN92.delete(q); const z = entenderLocal(q, hoy); if (z) z.solo24 = c[1]; return z; } else if (c) { const d = _PUN92.has(q) ? cola24(_PUN92.get(q)) : null; q = `${c[0]} dame ${c[1]}`; _PUN92.set(q, `${(d || c)[0]}? dame ${c[1]}`); } } if (fuera && !_g23) { _prof92++; let g = null; try { g = leerGen23(q, hoy) || leerNums23(q, hoy); } catch (e) {} finally { _prof92--; } if (g) { g.raw = q; g.raw0 = q; return g; } } if (fuera) { const q1 = q; q = cantidad97(q); if (q !== q1 && _PUN92.has(q1)) _PUN92.set(q, cantidad97(_PUN92.get(q1))); }
+function entenderLocal(q, hoy){ if (!_prof92) { const a = atras25(q, hoy); if (a) { const pu = _PUN92.get(q), b = pu ? atras25(pu, hoy) : null, z = entenderLocal((pu && _PUN92.set(a.q, b ? b.q : pu), a.q), hoy); if (z && a.at) z.at25 = a.at; return z; } try { const w = pares32(q, hoy); if (w) return w; const j = junta27(_PUN92.get(q) || q, hoy) || junta27(q, hoy); if (j) return j; } catch (e) {} let g = null; try { g = segun26(q, hoy); } catch (e) {} if (g && g !== q) return entenderLocal(g, hoy); } const fuera = !_prof92; let crudo98 = q; if (fuera) { const q1 = q; q = dup24(q); if (q !== q1 && _PUN92.has(q1)) _PUN92.set(q, dup24(_PUN92.get(q1))); const c = cola24(q); if (c && !c[0]) { q = crudo98 = `dame ${c[1]}`; _PUN92.delete(q); const z = entenderLocal(q, hoy); if (z) z.solo24 = c[1]; return z; } else if (c) { const d = _PUN92.has(q) ? cola24(_PUN92.get(q)) : null; q = `${c[0]} dame ${c[1]}`; _PUN92.set(q, `${(d || c)[0]}? dame ${c[1]}`); } } if (fuera && !_g23) { _prof92++; let g = null; try { g = leerGen23(q, hoy) || leerNums23(q, hoy); } catch (e) {} finally { _prof92--; } if (g) { g.raw = q; g.raw0 = q; return g; } } if (fuera) { const q1 = q; q = cantidad97(q); if (q !== q1 && _PUN92.has(q1)) _PUN92.set(q, cantidad97(_PUN92.get(q1))); }
   if (fuera && String(q).length < 60) { const z = leerFicha(q, hoy); if (z) { z.raw = q; return z; } } if (fuera) { const q0 = q; q = _tresF(q); if (q !== q0 && _PUN92.has(q0)) _PUN92.set(q, _tresF(_PUN92.get(q0))); } _prof92++; let z; try { try { z = entenderLocal0(q, hoy); } catch (e) { if (!fuera) throw e; z = { ..._base(hoy, { tipo: 'libre' }), f: {} }; } if (fuera && String(q).length > 24) { const p = leerPasos(q, hoy, z); if (p) z = p.abre ? { ...z, abre92: true } : p; } } finally { _prof92--; } if (z) { z.raw = q; if (fuera) z.raw0 = crudo98; } return z; }
 function entenderLocal0(q, hoy){
   const llano = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -3673,6 +3774,7 @@ function sigueTexto(p, prev, hoy){
 }
 function heredar(p, prev){
   if (prev && prev.tipo === 'pasos') prev = prev.pasos[prev.pasos.length - 1];
+  if (p.tipo === 'pares32') return p; if (prev && prev.tipo === 'pares32') { const z = sigue32(p, prev); if (z) return z; prev = null; }
   if (p.tipo === 'junta') return p; if (prev && prev.tipo === 'junta') { const z = sigueJunta(p, prev); if (z) return z; prev = null; }
   if (prev && !_prof92) { const z = sigue24(p, prev); if (z) return z; }
   if (prev && p.raw0 && ['diasem', 'pend', 'grupo'].includes(prev.tipo)) { const m = String(p.raw0).match(new RegExp('^\\s*[¿]?\\s*(?:y |pero |ahora )?' + _VP97 + '(?: (?:solo|solamente|nada m[aá]s|los|las|unos))* (' + _NC97 + ')(?: n[uú]meros?)?(?: de (?:es[oa]s|ell[oa]s))?' + _FL97 + '\\s*[.?!]*\\s*$', 'i')); if (m) { const n = +m[1] || (/^un[oa]?$/i.test(m[1]) ? 1 : _NUP[m[1].toLowerCase()]); if (n && prev.tipo === 'diasem' && prev.que !== 'num' && prev.que !== 'no' && !prev.cmp || n && prev.tipo === 'pend') return { ...prev, k: n, dijo: true, raw: p.raw0 }; if (n && prev.tipo === 'grupo' && prev.clave && !/es[oa]s|ell[oa]s/i.test(p.raw0)) return { ...prev, clave: n, dijo: true, raw: p.raw0 }; } }
@@ -3870,7 +3972,7 @@ async function preguntarIA(texto){
   let c;
   try {
     const crudo = entenderLocal(texto, hoyRD()), nw = texto.split(/\s+/).length, sigueY = previo && /^[^a-zá-ú0-9]*(?:y|pero|ahora|entonces)\s/i.test(texto);
-    const perdida = !['pasos', 'ficha'].includes(crudo.tipo) && !crudo.f.tipo && nw > (previo ? 5 : crudo.numero ? 4 : 2) && !sigueY, rara = perdida || !['junta', 'jalador', 'nosal', 'guard', 'jalones', 'ficha', 'diasem', 'pend', 'pasos', 'sobre', 'activadia', 'versus'].includes(crudo.tipo) && desconocidas(texto).length > (crudo.f.segura || crudo.tipo === 'parejas' ? 2 : 0) && nw > 4;
+    const perdida = !['pasos', 'ficha', 'pares32'].includes(crudo.tipo) && !crudo.f.tipo && nw > (previo ? 5 : crudo.numero ? 4 : 2) && !sigueY, rara = perdida || !['pares32', 'junta', 'jalador', 'nosal', 'guard', 'jalones', 'ficha', 'diasem', 'pend', 'pasos', 'sobre', 'activadia', 'versus'].includes(crudo.tipo) && desconocidas(texto).length > (crudo.f.segura || crudo.tipo === 'parejas' ? 2 : 0) && nw > 4;
     let params = heredar(crudo, previo || null);
     if (rara) {   // pregunta que la app no reconoce: la traduce la IA
       msg.texto = 'Pregunta nueva para mí. Pensando cómo buscarla…'; await pintado(); pintarMsg(msg, true); IA.protege = 0;
@@ -4502,6 +4604,19 @@ function renderEstudio(){
 }
 // ===== RESUMEN (v97): todos los premios de los sorteos anteriores, día por día =====
 const RES97 = { ver: false, dias: 7, f: '' };
+// Dos toques seguidos en el nombre de una pestaña: borra lo buscado ahí y la deja como al principio
+let _toque32 = { id: '', t: 0 };
+function reinicia32(id){
+  if (BUS[id]) { BUS[id] = ['', '']; BORR[id] = ['', '']; BUS.error = null; }
+  if (P32[id]) P32[id] = _ini32();
+  if (id === 'super') opciones.spA = opciones.spB = '';
+  if (id === 'trip') opciones.tripModo = 'dia';
+  if (id === 'rel') { opciones.relNum = ''; opciones.relModo = 'sig'; }
+  if (id === 'num') opciones.num = '';
+  if (id === 'tabla') Object.assign(JAL, { vista: 'buscar', num: '', borr: '', per: 'mes', error: '' });
+  if (id === 'resumen') Object.assign(RES97, { ver: false, dias: 7, f: '' });
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+}
 const ojo97 = ab => ab ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
 function resumen97(){
   const H = hoyRD(), D = new Map(); for (const x of DATOS) { if (activos && !activos.has(x[1]) || x[0] >= H) continue; if (!D.has(x[0])) D.set(x[0], []); D.get(x[0]).push(x); }
@@ -4550,7 +4665,7 @@ function render0(soloCabecera){
   if (tab === 'tabla') {
     const act = document.activeElement, enJal = act && act.id === 'inJal'; M.innerHTML = renderTabla(); plegarTextos(M); if (enJal && $('inJal')) $('inJal').focus(); return; }
   if (!dias.size) { M.innerHTML = '<div class="vacio">No hay datos todavía. Ejecuta cargarHistorico() en el script.</div>'; return; }
-  const azar = tab === 'resumen' ? null : simular(dias);
+  const azar = ['resumen', 'mismo', 'sig'].includes(tab) ? null : simular(dias);
   let h = posTxt;
 
   if (tab === 'resumen') {
@@ -4561,15 +4676,14 @@ function render0(soloCabecera){
   }
 
   if (tab === 'mismo') {
-    const r = BUS.mismo[0] ? null : parejasMismoDia(dias, opciones.diferentes);
-    h += `<p class="exp">Parejas de números que salieron el mismo día. Toca una para ver las fechas.</p>
-      <div class="inline"><label><input type="checkbox" id="chkDif" ${opciones.diferentes?'checked':''}> Solo si salieron en sorteos diferentes</label></div>`;
-    h += cajaBuscar(tab) + (BUS[tab][0] ? resultadoBuscar(tab, dias) : lista(r.lista));
+    h += `<p class="exp">Parejas de números que salieron el mismo día: el amarillo es el mayor (1ª) de cada sorteo de hoy y al lado va el que más ha salido con él el mismo día. Toca una para cerrar las fechas y las loterías.</p>`;
+    _otras32.mismo = () => lista(parejasMismoDia(dias).lista.map(([k, e]) => { const [a, b] = k.split('-'); return [k, { ...e, fechas: e.fechas.map(f => { const d = numerosDelDia(dias.get(f)); return juntos32(f, a, b, d.get(a), d.get(b)); }) }]; }));
+    h += BUS.mismo[0] ? cajaBuscar(tab) + resultadoBuscar(tab, dias) : vista32(tab, _otras32.mismo);
   }
   if (tab === 'sig') {
-    const r = BUS.sig[0] ? null : parejasDiaSiguiente(dias), z = r && parejasDiaSiguiente(azar);
-    h += `<p class="exp">El número amarillo salió un día y el otro salió al día siguiente (en cualquier sorteo).</p>`;
-    h += cajaBuscar(tab) + (r ? cajaAzar(r, z, r.esperado) + lista(r.lista, 'Fechas del primer número:<br>') : resultadoBuscar(tab, dias));
+    h += `<p class="exp">El número amarillo salió un día y el otro salió al día siguiente (en cualquier sorteo). Arriba va el mayor (1ª) de cada sorteo de hoy con el que más ha jalado para el otro día.</p>`;
+    _otras32.sig = () => lista(parejasDiaSiguiente(dias).lista, 'Fechas del primer número:<br>');
+    h += BUS.sig[0] ? cajaBuscar(tab) + resultadoBuscar(tab, dias) : vista32(tab, _otras32.sig);
   }
   if (tab === 'pale') {
     const r = BUS.pale[0] ? null : pales(dias);
@@ -4632,7 +4746,7 @@ function render0(soloCabecera){
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; render(); window.scrollTo(0,0); return; }
+  const t = e.target.closest('[data-t]'); if (t) { const id = t.dataset.t, dos = _toque32.id === id && e.timeStamp - _toque32.t < 600; _toque32 = { id: dos ? '' : id, t: e.timeStamp }; tab = id; if (dos) reinicia32(id); render(); window.scrollTo(0,0); return; }
   const c = e.target.closest('.chip'); if (c) { const s = c.dataset.s; activos.has(s) ? activos.delete(s) : activos.add(s);
     if (!activos.size) activos.add(s); c.classList.toggle('on', activos.has(s)); render(); return; }
   const pb = e.target.closest('[data-p]'); if (pb) { opciones.soloPrimera = pb.dataset.p === '1'; render(); return; }
@@ -4676,13 +4790,13 @@ document.addEventListener('click', e => {
     guardar(CLAVE_URL, u); activos = null; cargar(); return; }
   if (e.target.id === 'btnComp') { compartirApp(e.target); return; }
   if (e.target.id === 'btnCfg') { mostrarConfig(); return; }
+  if (e.target.closest('.p32 details')) return;
   const card = e.target.closest('.card'); if (card && card.querySelector('.fechas')) card.classList.toggle('open');
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'fec97') { RES97.f = e.target.value; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (e.target.id === 'periodo') render();
   if (e.target.id === 'jalPer') { JAL.per = e.target.value; render(); }
-  if (e.target.id === 'chkDif') { opciones.diferentes = e.target.checked; render(); }
   if (e.target.id === 'spA') { opciones.spA = e.target.value; render(); }
   if (e.target.id === 'spB') { opciones.spB = e.target.value; render(); }
 });
