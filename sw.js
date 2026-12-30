@@ -1,4 +1,4 @@
-const CACHE = 'loteria-rd-v3.5', V = '3.5';
+const CACHE = 'loteria-rd-v3.9', V = '3.9';
 const ARCHIVOS = ['./', './manifest.webmanifest', './icono-192.png', './icono-512.png'];
 // Se instala solo si la página que baja ya es la de esta versión (si no, lo intenta la próxima vez)
 self.addEventListener('install', e => {

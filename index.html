@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lotería RD</title>
-<link rel="manifest" href="manifest.webmanifest?v=3.5">
+<link rel="manifest" href="manifest.webmanifest?v=3.9">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="theme-color" content="#0f1720">
@@ -15,7 +15,7 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif}
   header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 14px 6px;border-bottom:1px solid var(--line)}
-  h1{margin:0;font-size:20px;display:flex;align-items:center;gap:8px}
+  h1{margin:0;font-size:20px;display:flex;align-items:center;gap:8px;white-space:nowrap;min-height:54px}
   h1 .dot{width:10px;height:10px;border-radius:50%;background:var(--acc)}
   .meta{color:var(--sub);font-size:12px;margin-top:2px;display:flex;justify-content:space-between;align-items:center;gap:8px}
   button{white-space:nowrap;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
@@ -58,6 +58,14 @@
   .freq div{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
   /* INICIO: casita en un cuadrito azul claro, más suave que el azul de la IA */
   #tabs button{touch-action:manipulation}
+  .q36 .row .combo{display:flex;align-items:center;gap:4px;flex-wrap:nowrap} .q36 .row .ball{min-width:30px;width:30px;height:30px;font-size:13.5px;margin:0;padding:0;flex:none} .q36 .row .arrow{font-size:12px;margin:0 1px;white-space:nowrap}
+  html,body{overscroll-behavior-y:contain}
+  .cab37{display:flex;align-items:center;gap:8px;margin-top:4px} .iz37{flex:none;min-width:0;max-width:calc(100% - 70px)} .ia37{flex:1;display:flex;justify-content:center;min-width:62px;padding-top:7px} @media (max-width:345px){#btnTabla{margin-right:0} #btnIA{width:62px!important;height:62px!important;font-size:24px!important}}
+  #selPos{border-color:var(--acc);color:var(--acc);font-weight:600} #selPos option{color:var(--txt)}
+  .nav37{position:relative} #tabs button[data-t="resumen"]{position:sticky;left:0;z-index:2;flex:none;background:linear-gradient(rgba(126,190,245,.2),rgba(126,190,245,.2)),var(--bg)!important;box-shadow:0 0 0 8px var(--bg)} #tabs button[data-t="resumen"].on{background:linear-gradient(rgba(126,190,245,.45),rgba(126,190,245,.45)),var(--bg)!important}
+  #mas37{position:absolute;right:0;top:8px;bottom:2px;width:34px;padding:0;border:0;border-radius:0;display:flex;align-items:center;justify-content:flex-end;color:#ffd21f;background:linear-gradient(90deg,transparent,var(--bg) 38%);z-index:3} #mas37.fin{display:none} #mas37 svg{animation:m37 1.6s ease-in-out infinite} @keyframes m37{0%,100%{transform:translateX(-2px)}50%{transform:translateX(1px)}}
+  @media (max-width:600px){#tabs button[data-t="mismo"],#tabs button[data-t="sig"]{flex:none;font-size:clamp(14px,4.55vw,18.5px);padding-left:4px;padding-right:4px} #tabs button[data-t="mismo"]{min-width:calc((100vw - 166px)*.42)} #tabs button[data-t="sig"]{min-width:calc((100vw - 166px)*.58)}}
+  #estado.a38{color:var(--acc);font-weight:600} @media (prefers-reduced-motion:reduce){#mas37 svg{animation:none}}
   .m35{margin:0 0 10px;font-size:16px;font-weight:700;color:var(--txt)}
   .q33{padding:2px 0 8px} .q33 .fila{display:flex;gap:8px;margin:0 0 8px;align-items:stretch} .q33 input,.c34{flex:1 1 0;min-width:0;width:0;height:48px;box-sizing:border-box;border-radius:12px;text-align:center;font-size:20px;font-weight:700;padding:0} .q33 input{border:2px solid var(--acc)} .c34{display:flex;align-items:center;justify-content:center;border:2px solid #4a5a6c;background:#243140;opacity:.55} .c34.on{border:2px solid var(--acc);background:rgba(245,184,46,.14);color:var(--acc);opacity:1} .q33 .prim{flex:none;height:48px} .q33 .mal{margin:0 0 8px;color:var(--warn);font-size:14px} .n33{margin:0 0 8px;font-size:12.5px;color:var(--sub);line-height:1.5} #res33>.card,#res33>.hallado,#res33>details.info{margin:0 0 8px} details.t33>#res33{margin:0 8px 4px} .p32 .fechas b{color:var(--txt)} .f34{font-size:12px;color:var(--sub);line-height:1.6;padding:0 0 8px}
   .b32{width:100%;padding:12px;margin:0 0 10px;font-size:15px;font-weight:700;color:var(--txt)} .l32{display:flex;justify-content:space-between;gap:8px;padding:9px 12px 0;font-size:14px} .l32 span{color:var(--sub);font-size:12.5px} .p32 .row{padding-top:6px;padding-bottom:6px} .p32 .fechas{padding-left:12px} .n32{padding:0 12px 8px;font-size:13px;color:var(--txt);line-height:1.5} .p32 details.info{margin:0 8px 8px} .f32{font-size:12px;line-height:1.6;color:var(--sub);padding:0 0 9px}
@@ -66,11 +74,11 @@
   nav button[data-t="resumen"].on,#tabs button[data-t="resumen"].on{background:rgba(126,190,245,.45);border-color:#9fd0f7;color:#fff}
   .casita{width:17px;height:17px;flex:none;display:block}
   /* redondo: azul = lista para preguntar; verde = hay una consulta en pantalla */
-  #btnIA{margin-left:auto;flex:none;position:relative;width:60px;height:60px;padding:0;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:23px;line-height:1;font-weight:800;color:#fff;background:#1f6fee;transition:background .2s}
+  #btnIA{flex:none;position:relative;width:74px;height:74px;padding:0;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:29px;line-height:1;font-weight:800;color:#fff;background:#1f6fee;transition:background .2s}
   #btnIA.on{outline:2px solid var(--txt);outline-offset:1px}
   #btnIA.buscando{background:#0a8640}
   #btnIA .atras{font-size:28px;line-height:0;font-weight:800;position:relative;top:-2px;margin-right:3px}
-  #btnIA .brillo{position:absolute;top:-5px;right:-6px;width:28px;height:28px;overflow:visible;filter:drop-shadow(0 0 3px #ffe600) drop-shadow(0 0 7px rgba(255,214,0,.85))}
+  #btnIA .brillo{position:absolute;top:-5px;right:-6px;width:33px;height:33px;overflow:visible;filter:drop-shadow(0 0 3px #ffe600) drop-shadow(0 0 7px rgba(255,214,0,.85))}
   .msg{border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:14.5px;line-height:1.5;max-width:92%}
   .msg.yo{background:#2b3a4c;margin-left:auto}
   .msg.ia{background:var(--card);border:1px solid var(--line)}
@@ -99,7 +107,7 @@
   .hallado{border-radius:12px;padding:12px 14px;margin:0 0 10px;font-size:15px;line-height:1.4;border:1px solid} .hallado.si{background:#12291f;border-color:#2b6b4b} .hallado.no{background:#2c1a17;border-color:#7a3d2c}
   #spA,#spB{flex:1 1 0;min-width:0;width:0}
   .entendi{margin:0 0 6px;color:var(--txt);font-size:13px} .et{font-weight:600}
-  #btnTabla{margin-left:auto;font-size:14px;font-weight:600;padding:7px 12px} #btnTabla.on{background:var(--acc);color:#1b1300;border-color:var(--acc)}
+  #btnTabla{margin:-5px 10px 0 auto;flex:none;height:36px;display:inline-flex;align-items:center;gap:7px;font-size:17px;font-weight:700;color:#fff;padding:0 9px 0 8px;border-radius:10px;border-color:#314151} #btnTabla .ic39{font-size:19px;line-height:1;pointer-events:none} #btnTabla.on{background:var(--acc);color:#1b1300;border-color:var(--acc)}
   .jv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px} .jv button{padding:10px 6px;font-size:14px} .jv button.on{background:var(--acc);color:#1b1300;font-weight:700;border-color:var(--acc)}
   .medida{background:#142433;border:1px solid #2a4a66;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13px;line-height:1.5}
   .padre{display:flex;align-items:center;gap:10px;margin:4px 0 12px} button.ball{border:0;padding:0;font:inherit;font-weight:700;color:inherit;cursor:pointer} .ball.gr{width:48px;height:48px;font-size:20px}
@@ -159,8 +167,9 @@
 </head>
 <body>
 <header>
-  <h1><img src="icono-192.png" alt="" style="width:34px;height:34px;border-radius:50%">Lotería RD<button id="btnTabla" type="button">📋 Jaladera</button></h1>
-  <div class="meta"><span id="estado">Cargando…</span><button id="btnAct">↻ Actualizar</button></div>
+  <h1><img src="icono-192.png" alt="" style="width:34px;height:34px;border-radius:50%">Lotería RD<button id="btnTabla" type="button"><span class="ic39">📋</span>Jaladera</button></h1>
+  <div class="cab37"><div class="iz37">
+  <div class="meta"><span id="estado">Cargando…</span></div>
   <div class="filtros">
     <select id="periodo">
       <option value="1">1 mes</option>
@@ -170,13 +179,14 @@
       <option value="12" selected>12 meses</option>
       <option value="0">Todo el tiempo</option>
     </select>
-    <div class="seg" id="segPos"><button data-p="1">Solo 1ª</button><button data-p="0">Las 3</button></div>
-    <button id="btnIA" class="prim" aria-label="Abrir la IA">IA</button>
+    <select id="selPos" aria-label="Qué premios se cuentan"><option value="1">Solo 1ª</option><option value="0">Las 3</option></select>
   </div>
-  <div class="meta" id="rango" style="margin-top:6px"></div>
+  <div class="meta" id="rango" style="margin-top:6px"></div></div>
+  <div class="ia37"><button id="btnIA" class="prim" aria-label="Abrir la IA">IA</button></div></div>
   <div class="chips" id="chips"></div>
-  <nav id="tabs"></nav>
+  <div class="nav37"><nav id="tabs"></nav><button type="button" id="mas37" aria-label="Ver más opciones"><svg viewBox="0 0 20 16" width="20" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2l6 6-6 6M11 2l6 6-6 6"/></svg></button></div>
 </header>
+
 <main id="main"><div class="vacio">Cargando datos…</div></main>
 <script>try{const v=JSON.parse(localStorage.getItem('loteria_vista')||'null');if(v&&v.html&&v.h===new Date(Date.now()-144e5).toISOString().slice(0,10)&&document.querySelector('link[rel=manifest]').getAttribute('href').endsWith('v='+v.v)){document.getElementById('main').innerHTML=v.html;window.__vista28=1}}catch(e){}</script>
 
@@ -1786,6 +1796,7 @@ function calcularTodo(p){
   if (p.tipo === 'jalador') return calcularJalador(p);
   if (p.tipo === 'pares32') return calcular32(p);
   if (p.tipo === 'pos33') return calcularPos33(p);
+  if (p.tipo === 'jaldw') return calcular36(p);
   if (p.tipo === 'junta') return calcularJunta(p);
   if (p.tipo === 'nosal') return calcularNo(p);
   if (p.tipo === 'guard') return p.que === 'fuertes' && p.fs.length === 1 && p.fs[0] === hoyRD() && !p.l && acts101(hoyRD()).length ? calcular23({ ...p, gen23: { k: p.k || 3, base: true }, para: p.T || hoyRD() }) : p.que === 'fuertes' || p.que === 'compara' ? general23(p, calcularGuard(p)) : calcularGuard(p);
@@ -2105,7 +2116,7 @@ function soloDe(p){
   return [...new Set([...d, ...(p.meta || []), ...(p.destinos || []), ...(p.sorteos || [])])];
 }
 const nomLot = l => l.length > 4 ? (l.every(x => !/^(?:NY|Florida)/.test(x)) ? 'las dominicanas' : l.length + ' loterías') : l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0];
-function describirP(p){ if (p.gen23 && vale23(p)) return p.combo ? describeC23(p) : describe23(p); if (p.tipo === 'jalador') return describeJalador(p); if (p.tipo === 'junta') return describeJunta(p); if (p.tipo === 'pares32') return describe32(p); if (p.tipo === 'pos33') return describe33(p); if (p.tipo === 'nosal') return describeNo(p); if (p.tipo === 'guard') return describeGuard(p); if (p.tipo === 'ficha') return describeFicha(p); if (p.tipo === 'diasem') return describeDiaSem(p); if (p.tipo === 'pend') return describePend(p); if (p.tipo === 'pasos') return p.pasos.map((z, i) => (i + 1) + ') ' + describirP(z)).join('; '); if (p.tipo === 'sobre') return dicePaso(p); if (p.tipo === 'multi') return p.multi.map(describirP).join('; y '); const so = soloDe(p); let tx = describirP0(p); if (so && p.grupoDe && so.length === p.sorteosDe.length) { const k = tx.lastIndexOf(' en ' + p.grupoDe); if (k > tx.indexOf('según')) tx = tx.slice(0, k) + tx.slice(k + 4 + p.grupoDe.length); } return tx + (p.compLots ? ', comparando ' + p.compLots.A.n + ' con ' + p.compLots.B.n : '') + (so ? ', solo con los datos de ' + nomLot(so) : '') + (p.tabla === 'usa' ? ', usando la Jaladera' : p.tabla ? ', comparados con la Jaladera' : '') + (p.comparaDia ? ', comparados con los que salieron ' + (p.comparaDia.f === hoyRD() ? 'hoy' : p.comparaDia.f === sumarDia(hoyRD(), -1) ? 'ayer' : 'el ' + corta(p.comparaDia.f)) + (p.comparaDia.nom ? ' en ' + p.comparaDia.nom : '') : '') + (p.sinLot ? ', sin ' + p.sinNom : ''); }
+function describirP(p){ if (p.gen23 && vale23(p)) return p.combo ? describeC23(p) : describe23(p); if (p.tipo === 'jalador') return describeJalador(p); if (p.tipo === 'junta') return describeJunta(p); if (p.tipo === 'pares32') return describe32(p); if (p.tipo === 'pos33') return describe33(p); if (p.tipo === 'jaldw') return describe36(p); if (p.tipo === 'nosal') return describeNo(p); if (p.tipo === 'guard') return describeGuard(p); if (p.tipo === 'ficha') return describeFicha(p); if (p.tipo === 'diasem') return describeDiaSem(p); if (p.tipo === 'pend') return describePend(p); if (p.tipo === 'pasos') return p.pasos.map((z, i) => (i + 1) + ') ' + describirP(z)).join('; '); if (p.tipo === 'sobre') return dicePaso(p); if (p.tipo === 'multi') return p.multi.map(describirP).join('; y '); const so = soloDe(p); let tx = describirP0(p); if (so && p.grupoDe && so.length === p.sorteosDe.length) { const k = tx.lastIndexOf(' en ' + p.grupoDe); if (k > tx.indexOf('según')) tx = tx.slice(0, k) + tx.slice(k + 4 + p.grupoDe.length); } return tx + (p.compLots ? ', comparando ' + p.compLots.A.n + ' con ' + p.compLots.B.n : '') + (so ? ', solo con los datos de ' + nomLot(so) : '') + (p.tabla === 'usa' ? ', usando la Jaladera' : p.tabla ? ', comparados con la Jaladera' : '') + (p.comparaDia ? ', comparados con los que salieron ' + (p.comparaDia.f === hoyRD() ? 'hoy' : p.comparaDia.f === sumarDia(hoyRD(), -1) ? 'ayer' : 'el ' + corta(p.comparaDia.f)) + (p.comparaDia.nom ? ' en ' + p.comparaDia.nom : '') : '') + (p.sinLot ? ', sin ' + p.sinNom : ''); }
 function describirP0(p){
   const dDe = f => NDIA[new Date(f + 'T12:00:00Z').getUTCDay()] + ' ' + corta(f), cuan = f => f === hoyRD() ? 'hoy' : f === sumarDia(hoyRD(), -1) ? 'ayer' : f === sumarDia(hoyRD(), 1) ? 'mañana, ' + dDe(f) : f === sumarDia(hoyRD(), -2) ? 'antes de ayer' : 'el ' + dDe(f);
   if (p.tipo === 'doble' && p.minSor) return 'números que salieron en ' + p.minSor + ' sorteos o más el mismo día';
@@ -2475,7 +2486,7 @@ function calcularClave(p){
     avanzar(e, f, S, new Set(ss.map(x => x.nums[0]).filter(x => x != null).map(Number))); SS.set(f, [S, soD ? nums(ss.filter(x => soD.has(x.sorteo))) : S]); }
   const fs = [...d3.keys()], per = fs.length ? fs[0] + ' a ' + fs[fs.length - 1] : '…'; if (!e.N) return { datos: { tipo: 'vacio', periodo: per, dias: 0, posicion: '' }, html: cab(per, '<p class="hallado no nada">🔎 No hay resultados guardados para eso.</p>') };
   const ya = T === H && todo.has(H) ? nums(hoyS) : new Set(), usaAyer = FU === 'dia' || FU === 'ayerhoy' || FU === 'hoy' && !kS, gA = FU ? (usaAyer ? [...nums(ayS)] : []) : N, gB = FU === 'dia' ? [] : FU ? [...nums(T === H ? hoyD : [])] : N;
-  if (FU && !p.comp && !gA.length && !gB.length) return { datos: { tipo: 'vacio', periodo: per, dias: 0, posicion: '' }, html: cab(per, `<p class="hallado no nada">🔎 ${FU === 'dia' ? 'No hay resultados guardados ' + deD + (soD ? ' en ' + esc([...soD].join(', ')) : '') + '.' : 'Todavía no hay resultados de ayer ni de hoy. Toca ↻ Actualizar.'}</p>`) };
+  if (FU && !p.comp && !gA.length && !gB.length) return { datos: { tipo: 'vacio', periodo: per, dias: 0, posicion: '' }, html: cab(per, `<p class="hallado no nada">🔎 ${FU === 'dia' ? 'No hay resultados guardados ' + deD + (soD ? ' en ' + esc([...soD].join(', ')) : '') + '.' : 'Todavía no hay resultados de ayer ni de hoy. Hala la pantalla hacia abajo para actualizar.'}</p>`) };
   const faltan = juegan.filter(l => !hoyS.some(x => x.sorteo === l)), MX = (DE ? 15 : 13) - (gA.length ? 0 : 1) - (gB.length ? 0 : 1) - (gA.length || gB.length ? 0 : 3), aviso = p.duda ? 'No entendí «' + esc(p.duda) + '». Usé solo ' + esc(p.diasTxt || 'los de ayer y hoy') + '.' : p.yaAviso ? p.yaAviso : DF && !yaD ? (gA.length || gB.length ? '' : 'No hay resultados guardados de ' + esc(p.diasTxt) + '. Usé los demás datos.') : yaD ? `${DE} ya salió hoy (${yaD.slice(2, 5).filter(z => z != null).map(p2).join('-')}). Estos son para mañana.` : FU === 'dia' ? '' : FU && T !== H ? (gA.length ? '' : 'Todavía no hay resultados del día anterior a ese. Usé los demás datos.') : FU && !kS ? 'Hoy todavía no hay resultados guardados' + esc(grD) + '. Usé los de ayer.' : FU === 'ayerhoy' && !gA.length ? 'No hay resultados guardados de ayer. Usé los de hoy.' : '', corto = (l, g) => l.slice(0, 5).map(g).join(', ') + (l.length > 5 ? ` y ${l.length - 5} más` : '');
   // solo entre los que más (o menos) han salido, los atrasados o los que salieron en unos días
   const CN = p.cand ? (() => { const k = p.cand, F = k.fs ? new Set(k.fs) : null, m = new Map(), ul = new Map(); for (const [f, ss] of todo) { for (const x of ss) { if (k.l ? !k.l.includes(x.sorteo) : !activos.has(x.sorteo)) continue; for (const n of new Set(val(x))) { if (!F || F.has(f)) m.set(n, (m.get(n) || 0) + 1); if (!(ul.get(n) > f)) ul.set(n, f); } } } const NX = new Set(); if (k.no) { const G = new Set(k.no); for (const [f, ss] of todo) if (G.has(f)) for (const x of ss) if (k.l ? k.l.includes(x.sorteo) : activos.has(x.sorteo)) for (const n of val(x)) NX.add(n); } const N0 = [...Array(100).keys()], cu = n => m.get(n) || 0; const o = k.k === 'filtro' ? k.nums.map(Number) : k.k === 'salieron' ? N0.filter(n => cu(n) && !NX.has(n)) : k.k === 'mas' ? N0.filter(n => cu(n)).sort((a, b) => cu(b) - cu(a) || a - b).slice(0, 15) : k.k === 'menos' ? N0.sort((a, b) => cu(a) - cu(b) || a - b).slice(0, 20) : N0.sort((a, b) => (ul.get(a) || '').localeCompare(ul.get(b) || '') || a - b).slice(0, 20); return { s: new Set(o), cu, ul }; })() : null;
@@ -2805,6 +2816,63 @@ function segun26(q, hoy){
   const n = [...ask.matchAll(new RegExp('\\b' + _NUR + '(?= |$)', 'g'))].map(x => +x[1] || _NUP[x[1]]).filter(Boolean)[0], uno = !n && /\b(?:cual|quien)\b(?! son)|\bque numero\b|\bel mas\b|\bel numero\b/.test(ask), man = /\bmanana\b/.test(resto) || /\bpara manana\b/.test(u) ? ' para mañana' : /\bhoy\b/.test(resto) || /\bpara hoy\b/.test(u) ? ' para hoy' : '';
   const base = `${n === 1 || uno ? 'el más fuerte' : `los ${n || 3} más fuertes`}${man} según los que salieron ${per}${ps}`; return antes ? `qué salió ${per} y ${base}` : base;
 }
+// ===== LOS QUE SALEN UN DÍA DE LA SEMANA Y CUÁLES LOS JALAN (v3.6): X sale los miércoles; Y salió el día antes =====
+const _JA36 = '(?:jal(?!ad[oa]s|adera)\\w+|atra(?!s|cad|id[oa]s)\\w+|traj\\w+|traen?\\b|activ(?:a|an|o|aron|ando|aban?|ado)\\b|llam(?:a|an|o|aron|ando)\\b)', _DW36 = new RegExp('\\b' + _DWR + '\\b'), _dw36 = w => _DW[w] ?? _DW[w.replace(/s$/, '')];
+// «el mismo día de la semana, solo los miércoles» son los miércoles, no «esta semana»
+const semana36 = q => { const t = q.replace(/\b(?:(?:el|en el|por el|del|un)\s+)?(?:mismo\s+)?d[ií]as?\s+de\s+(?:la|cada)\s+semana\s*[,.:;]*\s*(?:(?:pero|que\s+sean?|o\s+sea|como)\s+)*(?=(?:(?:s[oó]lo|solamente|[uú]nicamente|nada\s+m[aá]s)\s+)?(?:(?:l[oa]s|el|de\s+l[oa]s|del|cada|todos\s+los|en|d[ií]as?|un|este)\s+)*(?:domingo|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado))/gi, ' ').replace(/\s+/g, ' ').trim(); return t.length > 5 ? t : q; };
+const _OK36 = new Set('dame deme dime digame diganme muestrame ensename busca buscame sacame quiero ver necesito saber cual cuales que quien quienes son es fueron el la los las lo un una unos numero numeros se me de del en y e o a al mas han ha salido salen sale salieron salio repiten repite repetidos repetido repitieron repetidas repitan caen cae caido solo solamente nada unicamente siempre suelen siendo fuertes fuerte estan esta juegan todos todas cada dias dia por favor con mucho muchas veces frecuentes frecuente ahora entre cuando otros esos'.split(' '));
+function leer36(q, hoy){
+  let u = _llano87(q).replace(/[«»"()]/g, ' ').replace(/\bfin(?:es)? de semana\b/g, 'sabados y domingos').replace(/\s+/g, ' ').trim(); if (u.length > 260 || !new RegExp('\\b' + _JA36).test(u) && !/\bjalad[oa]s? por\b/.test(u)) return null; if (/\bno (?:h?an? |se )*(?:sal|jal|repi|cae)|\btabla\b|\bsecuen|\bpadres?\b|\bhij[oa]s?\b|\bpales?\b|\btriplet|\bsuper\b/.test(u)) return null;
+  let head, tail, m; const M1 = new RegExp('\\b(?:l[oa]s?|me l[oa]s?) (?:me )?(?:estan? |estaban? |h?an? |fueron |habian? )?' + _JA36), M2 = new RegExp('^(?:(?:dame|dime|quiero saber|quiero|busca|buscame|a ver) )*(?:quien(?:es)?|cual(?:es)?|que|l[oa]s)(?: son)?(?: (?:l[oa]s|numeros?|que|me|estan?|h?an?))* ' + _JA36 + ' (a )?(?=(?:l[oa]s|el|es[oa]s) )');
+  if ((m = u.match(M2)) && (m[1] || /^(?:(?:dame|dime|quiero saber|quiero|busca|buscame|a ver) )*quien/.test(u)) && !(M1.test(u.slice(m[0].length)))) { head = u.slice(m[0].length); tail = ''; const c = head.match(/ (?:de l[oa]s que salieron |que salieron |salieron |saliendo )?(?:(?:el |un )?(?:mismo )?dia (?:de )?(?:antes|anterior|atras)|(?:dos|tres|[2-7]) dias (?:antes|atras)|la vispera)$/); if (c) { tail = c[0]; head = head.slice(0, c.index); } }
+  else if ((m = u.match(new RegExp('\\bjalad[oa]s? por\\b')))) { head = u.slice(0, m.index); tail = u.slice(m.index); }
+  else if ((m = u.match(M1))) { const pre = u.slice(0, m.index), re = /(?:^| )(?:(?:y|e|con|tambien|ademas) )*(?:de (?:donde|cuales) |(?:cual(?:es)?|quien(?:es)?)\b|que (?:otros )?(?:numeros?|son)\b|(?:l[oa]s )?(?:numeros )?que(?= (?:me|son)?\s*$)|l[oa]s que(?= (?:me\s*)?$))/g; let c = null, x; while ((x = re.exec(pre))) if (x.index > 0) c = x; if (c && c.index > 3) { head = pre.slice(0, c.index); tail = pre.slice(c.index) + u.slice(m.index); } else { head = pre.replace(/(?: y| e| con| que| me)+\s*$/, ''); tail = u.slice(m.index); if (!_DW36.test(head) && !/\d|ayer|hoy|antier/.test(head)) { head = tail.slice(m[0].length); tail = ''; } } }
+  else return null;
+  head = head.replace(/^(?:y|e|a) /, '').trim(); if (!head) return null;
+  // de cuál día salieron los que jalan: un día antes si no dice otra cosa
+  let lag = 1, srcD = null; { const a = tail.match(/\b(dos|tres|cuatro|cinco|seis|[2-7]) dias (?:antes|atras)\b/); if (a) lag = +a[1] || _NUP[a[1]]; else if (/\bmismo dia\b/.test(tail) && !/\bdia (?:antes|anterior)\b/.test(tail)) lag = 0; else { const d = tail.match(_DW36); if (d) srcD = _dw36(d[0]); } }
+  const okT = tail.replace(new RegExp(_JA36, 'g'), ' ').replace(_DW36, ' ').replace(/\b(?:dos|tres|cuatro|cinco|seis|[2-7]) dias\b/, ' ').split(' ').filter(Boolean); if (okT.some(w => !_OK36.has(w) && !/^(?:jalad[oa]s?|antes|anterior|anteriores|atras|vispera|previo|mismo|jugaron|estaban|habian|habia|donde|estos|ellos|x|tambien|ademas)$/.test(w))) return null;
+  let k = 0, con = [], h = head.replace(/\b(?:x|equis)\b/g, ' '); const NM = '(\\d{1,2}|' + Object.keys(_NUP).join('|') + '|doce|quince|veinte)', nn = x => +x || _NUP[x] || { doce: 12, quince: 15, veinte: 20 }[x];
+  h = h.replace(new RegExp('(^| )(?:l[oa]s |solo |dame |deme )*' + NM + ' (?=numeros|que |mas )'), (z, a, x) => { k = nn(x); return ' '; }); if (!k && /\b(?:el|cual es el|un) (?:numero )?(?:que )?mas\b|\bcual (?:es|sale)\b/.test(h) && !/\bcuales\b|\bnumeros\b/.test(h)) k = 1;
+  const un = /\b(?:salieron|salio|cayeron|cayo)\b/.test(h) && new RegExp('\\b(?:el|este) ' + _DWR + '\\b').test(h) && !new RegExp('\\b(?:l[oa]s|cada|todos los) (?:dias? )?' + _DWR).test(h) || new RegExp('\\b' + _DWR + ' (?:pasado|antepasado|\\d{1,2})\\b').test(h);
+  const mk = x => ({ ...x, tipo: 'jaldw', lag, con, txt: String(q), raw: String(q), f: { ..._FL, tipo: true, segura: true } });
+  if (_DW36.test(h) && !un) {
+    const ds = [...new Set([...h.matchAll(new RegExp('\\b' + _DWR + '\\b', 'g'))].map(x => _dw36(x[0])))]; let r = h.replace(new RegExp('\\b(?:(?:y|e|o|en|de|del|para|todos|cada|el|l[oa]s|dias?|un) )*' + _DWR + '\\b', 'g'), ' ').replace(/\s+/g, ' ').trim(); let per = '', lot = '';
+    r = (' ' + r + ' ').replace(new RegExp(' (?:(?:en|de|del|por) )?(?:la |el )?(?:loteria )?(' + _LOTS + ')(?= )'), (z, x) => { lot = ' en ' + x; return ' '; }).replace(new RegExp(' (' + _PB26 + ')(?= )'), (z, x) => { per = ' ' + x; return ' '; }).replace(/ (?:el |del |al )?(?:numero )?(\d{1,2})(?= )/g, (z, x) => { con.push(p2(+x)); return ' '; }).trim();
+    if (r.split(' ').filter(Boolean).some(w => !_OK36.has(w))) return null; const z = leerDiaSem(`los ${k > 1 ? k + ' ' : ''}numeros que mas salen ${ds.map(d => 'los ' + _losDW(d).slice(4).normalize('NFD').replace(/[\u0300-\u036f]/g, '')).join(' y ')}${per}${lot}`, hoy); if (!z || z.que !== 'numero') return null;
+    if (srcD != null) lag = ds.length === 1 ? (ds[0] - srcD + 7) % 7 || 7 : 1; return mk({ ...z, k: k || (con.length ? con.length : 10), dijo: !!k });
+  }
+  { const d = h.match(/\bl[oa]s dias? (?:que (?:son|caen) )?(\d{1,2})(?: de (?:cada|todos los) mes(?:es)?)?\b/); if (d && +d[1] > 0 && +d[1] < 32) { const x = (h.replace(d[0], ' ')).replace(/\s+/g, ' ').trim(); if (x.split(' ').filter(Boolean).every(w => _OK36.has(w))) { const d0 = desdeFecha() || '2000-01-01'; return mk({ ..._base(hoy, {}), ds: [0, 1, 2, 3, 4, 5, 6], per36: 'los días ' + +d[1], fs: [...ix32().T.keys()].filter(f => f >= d0 && +f.slice(8) === +d[1]), l: null, nom: null, k: k || 10, dijo: !!k }); } return null; } }
+  // un día en específico: «los que salieron ayer y cuáles los jalaron del día antes»
+  let r = h, lot = null, per = null; r = (' ' + r + ' ').replace(new RegExp(' (?:(?:en|de|del|por) )?(?:la |el )?(?:loteria )?(' + _LOTS + ')(?= )'), (z, x) => { lot = lugarDe(x, hoy); return lot ? ' ' : z; }).replace(/ (?:(?:de|del|en) )?(?:el )?(?:dia (?:de )?)?hoy(?= )/, () => { per = 'hoy'; return ' '; }); if (!per) r = r.replace(new RegExp(' (' + _PB26 + ')(?= )'), (z, x) => { per = x; return ' '; }); if (!per) return null; r = r.replace(/ (?:el |del |al )?(?:numero )?(\d{1,2})(?= )/g, (z, x) => { con.push(p2(+x)); return ' '; }).trim();
+  if (r.split(' ').filter(Boolean).some(w => !_OK36.has(w))) return null; const fs = dias32(per, hoy); if (!fs.length) return null; if (fs.length > 1) return srcD != null ? null : mk({ ..._base(hoy, {}), ds: [0, 1, 2, 3, 4, 5, 6], per36: per27(per, hoy).replace(/^(?=\d)/, 'el '), fs, l: lot && lot.l, nom: lot && lot.nom, k: k || (con.length ? con.length : 10), dijo: !!k }); if (srcD != null) lag = (_wd(fs[0]) - srcD + 7) % 7 || 7;
+  return mk({ ..._base(hoy, {}), dia36: fs[0], l: lot && lot.l, nom: lot && lot.nom, k: k || 0 });
+}
+function sigue36(p, prev){
+  const t = _llano87(p.raw0 || p.raw || '').replace(/^(?:y |ahora |pero |entonces |dame |deme |dime )+/, '').replace(/^(?:que tal|como|cuales) /, ''); if (t.split(' ').length > 8) return null; let m;
+  if (!prev.dia36 && (m = t.match(new RegExp('^(?:solo |l[oa]s |otr[oa]s )*(\\d{1,2}|' + Object.keys(_NUP).join('|') + ')(?: numeros?| mas)*$'))) && !/^\d\d$/.test(t)) return { ...prev, k: +m[1] || _NUP[m[1]], dijo: true, con: [] };
+  if ((m = t.match(/^(?:solo |con |para )?(?:el |del )?(?:numero )?(\d{1,2})$/))) return { ...prev, con: [p2(+m[1])] };
+  const z = leer36(`${_DW36.test(t) && !/\b(?:pasado|ayer|hoy)\b/.test(t) ? 'numeros que mas salen' : prev.dia36 ? 'numeros que salieron' : 'numeros que mas salen ' + prev.per36 || prev.ds.map(d => _losDW(d)).join(' y ')} ${t.replace(/^(?:para |de |en )+(?=el |l[oa]s )/, '')} y cuales los jalan`, hoyRD()); return z ? { ...z, lag: prev.lag === 0 || prev.lag > 1 && prev.lag < 7 && !prev.dia36 ? prev.lag : z.lag, l: z.l || prev.l, nom: z.nom || prev.nom, ...(prev.dijo && !z.dijo ? { k: prev.k, dijo: true } : {}) } : null;
+}
+const _cu36 = p => p.per36 ? ac27(p.per36) + (p.nom ? ' en ' + p.nom : '') : _cuandoDW(p), _ant36 = p => { const L = p.lag, nd = d => NDIA[(d - L % 7 + 7) % 7]; return L === 0 ? 'el mismo día' : L === 1 ? 'el día antes' + (p.dia36 ? ` (${nd(_wd(p.dia36))})` : p.ds.length === 1 ? ` (${nd(p.ds[0])})` : '') : L === 7 ? 'una semana antes' : `${L} días antes` + (p.dia36 ? ` (${nd(_wd(p.dia36))})` : p.ds.length === 1 ? ` (${nd(p.ds[0])})` : ''); };
+const describe36 = p => `${p.con.length ? `el ${_listaY(p.con)}` : p.dia36 ? 'los números que salieron' : p.k === 1 ? 'el número que más sale' : `los ${p.dijo ? p.k + ' ' : ''}números que más salen`} ${p.dia36 ? (/^(?:hoy|ayer)/.test(_nd(p.dia36)) ? '' : 'el ') + _nd(p.dia36) + (p.nom ? ' en ' + p.nom : '') : _cu36(p)} y cuáles ${p.con.length === 1 || p.k === 1 && !p.dia36 ? 'lo' : 'los'} jalaron ${_ant36(p)}`;
+function calcular36(p){
+  const H = hoyRD(), X = ix32(), solo1 = opciones.soloPrimera, pos = solo1 ? 'solo 1ª posición' : 'las 3 posiciones', quien = p.l ? new Set(p.l) : activos, d0 = desdeFecha() || '2000-01-01', F = p.fs ? new Set(p.fs) : null, W = new Set(p.ds || []), L = p.lag, cu = p.dia36 ? '' : _cu36(p);
+  const fl = DATOS.filter(x => quien.has(x[1]) && x[0] <= H && (p.dia36 ? x[0] === p.dia36 : W.has(_wd(x[0])) && (F ? F.has(x[0]) : x[0] >= d0))), dias = [...new Set(fl.map(x => x[0]))].sort().reverse(), nD = dias.length, n1 = p.dia36 ? '' : p.ds.length === 1 ? NDIA[p.ds[0]] : 'día', dn = k => k === 1 || /s$/.test(n1) ? n1 : n1 + 's', per = p.dia36 ? _nd(p.dia36) : nD ? `${dias[nD - 1]} a ${dias[0]} · ${nD} ${dn(nD)}` : '…';
+  const fin = (t, h) => ({ datos: { tipo: 'jaldw', periodo: per, dias: nD, posicion: pos, texto_exacto: t, nota: 'Di texto_exacto. Nada más.' }, html: _cab87(p, per, pos, h) }), nada = t => fin(t, `<p class="hallado no nada">🔎 ${esc(t)}</p>`); if (!nD) return nada(p.dia36 ? `No hay resultados guardados ${/^hoy/.test(_nd(p.dia36)) ? 'de' : 'del'} ${_nd(p.dia36)}${p.nom ? ' en ' + p.nom : ''}.` : `No hay resultados guardados de ${cu}.`);
+  const S = new Map(); for (const x of fl) x.slice(2, solo1 ? 3 : 5).forEach(v => { if (v == null || v === '') return; const n = p2(v); if (!S.has(n)) S.set(n, []); S.get(n).push({ f: x[0], s: x[1] }); }); for (const l of S.values()) l.sort((a, b) => a.f < b.f ? 1 : a.f > b.f ? -1 : horaDe(b.s) - horaDe(a.s));
+  const nd = l => new Set(l.map(x => x.f)).size, lin = (y, x, f) => { const g = sumarDia(f, -L), a = [...X.U.get(g).get(y)].map(esc).join(', '), b = [...(X.U.get(f).get(x) || [])].map(esc).join(', '); return L ? `${g} · <b>${y}</b> ${a}<br><span class="tras">→ ${f} · <b>${x}</b> ${b}</span>` : `${f} · <b>${y}</b> ${a} × <b>${x}</b> ${b}`; };
+  const jal = x => { const M = new Map(); let hay = 0, fx; if (p.dia36) { const u = X.U.get(sumarDia(p.dia36, -L)); if (!u) return { hay: 0, T: [] }; hay = 1; for (const y of u.keys()) { if (!L && y === x) continue; M.set(y, (X.D.get(y) || []).filter(d => d < sumarDia(p.dia36, -L) && d >= d0 && (X.U.get(sumarDia(d, L)) || new Map()).has(x)).map(d => sumarDia(d, L)).reverse()); } }
+    else for (fx of new Set(S.get(x).map(z => z.f))) { const u = X.U.get(sumarDia(fx, -L)); if (!u) continue; hay++; for (const y of u.keys()) { if (!L && y === x) continue; if (!M.has(y)) M.set(y, []); M.get(y).push(fx); } }
+    return { hay, T: [...M].map(([y, d]) => ({ y, d, k: d.length })).sort((a, b) => b.k - a.k || ((a.d[0] || '') < (b.d[0] || '') ? 1 : (a.d[0] || '') > (b.d[0] || '') ? -1 : a.y < b.y ? -1 : 1)) }; };
+  const rank = (a, b) => S.get(b).length - S.get(a).length || nd(S.get(b)) - nd(S.get(a)) || (S.get(a)[0].f < S.get(b)[0].f ? 1 : S.get(a)[0].f > S.get(b)[0].f ? -1 : a < b ? -1 : 1), falta = p.con.filter(n => !S.has(n)); let O = p.con.length ? p.con.filter(n => S.has(n)) : p.dia36 ? [...S.keys()].sort((a, b) => horaDe(S.get(b)[0].s) - horaDe(S.get(a)[0].s)) : [...S.keys()].sort(rank); const rep = p.con.length || p.dia36 || p.dijo ? O : O.filter(n => nd(S.get(n)) > 1); if (rep.length) O = rep;
+  if (!O.length) return nada(`El ${_listaY(falta)} no ha salido ${p.dia36 ? 'ese día' : cu}.`); const n = p.con.length || p.dia36 && !p.k ? O.length : p.k || 10, A = O.slice(0, n), B = p.con.length ? [] : O.slice(n, n + 5), J = new Map([...A, ...B].map(x => [x, jal(x)])), tb = (y, x) => hijosDe(y).includes(x) ? ' ⭐ tabla' : '', cuando = _ant36(p);
+  const ca = (x, i, ab) => { const j = J.get(x), R = j.T.filter(e => e.k > 1), U = j.T.filter(e => e.k === 1 || p.dia36 && !e.k), l = S.get(x), c = p.dia36 ? [R[0] ? R[0].k : 0, R[0] ? 'veces antes' : 'veces'] : [nd(l), dn(nd(l))];
+    return `<div class="card p32 q36${ab ? ' open' : ''}"><div class="row"><span class="pos">${i + 1}</span><span class="combo">${ball(x, 1)}<span class="arrow">${R.length ? (R.length > 1 ? 'lo jalan' : 'lo jala') : 'ninguno se repite'}</span>${R.slice(0, 3).map(e => ball(e.y)).join('')}</span><span class="cnt">${c[0]}<small>${c[1]}</small></span></div><div class="fechas">${p.dia36 ? `Salió en ${_listaY([...new Set(l.map(z => esc(z.s)))])}.<br>` : ''}${!j.hay ? `No hay resultados guardados de ${cuando}.` : !R.length ? p.dia36 ? 'Ninguno de los que salieron ' + cuando + ' lo había traído 2 veces.' : `Ninguno salió 2 veces ${cuando}.` : R.slice(0, 5).map(e => `<b class="am">${e.y}</b> · ${p.dia36 ? `lo había traído ${_vz(e.k)}` : `${e.k} de ${j.hay} veces`}${tb(e.y, x)}<br>${e.d.slice(0, 6).map(f => lin(e.y, x, f)).join('<br>')}`).join('<br>')}</div>${R.length > 5 || U.length ? `<details class="info"><summary>Los demás que salieron ${L ? 'antes' : 'con él'} (${R.length - Math.min(5, R.length) + U.length})</summary><div class="f34">${[...R.slice(5), ...U].map(e => `<b class="am">${e.y}</b> (${_vz(e.k)}${tb(e.y, x)})`).join(' · ')}</div></details>` : ''}</div>`; };
+  const di = x => { const R = J.get(x).T.filter(e => e.k > 1).slice(0, 3); return `${x}${p.dia36 ? '' : ` (${nd(S.get(x))} ${dn(nd(S.get(x)))})`}: ${R.length ? `lo ${R.length > 1 ? 'jalan' : 'jala'} ${_listaY(R.map(e => `el ${e.y} (${_vz(e.k)})`))}` : 'ninguno se repite'}`; };
+  const t = `${p.con.length ? '' : p.dia36 ? `Salieron ${/^(?:hoy|ayer)/.test(_nd(p.dia36)) ? '' : 'el '}${_nd(p.dia36)}. ` : `${A.length < n && !p.dijo ? `Solo se ${A.length === 1 ? 'ha repetido 1 número' : `han repetido ${A.length} números`}` : A.length === 1 ? 'El que más sale' : `Los ${A.length} que más salen`} ${cu}. Quién ${A.length === 1 ? 'lo' : 'los'} jaló ${cuando}: `}${A.map(di).join('. ')}.${falta.length ? ` El ${_listaY(falta)} no ha salido ${p.dia36 ? 'ese día' : cu}.` : ''}`;
+  return fin(t, (falta.length ? `<p class="hallado no nada">🔎 El ${_listaY(falta)} no ha salido ${p.dia36 ? 'ese día' : cu}.</p>` : '') + `<h3 class="pide">🧲 Quién los jala: los que salieron ${esc(cuando)}</h3>` + A.map((x, i) => ca(x, i, !i)).join('') + (B.length ? pleg27('💡 Los que siguen', B.map((x, i) => ca(x, i + n)).join('')) : ''));
+}
 // ===== TRIPLETAS PROBABLES (v3.3): el número escrito + el que más sale con él en palé + el que más se repite en 2ª y 3ª =====
 const T33 = { ver: true, num: '', borr: '', error: '' };
 const _ord33 = (a, b) => b.o.length - a.o.length || (a.o[0].f < b.o[0].f ? 1 : a.o[0].f > b.o[0].f ? -1 : a.n < b.n ? -1 : 1);
@@ -2885,7 +2953,7 @@ function sigueTrip33(p, prev){
 }
 // Dos preguntas en una cuando una es de parejas o de 2ª y 3ª: «parejas de ayer y los 3 más fuertes de hoy»
 function dos33(q, hoy){
-  const t = _llano87(q); if (t.length > 300 || !/\bparejas?\b|\bmayor(?:es)?\b|\b(?:tercera|3ra|segunda|2da)\b/.test(t)) return null; const uno = x => pares32(x, hoy) || leer33(x, hoy), re = /(?:\s+(?:y|e|luego|tambien|ademas|despues)(?=\s))+\s+/g, en = /^(?:dame|deme|dime|digame|cual|cuales|que|los|las|el|la|parejas|numeros|un|una|tripletas?|pales?|cuantas|cuando|quien|busca|buscame|sacame|con quien)\b/; let m;
+  const t = _llano87(q); if (t.length > 300 || !/\bjal\w+|\bparejas?\b|\bmayor(?:es)?\b|\b(?:tercera|3ra|segunda|2da)\b/.test(t)) return null; const uno = x => pares32(x, hoy) || leer33(x, hoy) || leer36(x, hoy), re = /(?:\s+(?:y|e|luego|tambien|ademas|despues)(?=\s))+\s+/g, en = /^(?:dame|deme|dime|digame|cual|cuales|que|los|las|el|la|parejas|numeros|un|una|tripletas?|pales?|cuantas|cuando|quien|busca|buscame|sacame|con quien)\b/; let m;
   while ((m = re.exec(t))) { const A = t.slice(0, m.index).trim(), B = t.slice(m.index + m[0].length).trim(); if (A.split(' ').length < 2 || B.split(' ').length < 2 || !en.test(B)) continue; let a = uno(A), b = uno(B); if (!a && !b) continue; const o = !a ? A : !b ? B : ''; if (o) { if (o.split(' ').length < 3 && !/\b(?:pale|tripleta|quiniela)\b/.test(o)) continue; const z = entenderLocal(o, hoy); if (!z || z.tipo === 'fuera' || !z.f || !z.f.tipo) continue; if (!a) a = z; else b = z; }
     return { ..._base(hoy, { tipo: 'multi', multi: [a, b], txt: String(q), raw: String(q) }), f: { ..._FL, tipo: true, segura: true } }; }
   return null;
@@ -3358,7 +3426,7 @@ function conAgregados(t, hoy){
     if (t2 !== t && /\b(?:segun|en base|con l[oa]s?|basad\w*|de acuerdo|salieron|salido|salio)\b/.test(t2) && /\b(?:ayer|hoy|anoche|semanas?|mes(?:es)?|quincena|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|dias|lunes|martes|miercoles|jueves|viernes|sabado|domingo|tarde|noche)\b/.test(t2)) { let z = entenderLocal(pideR.test(t2) ? t2 : t2 + ' dame 3 numeros', hoy); if (!bien(z)) { const m = t2.match(/\b(?:los |lo )?(?:numeros )?que (?:h?an? )?(?:salido|salieron|salio)\b.*$/); if (m) z = entenderLocal('segun los numeros ' + m[0].replace(/^(?:los |lo )?(?:numeros )?/, '') + ' dame 3 numeros', hoy); } if (bien(z)) { z.tabla = 'usa'; z.txt = t; return z; } } }
   return null;
 }
-function entenderLocal(q, hoy){ if (!_prof92) { const a = atras25(q, hoy); if (a) { const pu = _PUN92.get(q), b = pu ? atras25(pu, hoy) : null, z = entenderLocal((pu && _PUN92.set(a.q, b ? b.q : pu), a.q), hoy); if (z && a.at) z.at25 = a.at; return z; } try { const w = pares32(q, hoy) || leer33(q, hoy) || dos33(q, hoy); if (w) return w; const j = junta27(_PUN92.get(q) || q, hoy) || junta27(q, hoy); if (j) return j; } catch (e) {} let g = null; try { g = segun26(q, hoy); } catch (e) {} if (g && g !== q) return entenderLocal(g, hoy); } const fuera = !_prof92; let crudo98 = q; if (fuera) { const q1 = q; q = dup24(q); if (q !== q1 && _PUN92.has(q1)) _PUN92.set(q, dup24(_PUN92.get(q1))); const c = cola24(q); if (c && !c[0]) { q = crudo98 = `dame ${c[1]}`; _PUN92.delete(q); const z = entenderLocal(q, hoy); if (z) z.solo24 = c[1]; return z; } else if (c) { const d = _PUN92.has(q) ? cola24(_PUN92.get(q)) : null; q = `${c[0]} dame ${c[1]}`; _PUN92.set(q, `${(d || c)[0]}? dame ${c[1]}`); } } if (fuera && !_g23) { _prof92++; let g = null; try { g = leerGen23(q, hoy) || leerNums23(q, hoy); } catch (e) {} finally { _prof92--; } if (g) { g.raw = q; g.raw0 = q; return g; } } if (fuera) { const q1 = q; q = cantidad97(q); if (q !== q1 && _PUN92.has(q1)) _PUN92.set(q, cantidad97(_PUN92.get(q1))); }
+function entenderLocal(q, hoy){ if (!_prof92) { { const w = semana36(q); if (w !== q) { const pu = _PUN92.get(q); if (pu) _PUN92.set(w, semana36(pu)); return entenderLocal(w, hoy); } } const a = atras25(q, hoy); if (a) { const pu = _PUN92.get(q), b = pu ? atras25(pu, hoy) : null, z = entenderLocal((pu && _PUN92.set(a.q, b ? b.q : pu), a.q), hoy); if (z && a.at) z.at25 = a.at; return z; } try { const w = pares32(q, hoy) || leer33(q, hoy) || leer36(q, hoy) || dos33(q, hoy); if (w) return w; const j = junta27(_PUN92.get(q) || q, hoy) || junta27(q, hoy); if (j) return j; } catch (e) {} let g = null; try { g = segun26(q, hoy); } catch (e) {} if (g && g !== q) return entenderLocal(g, hoy); } const fuera = !_prof92; let crudo98 = q; if (fuera) { const q1 = q; q = dup24(q); if (q !== q1 && _PUN92.has(q1)) _PUN92.set(q, dup24(_PUN92.get(q1))); const c = cola24(q); if (c && !c[0]) { q = crudo98 = `dame ${c[1]}`; _PUN92.delete(q); const z = entenderLocal(q, hoy); if (z) z.solo24 = c[1]; return z; } else if (c) { const d = _PUN92.has(q) ? cola24(_PUN92.get(q)) : null; q = `${c[0]} dame ${c[1]}`; _PUN92.set(q, `${(d || c)[0]}? dame ${c[1]}`); } } if (fuera && !_g23) { _prof92++; let g = null; try { g = leerGen23(q, hoy) || leerNums23(q, hoy); } catch (e) {} finally { _prof92--; } if (g) { g.raw = q; g.raw0 = q; return g; } } if (fuera) { const q1 = q; q = cantidad97(q); if (q !== q1 && _PUN92.has(q1)) _PUN92.set(q, cantidad97(_PUN92.get(q1))); }
   if (fuera && String(q).length < 60) { const z = leerFicha(q, hoy); if (z) { z.raw = q; return z; } } if (fuera) { const q0 = q; q = _tresF(q); if (q !== q0 && _PUN92.has(q0)) _PUN92.set(q, _tresF(_PUN92.get(q0))); } _prof92++; let z; try { try { z = entenderLocal0(q, hoy); } catch (e) { if (!fuera) throw e; z = { ..._base(hoy, { tipo: 'libre' }), f: {} }; } if (fuera && String(q).length > 24) { const p = leerPasos(q, hoy, z); if (p) z = p.abre ? { ...z, abre92: true } : p; } } finally { _prof92--; } if (z) { z.raw = q; if (fuera) z.raw0 = crudo98; } return z; }
 function entenderLocal0(q, hoy){
   const llano = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -3865,7 +3933,7 @@ function sigueTexto(p, prev, hoy){
 }
 function heredar(p, prev){
   if (prev && prev.tipo === 'pasos') prev = prev.pasos[prev.pasos.length - 1];
-  if (p.tipo === 'pares32' || p.tipo === 'pos33') return p; if (prev && prev.tipo === 'pos33') { const z = sigue33(p, prev); if (z) return z; prev = null; } if (prev) { const z = sigueTrip33(p, prev); if (z) return z; } if (prev && prev.tipo === 'pares32') { const z = sigue32(p, prev); if (z) return z; prev = null; }
+  if (p.tipo === 'pares32' || p.tipo === 'pos33' || p.tipo === 'jaldw') return p; if (prev && prev.tipo === 'jaldw') { const z = sigue36(p, prev); if (z) return z; prev = null; } if (prev && prev.tipo === 'pos33') { const z = sigue33(p, prev); if (z) return z; prev = null; } if (prev) { const z = sigueTrip33(p, prev); if (z) return z; } if (prev && prev.tipo === 'pares32') { const z = sigue32(p, prev); if (z) return z; prev = null; }
   if (p.tipo === 'junta') return p; if (prev && prev.tipo === 'junta') { const z = sigueJunta(p, prev); if (z) return z; prev = null; }
   if (prev && !_prof92) { const z = sigue24(p, prev); if (z) return z; }
   if (prev && p.raw0 && ['diasem', 'pend', 'grupo'].includes(prev.tipo)) { const m = String(p.raw0).match(new RegExp('^\\s*[¿]?\\s*(?:y |pero |ahora )?' + _VP97 + '(?: (?:solo|solamente|nada m[aá]s|los|las|unos))* (' + _NC97 + ')(?: n[uú]meros?)?(?: de (?:es[oa]s|ell[oa]s))?' + _FL97 + '\\s*[.?!]*\\s*$', 'i')); if (m) { const n = +m[1] || (/^un[oa]?$/i.test(m[1]) ? 1 : _NUP[m[1].toLowerCase()]); if (n && prev.tipo === 'diasem' && prev.que !== 'num' && prev.que !== 'no' && !prev.cmp || n && prev.tipo === 'pend') return { ...prev, k: n, dijo: true, raw: p.raw0 }; if (n && prev.tipo === 'grupo' && prev.clave && !/es[oa]s|ell[oa]s/i.test(p.raw0)) return { ...prev, clave: n, dijo: true, raw: p.raw0 }; } }
@@ -4047,7 +4115,7 @@ async function preguntarIA(texto){
   const oido = texto.trim(); if (!oido) return;
   const C = corregir(oido); texto = C.base;   // acentos, letras y puntuación arreglados antes de buscar
   const url = leer(CLAVE_URL) || urlEnlace; if (!url) { mostrarConfig(); return; }
-  if (!DATOS.length) { VOZ.aviso = 'Todavía no han cargado los datos. Toca ↻ Actualizar.'; render(); return; }
+  if (!DATOS.length) { VOZ.aviso = 'Todavía no han cargado los datos. Hala la pantalla hacia abajo para actualizar.'; render(); return; }
   const ult = IA.msgs[IA.msgs.length - 1]; if (ult && ult.pensando && IA.ultimaPregunta === texto) return;   // la tocó dos veces: ya se está haciendo
   if ($('inIA')) $('inIA').value = ''; _hecho22 = []; quita22();
   const vista = IA.ver >= 0 ? IA.msgs[IA.ver * 2 + 1] : null;   // «¿y el 25?» sigue de la búsqueda que tienes en pantalla
@@ -4063,7 +4131,7 @@ async function preguntarIA(texto){
   let c;
   try {
     const crudo = entenderLocal(texto, hoyRD()), nw = texto.split(/\s+/).length, sigueY = previo && /^[^a-zá-ú0-9]*(?:y|pero|ahora|entonces)\s/i.test(texto);
-    const perdida = !['pasos', 'ficha', 'pares32', 'pos33'].includes(crudo.tipo) && !crudo.f.tipo && nw > (previo ? 5 : crudo.numero ? 4 : 2) && !sigueY, rara = perdida || !['pares32', 'pos33', 'junta', 'jalador', 'nosal', 'guard', 'jalones', 'ficha', 'diasem', 'pend', 'pasos', 'sobre', 'activadia', 'versus'].includes(crudo.tipo) && desconocidas(texto).length > (crudo.f.segura || crudo.tipo === 'parejas' ? 2 : 0) && nw > 4;
+    const perdida = !['pasos', 'ficha', 'pares32', 'pos33', 'jaldw'].includes(crudo.tipo) && !crudo.f.tipo && nw > (previo ? 5 : crudo.numero ? 4 : 2) && !sigueY, rara = perdida || !['pares32', 'pos33', 'jaldw', 'junta', 'jalador', 'nosal', 'guard', 'jalones', 'ficha', 'diasem', 'pend', 'pasos', 'sobre', 'activadia', 'versus'].includes(crudo.tipo) && desconocidas(texto).length > (crudo.f.segura || crudo.tipo === 'parejas' ? 2 : 0) && nw > 4;
     let params = heredar(crudo, previo || null);
     if (rara) {   // pregunta que la app no reconoce: la traduce la IA
       msg.texto = 'Pregunta nueva para mí. Pensando cómo buscarla…'; await pintado(); pintarMsg(msg, true); IA.protege = 0;
@@ -4724,7 +4792,7 @@ function lista28(){ try { const v = JSON.parse(leer(CLAVE_VISTA) || 'null'); if 
 function render(s){ render0(s); if (s !== true) foto28(); }
 function render0(soloCabecera){
   $('tabs').innerHTML = TABS.map(([id,n]) => `<button class="${id===tab?'on':''}" data-t="${id}">${id === 'resumen' ? CASITA : ''}${n}</button>`).join('');
-  if (estadoTxt) $('estado').textContent = estadoTxt;
+  mas37(); if (estadoTxt) $('estado').textContent = estadoTxt;
   $('btnTabla').classList.toggle('on', tab === 'tabla');
   $('btnIA').classList.toggle('on', tab === 'ia');
   const enBusqueda = tab === 'ia' && (IA.ver >= 0 || IA.lista);   // azul = estás en una búsqueda; tócalo para volver
@@ -4732,7 +4800,7 @@ function render0(soloCabecera){
   $('btnIA').innerHTML = (enBusqueda ? '<span class="atras" aria-hidden="true">‹</span>' : '') + 'IA' + BRILLO;
   $('btnIA').setAttribute('aria-label', enBusqueda ? 'Volver al inicio de la IA' : 'Abrir la IA');
   const desde = desdeFecha();
-  document.querySelectorAll('#segPos button').forEach(b => b.classList.toggle('on', (b.dataset.p==='1') === opciones.soloPrimera));
+  $('selPos').value = opciones.soloPrimera ? '1' : '0';
   const diasTodos = prepararDias(DATOS, desde, activos);
   const diasPrimera = new Map([...diasTodos].map(([f, ss]) => [f, ss.map(s => ({ sorteo:s.sorteo, nums:[s.nums[0]] }))]));
   // Pestañas que respetan "Solo 1ª"; palé, super palé y tripletas del mismo sorteo usan sus propias posiciones
@@ -4838,7 +4906,6 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-t]'); if (t) { const id = t.dataset.t, dos = _toque32.id === id && e.timeStamp - _toque32.t < 600; _toque32 = { id: dos ? '' : id, t: e.timeStamp }; tab = id; if (dos) reinicia32(id); render(); window.scrollTo(0,0); return; }
   const c = e.target.closest('.chip'); if (c) { const s = c.dataset.s; activos.has(s) ? activos.delete(s) : activos.add(s);
     if (!activos.size) activos.add(s); c.classList.toggle('on', activos.has(s)); render(); return; }
-  const pb = e.target.closest('[data-p]'); if (pb) { opciones.soloPrimera = pb.dataset.p === '1'; render(); return; }
   const rb = e.target.closest('[data-r]'); if (rb) { opciones.relModo = rb.dataset.r; render(); return; }
   if (e.target.id === 'btnRel') { opciones.relNum = ('0' + $('inRel').value.trim()).slice(-2); render(); return; }
   if (e.target.closest('#btnFrec') || e.target.closest('#btnRes')) { const y = window.scrollY; RES97.ver = !!e.target.closest('#btnRes') && !RES97.ver; RES97.dias = 7; RES97.f = ''; render(); window.scrollTo(0, y); return; }
@@ -4872,7 +4939,6 @@ document.addEventListener('click', e => {
   const ot = e.target.closest('[data-otra]'); if (ot) { reintentarIA(+ot.dataset.otra); return; }
   const le = e.target.closest('[data-leer]'); if (le) { leerIA(+le.dataset.leer); return; }
   if (e.target.id === 'btnEnviar') { if (VOZ.escuchando && VOZ.listo) { VOZ.listo(); return; } const v = $('inIA').value; $('inIA').value = ''; micSegunTexto(); preguntarIA(v); return; }
-  if (e.target.id === 'btnAct') { cargar(); return; }
   if (e.target.id === 'btnUrl') { let u = $('inUrl').value.trim().split('?')[0].replace(/\/+$/, '');
     if (!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec$/.test(u)) { mostrarConfig('Esa URL no parece correcta: debe empezar con https://script.google.com y terminar en /exec'); return; }
     guardar(CLAVE_URL, u); activos = null; cargar(); return; }
@@ -4884,6 +4950,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'fec97') { RES97.f = e.target.value; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (e.target.id === 'periodo') render();
+  if (e.target.id === 'selPos') { opciones.soloPrimera = e.target.value === '1'; render(); }
   if (e.target.id === 'jalPer') { JAL.per = e.target.value; render(); }
   if (e.target.id === 'spA') { opciones.spA = e.target.value; render(); }
   if (e.target.id === 'spB') { opciones.spB = e.target.value; render(); }
@@ -4898,6 +4965,24 @@ const crecer = el => { el.style.height = 'auto'; el.style.height = Math.min(el.s
 document.addEventListener('input', e => { if (e.target.id === 'inIA') { crecer(e.target); if (VOZ.escuchando) soltarMic(); escribe22(e.target, e); micSegunTexto(); } });
 
 // Con la app abierta, busca resultados nuevos cada 5 minutos y al volver a ella
+// Las pestañas ruedan por detrás de INICIO; la flecha doble avisa que hay más
+const mas37 = () => { const n = $('tabs'); $('mas37').classList.toggle('fin', n.scrollLeft + n.clientWidth >= n.scrollWidth - 6); };
+$('tabs').addEventListener('scroll', mas37, { passive: true }); addEventListener('resize', mas37); $('mas37').addEventListener('click', () => $('tabs').scrollBy({ left: $('tabs').clientWidth * .55, behavior: 'smooth' }));
+// Una pestaña a medio esconder se acomoda al tocarla
+const acomoda37 = () => { const n = $('tabs'), b = n.querySelector(`[data-t="${tab}"]`), i = n.querySelector('[data-t="resumen"]'); if (!b || b === i) return; const c = n.getBoundingClientRect(), x = b.getBoundingClientRect(), iz = i.getBoundingClientRect().right + 8, de = c.right - 34; if (x.left < iz) n.scrollBy({ left: x.left - iz, behavior: 'smooth' }); else if (x.right > de) n.scrollBy({ left: x.right - de, behavior: 'smooth' }); };
+document.addEventListener('click', e => { if (e.target.closest('#tabs [data-t]')) acomoda37(); });
+// Halar la pantalla hacia abajo desde arriba: actualiza, la línea de arriba dice en amarillo lo que va pasando
+let _hala37 = null, _act37 = false;
+const dice38 = t => { $('estado').textContent = t || estadoTxt; $('estado').classList.toggle('a38', !!t); };
+async function actualiza37(){
+  if (_act37) return; _act37 = true; _ultCarga = Date.now(); const t0 = Date.now();
+  try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(g => g && g.update()).catch(() => {}); } catch (e) {}
+  const c = cargar(); dice38('Actualizando…'); try { await c; } catch (e) {} if ($('inUrl')) { $('estado').classList.remove('a38'); _act37 = false; return; } dice38('Actualizando…'); await new Promise(z => setTimeout(z, Math.max(0, 900 - (Date.now() - t0)))); dice38(); _act37 = false;
+}
+document.addEventListener('touchstart', e => { _hala37 = null; if (_act37 || e.touches.length !== 1 || window.scrollY > 0 || $('inUrl') || e.target.closest('textarea,input,select')) return; _hala37 = { x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0, va: false }; }, { passive: true });
+document.addEventListener('touchmove', e => { const h = _hala37; if (!h) return; const dx = e.touches[0].clientX - h.x, dy = e.touches[0].clientY - h.y; if (!h.va) { if (Math.abs(dx) > 10 && Math.abs(dx) > dy || dy < -6 || window.scrollY > 0) { _hala37 = null; return; } if (dy < 12) return; h.va = true; } h.d = Math.max(0, dy); dice38(h.d > 80 ? 'Suelta para actualizar' : 'Hala para actualizar…'); }, { passive: true });
+const suelta37 = e => { const h = _hala37; _hala37 = null; if (!h || !h.va) return; if (e.type === 'touchend' && h.d > 80) return actualiza37(); dice38(); };
+document.addEventListener('touchend', suelta37, { passive: true }); document.addEventListener('touchcancel', suelta37, { passive: true });
 let _ultCarga = Date.now(); const refresca = min => { if (document.visibilityState === 'visible' && DATOS.length && !$('inUrl') && Date.now() - _ultCarga > min * 6e4) { _ultCarga = Date.now(); cargar(); } };
 setInterval(() => { refresca(4.9); if (limpia30() && tab === 'ia' && IA.lista) render(); }, 6e4); document.addEventListener('visibilitychange', () => refresca(1));
 if ('serviceWorker' in navigator) {
